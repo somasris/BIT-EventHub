@@ -1,4 +1,4 @@
-// BIT Event Hub - Prisma Schema (Phase 1: Authentication & Member Management)
+// BIT Event Hub - Prisma Schema (Phase 2: Public Event Discovery & Event Management)
 
 generator client {
   provider = "prisma-client"
@@ -24,6 +24,31 @@ enum AccountStatus {
 enum AccountCreationMethod {
   SELF_REGISTERED
   ADMIN_CREATED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ParticipationType {
+  INDIVIDUAL
+  TEAM
+  BOTH
+}
+
+enum EventMode {
+  ONLINE
+  OFFLINE
+  HYBRID
+}
+
+enum DifficultyLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  OPEN
 }
 
 model User {
@@ -53,6 +78,7 @@ model User {
   approvedUsers       User[]               @relation("UserApprover")
   auditLogsAsActor    AuditLog[]           @relation("AuditActor")
   auditLogsAsTarget   AuditLog[]           @relation("AuditTarget")
+  createdEvents       Event[]              @relation("EventCreator")
 
   @@index([status])
   @@index([role, status])
@@ -125,4 +151,66 @@ model AuditLog {
   @@index([action, createdAt])
   @@index([actorId])
   @@index([targetUserId])
+}
+
+model EventCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  events Event[]
+
+  @@index([sortOrder, name])
+}
+
+model Event {
+  id                     String            @id @default(uuid())
+  title                  String
+  slug                   String            @unique
+  shortDescription       String
+  description            String
+  organiser              String
+  categoryId             String
+  eligibleYears          Int[]             @default([])
+  eligibleDepartments    String[]          @default([])
+  eligibilityDescription String?
+  difficultyLevel        DifficultyLevel?
+  participationType      ParticipationType @default(INDIVIDUAL)
+  minimumTeamSize        Int?
+  maximumTeamSize        Int?
+  registrationStartDate  DateTime?
+  registrationDeadline   DateTime?
+  eventStartDate         DateTime?
+  eventEndDate           DateTime?
+  submissionDeadline     DateTime?
+  registrationUrl        String?
+  registrationFee        String?
+  registrationInstructions String?
+  mode                   EventMode         @default(ONLINE)
+  venue                  String?
+  prizeInformation       String?
+  certificateAvailable   Boolean?
+  officialWebsite        String?
+  status                 EventStatus       @default(DRAFT)
+  featured               Boolean           @default(false)
+  createdById            String?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+  publishedAt            DateTime?
+  archivedAt             DateTime?
+
+  category  EventCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy User?         @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([status, featured])
+  @@index([status, registrationDeadline])
+  @@index([status, eventStartDate])
+  @@index([status, publishedAt])
+  @@index([categoryId, status])
+  @@index([mode, status])
+  @@index([createdAt])
 }
