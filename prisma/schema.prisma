@@ -1,4 +1,4 @@
-// BIT Event Hub - Prisma Schema (Phase 2: Public Event Discovery & Event Management)
+// BIT Event Hub - Prisma Schema (Phase 3: AI-Powered Event Extraction & Admin Management)
 
 generator client {
   provider = "prisma-client"
@@ -51,6 +51,24 @@ enum DifficultyLevel {
   OPEN
 }
 
+enum ExtractionSourceType {
+  EMAIL_TEXT
+  PDF_UPLOAD
+  IMAGE_POSTER
+  URL
+  CSV_IMPORT
+  XLSX_IMPORT
+}
+
+enum ExtractionStatus {
+  PENDING
+  PROCESSING
+  NEEDS_REVIEW
+  SAVED_AS_DRAFT
+  DISCARDED
+  FAILED
+}
+
 model User {
   id                 String                @id @default(uuid())
   name               String
@@ -79,6 +97,8 @@ model User {
   auditLogsAsActor    AuditLog[]           @relation("AuditActor")
   auditLogsAsTarget   AuditLog[]           @relation("AuditTarget")
   createdEvents       Event[]              @relation("EventCreator")
+  submittedSources    EventSource[]        @relation("SourceSubmitter")
+  reviewedExtractions EventExtraction[]    @relation("ExtractionReviewer")
 
   @@index([status])
   @@index([role, status])
@@ -168,43 +188,44 @@ model EventCategory {
 }
 
 model Event {
-  id                     String            @id @default(uuid())
-  title                  String
-  slug                   String            @unique
-  shortDescription       String
-  description            String
-  organiser              String
-  categoryId             String
-  eligibleYears          Int[]             @default([])
-  eligibleDepartments    String[]          @default([])
-  eligibilityDescription String?
-  difficultyLevel        DifficultyLevel?
-  participationType      ParticipationType @default(INDIVIDUAL)
-  minimumTeamSize        Int?
-  maximumTeamSize        Int?
-  registrationStartDate  DateTime?
-  registrationDeadline   DateTime?
-  eventStartDate         DateTime?
-  eventEndDate           DateTime?
-  submissionDeadline     DateTime?
-  registrationUrl        String?
-  registrationFee        String?
+  id                       String            @id @default(uuid())
+  title                    String
+  slug                     String            @unique
+  shortDescription         String
+  description              String
+  organiser                String
+  categoryId               String
+  eligibleYears            Int[]             @default([])
+  eligibleDepartments      String[]          @default([])
+  eligibilityDescription   String?
+  difficultyLevel          DifficultyLevel?
+  participationType        ParticipationType @default(INDIVIDUAL)
+  minimumTeamSize          Int?
+  maximumTeamSize          Int?
+  registrationStartDate    DateTime?
+  registrationDeadline     DateTime?
+  eventStartDate           DateTime?
+  eventEndDate             DateTime?
+  submissionDeadline       DateTime?
+  registrationUrl          String?
+  registrationFee          String?
   registrationInstructions String?
-  mode                   EventMode         @default(ONLINE)
-  venue                  String?
-  prizeInformation       String?
-  certificateAvailable   Boolean?
-  officialWebsite        String?
-  status                 EventStatus       @default(DRAFT)
-  featured               Boolean           @default(false)
-  createdById            String?
-  createdAt              DateTime          @default(now())
-  updatedAt              DateTime          @updatedAt
-  publishedAt            DateTime?
-  archivedAt             DateTime?
+  mode                     EventMode         @default(ONLINE)
+  venue                    String?
+  prizeInformation         String?
+  certificateAvailable     Boolean?
+  officialWebsite          String?
+  status                   EventStatus       @default(DRAFT)
+  featured                 Boolean           @default(false)
+  createdById              String?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+  publishedAt              DateTime?
+  archivedAt               DateTime?
 
-  category  EventCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  createdBy User?         @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  category    EventCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy   User?             @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  extractions EventExtraction[] @relation("ExtractionDraftEvent")
 
   @@index([status, featured])
   @@index([status, registrationDeadline])
@@ -213,4 +234,54 @@ model Event {
   @@index([categoryId, status])
   @@index([mode, status])
   @@index([createdAt])
+}
+
+model EventSource {
+  id               String               @id @default(uuid())
+  sourceType       ExtractionSourceType
+  sourceLabel      String?
+  originalFilename String?
+  submittedUrl     String?
+  mimeType         String?
+  fileSizeBytes    Int?
+  rawText          String?
+  rawTextPreview   String?
+  rowErrors        Json?
+  submittedById    String?
+  createdAt        DateTime             @default(now())
+
+  submittedBy User?             @relation("SourceSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  extractions EventExtraction[]
+
+  @@index([sourceType, createdAt])
+  @@index([submittedById])
+  @@index([createdAt])
+}
+
+model EventExtraction {
+  id               String           @id @default(uuid())
+  sourceId         String
+  candidateIndex   Int              @default(0)
+  status           ExtractionStatus @default(PENDING)
+  providerName     String?
+  extractedData    Json?
+  identifiedFields String[]         @default([])
+  missingFields    String[]         @default([])
+  uncertainFields  Json?
+  confidence       Json?
+  notes            String?
+  errorMessage     String?
+  draftEventId     String?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  source     EventSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  draftEvent Event?      @relation("ExtractionDraftEvent", fields: [draftEventId], references: [id], onDelete: SetNull)
+  reviewedBy User?       @relation("ExtractionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([sourceId])
+  @@index([draftEventId])
 }
