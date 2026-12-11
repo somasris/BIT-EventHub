@@ -12,6 +12,24 @@ export const PARTICIPATION_TYPES = ['INDIVIDUAL', 'TEAM', 'BOTH'] as const;
 export const EVENT_MODES = ['ONLINE', 'OFFLINE', 'HYBRID'] as const;
 export const DIFFICULTY_LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'OPEN'] as const;
 
+export const EXTRACTION_SOURCE_TYPES = [
+  'EMAIL_TEXT',
+  'PDF_UPLOAD',
+  'IMAGE_POSTER',
+  'URL',
+  'CSV_IMPORT',
+  'XLSX_IMPORT',
+] as const;
+
+export const EXTRACTION_STATUSES = [
+  'PENDING',
+  'PROCESSING',
+  'NEEDS_REVIEW',
+  'SAVED_AS_DRAFT',
+  'DISCARDED',
+  'FAILED',
+] as const;
+
 export const DEFAULT_EVENT_CATEGORIES = [
   {
     name: 'Hackathons',

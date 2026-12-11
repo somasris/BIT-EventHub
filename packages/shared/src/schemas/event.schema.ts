@@ -141,7 +141,7 @@ export const eventDtoSchema = z.object({
   archivedAt: z.string().nullable(),
 });
 
-const eventBaseObjectSchema = z.strictObject({
+export const eventBaseObjectSchema = z.strictObject({
   title: z
     .string()
     .trim()
@@ -206,7 +206,7 @@ const eventBaseObjectSchema = z.strictObject({
   status: z.enum(['DRAFT', 'PUBLISHED']).optional().default('DRAFT'),
 });
 
-function validateEventCrossFields(
+export function validateEventCrossFields(
   data: z.infer<typeof eventBaseObjectSchema>,
   ctx: z.RefinementCtx,
 ): void {
