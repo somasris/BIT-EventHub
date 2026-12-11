@@ -12,6 +12,8 @@ export type AppDbClient = Pick<
   | 'auditLog'
   | 'event'
   | 'eventCategory'
+  | 'eventSource'
+  | 'eventExtraction'
   | '$transaction'
 >;
 

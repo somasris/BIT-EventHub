@@ -6,6 +6,7 @@ export interface RateLimitConfig {
   enabled?: boolean;
   authMax?: number;
   passwordResetMax?: number;
+  extractionMax?: number;
   windowMs?: number;
 }
 
@@ -19,6 +20,7 @@ export function createRateLimiters(config: RateLimitConfig = {}) {
     return {
       authLimiter: noopMiddleware,
       passwordResetLimiter: noopMiddleware,
+      extractionLimiter: noopMiddleware,
     };
   }
 
@@ -62,5 +64,24 @@ export function createRateLimiters(config: RateLimitConfig = {}) {
     },
   });
 
-  return { authLimiter, passwordResetLimiter };
+  const extractionLimiter = rateLimit({
+    windowMs,
+    max: config.extractionMax ?? 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, res) => {
+      res.status(429).json({
+        success: false,
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'Too many extraction requests. Please wait before submitting another source.',
+        },
+        meta: {
+          timestamp: new Date().toISOString(),
+        },
+      });
+    },
+  });
+
+  return { authLimiter, passwordResetLimiter, extractionLimiter };
 }

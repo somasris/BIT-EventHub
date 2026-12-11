@@ -11,16 +11,29 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createAdminEventsRouter } from './modules/events/adminEvents.routes.js';
 import { createPublicEventsRouter } from './modules/events/events.routes.js';
-import { healthRouter } from './modules/health/health.routes.js';
+import { createExtractionRouter } from './modules/extraction/extraction.routes.js';
 import { createMembersRouter } from './modules/members/members.routes.js';
 import { createProfileRouter } from './modules/profile/profile.routes.js';
+import { healthRouter } from './modules/health/health.routes.js';
+import {
+  createAiExtractionProvider,
+  type AiExtractionProvider,
+} from './services/ai/aiExtraction.service.js';
 import { createEmailService, type EmailService } from './services/email.service.js';
+import {
+  createTesseractOcrProvider,
+  type OcrProvider,
+} from './services/extraction/ocrParser.service.js';
+import type { UrlFetchDeps } from './services/extraction/urlFetcher.service.js';
 import { type AppDbClient, getPrismaClient } from './services/prisma.service.js';
 import { sendSuccess } from './utils/apiResponse.js';
 
 export interface CreateAppOptions {
   db?: AppDbClient;
   emailService?: EmailService;
+  aiProvider?: AiExtractionProvider;
+  ocrProvider?: OcrProvider;
+  urlFetchDeps?: UrlFetchDeps;
   rateLimit?: RateLimitConfig;
 }
 
@@ -28,6 +41,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
   const getDb = () => options.db ?? getPrismaClient();
   const emailService = options.emailService ?? createEmailService();
+  const aiProvider = options.aiProvider ?? createAiExtractionProvider();
+  const ocrProvider = options.ocrProvider ?? createTesseractOcrProvider();
 
   app.use(helmet());
   app.use(
@@ -56,6 +71,18 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(`${env.API_PREFIX}/events`, createPublicEventsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/members`, createMembersRouter(getDb, emailService));
   app.use(`${env.API_PREFIX}/admin/events`, createAdminEventsRouter(getDb));
+  app.use(
+    `${env.API_PREFIX}/admin/extractions`,
+    createExtractionRouter(
+      getDb,
+      {
+        aiProvider,
+        ocrProvider,
+        urlFetchDeps: options.urlFetchDeps,
+      },
+      options.rateLimit,
+    ),
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);

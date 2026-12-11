@@ -43,6 +43,26 @@ const envSchema = z.object({
   SMTP_USER: z.string().trim().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().trim().optional(),
+
+  // Phase 3: AI Extraction & Safe Ingestion
+  AI_PROVIDER: z.enum(['none', 'openai', 'gemini']).default('none'),
+  AI_API_KEY: z.string().trim().optional(),
+  AI_BASE_URL: z.string().trim().optional(),
+  AI_MODEL: z.string().trim().optional(),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(3000).max(120000).default(25000),
+  EXTRACTION_MAX_FILE_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .max(25 * 1024 * 1024)
+    .default(10 * 1024 * 1024),
+  URL_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
+  URL_FETCH_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .max(10 * 1024 * 1024)
+    .default(2 * 1024 * 1024),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
