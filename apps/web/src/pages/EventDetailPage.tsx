@@ -1,3 +1,4 @@
+import { getEventRegistrationStatus } from '@bit-event-hub/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -11,7 +12,8 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertBanner } from '../components/AlertBanner';
-import { EventModeBadge } from '../components/EventBadges';
+import { BookmarkButton } from '../components/BookmarkButton';
+import { EventModeBadge, RegistrationStatusBadge } from '../components/EventBadges';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { webEnv } from '../services/env';
 import { publicEventsApi } from '../services/eventsApi';
@@ -108,6 +110,7 @@ export function EventDetailPage() {
           <span className="rounded-md border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
             {event.category.name}
           </span>
+          <RegistrationStatusBadge status={getEventRegistrationStatus(event)} />
           <EventModeBadge mode={event.mode} />
           {event.featured ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
@@ -149,6 +152,8 @@ export function EventDetailPage() {
               Official Website
             </a>
           ) : null}
+
+          <BookmarkButton eventId={event.id} eventTitle={event.title} />
         </div>
       </section>
 

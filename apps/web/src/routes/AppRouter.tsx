@@ -23,8 +23,14 @@ import { AdminExtractionPage } from '../pages/admin/AdminExtractionPage';
 import { AdminExtractionReviewPage } from '../pages/admin/AdminExtractionReviewPage';
 import { AdminMemberDetailPage } from '../pages/admin/AdminMemberDetailPage';
 import { AdminMembersPage } from '../pages/admin/AdminMembersPage';
+import { AdminSuggestionReviewPage } from '../pages/admin/AdminSuggestionReviewPage';
+import { AdminSuggestionsPage } from '../pages/admin/AdminSuggestionsPage';
+import { EventCalendarPage } from '../pages/member/EventCalendarPage';
 import { MemberDashboardPage } from '../pages/member/MemberDashboardPage';
+import { MySuggestionsPage } from '../pages/member/MySuggestionsPage';
 import { ProfilePage } from '../pages/member/ProfilePage';
+import { SavedEventsPage } from '../pages/member/SavedEventsPage';
+import { SubmitSuggestionPage } from '../pages/member/SubmitSuggestionPage';
 
 export function AppRouter() {
   return (
@@ -47,6 +53,10 @@ export function AppRouter() {
           {/* Active Member routes */}
           <Route element={<ProtectedMemberRoute />}>
             <Route path="/dashboard" element={<MemberDashboardPage />} />
+            <Route path="/saved-events" element={<SavedEventsPage />} />
+            <Route path="/calendar" element={<EventCalendarPage />} />
+            <Route path="/suggestions" element={<MySuggestionsPage />} />
+            <Route path="/suggestions/new" element={<SubmitSuggestionPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
@@ -59,6 +69,8 @@ export function AppRouter() {
             <Route path="/admin/extractions" element={<AdminExtractionPage />} />
             <Route path="/admin/extractions/history" element={<AdminExtractionHistoryPage />} />
             <Route path="/admin/extractions/:id" element={<AdminExtractionReviewPage />} />
+            <Route path="/admin/suggestions" element={<AdminSuggestionsPage />} />
+            <Route path="/admin/suggestions/:id" element={<AdminSuggestionReviewPage />} />
             <Route path="/admin/members" element={<AdminMembersPage />} />
             <Route path="/admin/members/:id" element={<AdminMemberDetailPage />} />
           </Route>

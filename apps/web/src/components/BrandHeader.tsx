@@ -46,6 +46,15 @@ export function BrandHeader() {
               <NavLink to="/dashboard" className={navLinkClass}>
                 Dashboard
               </NavLink>
+              <NavLink to="/saved-events" className={navLinkClass}>
+                Saved
+              </NavLink>
+              <NavLink to="/calendar" className={navLinkClass}>
+                Calendar
+              </NavLink>
+              <NavLink to="/suggestions" className={navLinkClass}>
+                My Suggestions
+              </NavLink>
               <NavLink to="/profile" className={navLinkClass}>
                 Profile
               </NavLink>
@@ -59,6 +68,9 @@ export function BrandHeader() {
                   </NavLink>
                   <NavLink to="/admin/extractions" className={navLinkClass}>
                     Extraction
+                  </NavLink>
+                  <NavLink to="/admin/suggestions" className={navLinkClass}>
+                    Review Suggestions
                   </NavLink>
                   <NavLink to="/admin/members" className={navLinkClass}>
                     Members

@@ -124,6 +124,12 @@ export function AdminDashboardPage() {
             Smart Extraction
           </Link>
           <Link
+            to="/admin/suggestions"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+          >
+            Event Suggestions
+          </Link>
+          <Link
             to="/admin/events"
             className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
           >

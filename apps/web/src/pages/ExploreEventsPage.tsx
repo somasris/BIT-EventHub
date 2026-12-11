@@ -8,7 +8,7 @@ import {
   type ParticipationType,
 } from '@bit-event-hub/shared';
 import { useQuery } from '@tanstack/react-query';
-import { RotateCcw, Search } from 'lucide-react';
+import { Clock, RotateCcw, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertBanner } from '../components/AlertBanner';
@@ -44,6 +44,19 @@ export function ExploreEventsPage() {
   const categoriesQuery = useQuery({
     queryKey: ['events', 'categories'],
     queryFn: () => publicEventsApi.categories(),
+  });
+
+  const closingSoonQuery = useQuery({
+    queryKey: ['events', 'explore-closing-soon'],
+    queryFn: () =>
+      publicEventsApi.list({
+        timeline: 'CLOSING_SOON',
+        sortBy: 'registrationDeadline',
+        sortOrder: 'asc',
+        page: 1,
+        pageSize: 3,
+      }),
+    enabled: timeline !== 'CLOSING_SOON',
   });
 
   const eventsQuery = useQuery({
@@ -277,12 +290,40 @@ export function ExploreEventsPage() {
             >
               <option value="registrationDeadline:asc">Registration Deadline (Soonest)</option>
               <option value="registrationDeadline:desc">Registration Deadline (Latest)</option>
-              <option value="eventStartDate:asc">Event Start Date (Earliest)</option>
+              <option value="eventStartDate:asc">Upcoming Event Date (Earliest)</option>
               <option value="publishedAt:desc">Recently Published</option>
             </select>
           </div>
         </div>
       </section>
+
+      {/* Closing Soon Highlight */}
+      {timeline !== 'CLOSING_SOON' && (closingSoonQuery.data?.pagination.totalItems ?? 0) > 0 ? (
+        <section
+          aria-label="Closing soon registrations"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-950/20 px-5 py-4"
+        >
+          <div className="flex items-center gap-3">
+            <Clock className="h-5 w-5 shrink-0 text-rose-400" />
+            <div>
+              <h2 className="text-sm font-semibold text-rose-200">
+                Closing Soon ({closingSoonQuery.data!.pagination.totalItems}{' '}
+                {closingSoonQuery.data!.pagination.totalItems === 1 ? 'event' : 'events'})
+              </h2>
+              <p className="text-xs text-slate-300">
+                Registration deadlines closing within the next 7 days.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => updateParams({ timeline: 'CLOSING_SOON' })}
+            className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
+          >
+            View Closing Soon →
+          </button>
+        </section>
+      ) : null}
 
       {/* Results */}
       {eventsQuery.isLoading ? (
