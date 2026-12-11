@@ -1,14 +1,52 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import {
+  GuestOnlyRoute,
+  ProtectedAdminRoute,
+  ProtectedMemberRoute,
+} from '../components/RouteGuards';
 import { RootLayout } from '../layouts/RootLayout';
+import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 import { HomePage } from '../pages/HomePage';
+import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { PendingApprovalPage } from '../pages/PendingApprovalPage';
+import { RegisterPage } from '../pages/RegisterPage';
+import { ResetPasswordPage } from '../pages/ResetPasswordPage';
+import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
+import { AdminMemberDetailPage } from '../pages/admin/AdminMemberDetailPage';
+import { AdminMembersPage } from '../pages/admin/AdminMembersPage';
+import { MemberDashboardPage } from '../pages/member/MemberDashboardPage';
+import { ProfilePage } from '../pages/member/ProfilePage';
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<RootLayout />}>
+          {/* Public routes */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/pending-approval" element={<PendingApprovalPage />} />
+
+          <Route element={<GuestOnlyRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+          </Route>
+
+          {/* Active Member routes */}
+          <Route element={<ProtectedMemberRoute />}>
+            <Route path="/dashboard" element={<MemberDashboardPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+          </Route>
+
+          {/* Active Admin routes */}
+          <Route element={<ProtectedAdminRoute />}>
+            <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/members" element={<AdminMembersPage />} />
+            <Route path="/admin/members/:id" element={<AdminMemberDetailPage />} />
+          </Route>
+
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

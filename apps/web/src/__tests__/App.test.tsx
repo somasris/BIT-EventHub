@@ -3,38 +3,56 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 
-describe('Web App Foundation Shell', () => {
+describe('Web App Foundation & Public Shell', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    window.history.pushState({}, '', '/');
   });
 
-  it('renders the BIT Event Hub shell and displays API health status', async () => {
-    const mockFetch = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          success: true,
-          data: {
-            status: 'ok',
-            service: 'bit-event-hub-api',
-            version: '0.1.0',
-            environment: 'test',
-            timestamp: new Date().toISOString(),
-            uptimeSeconds: 0.42,
-            database: {
-              status: 'not_configured',
+  it('renders the BIT Event Hub public home page and displays API health status', async () => {
+    const mockFetch = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: false,
+              error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+            }),
+            { status: 401, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              status: 'ok',
+              service: 'bit-event-hub-api',
+              version: '0.1.0',
+              environment: 'test',
+              timestamp: new Date().toISOString(),
+              uptimeSeconds: 0.42,
+              database: {
+                status: 'not_configured',
+              },
             },
-          },
-          meta: {
-            timestamp: new Date().toISOString(),
-          },
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
+            meta: {
+              timestamp: new Date().toISOString(),
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    });
 
     render(<App queryClient={new QueryClient()} />);
 
-    expect(screen.getByRole('heading', { name: 'BIT Event Hub' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Centralized Technical Events/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText('API Connectivity Check')).toBeInTheDocument();
 
     await waitFor(() => {
@@ -42,6 +60,6 @@ describe('Web App Foundation Shell', () => {
     });
 
     expect(screen.getByText('not_configured')).toBeInTheDocument();
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalled();
   });
 });

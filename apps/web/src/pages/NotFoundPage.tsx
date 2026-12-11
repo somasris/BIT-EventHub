@@ -6,10 +6,10 @@ export function NotFoundPage() {
   useDocumentTitle(`Page Not Found — ${webEnv.appName}`);
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center">
+    <div className="mx-auto max-w-lg rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center">
       <h1 className="text-2xl font-bold text-white">Page Not Found</h1>
       <p className="mt-2 text-sm text-slate-400">
-        Only the Phase 0 foundation shell is active right now.
+        The requested route does not exist in BIT Event Hub.
       </p>
       <Link
         to="/"
