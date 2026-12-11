@@ -69,6 +69,12 @@ enum ExtractionStatus {
   FAILED
 }
 
+enum EventSuggestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id                 String                @id @default(uuid())
   name               String
@@ -96,9 +102,12 @@ model User {
   approvedUsers       User[]               @relation("UserApprover")
   auditLogsAsActor    AuditLog[]           @relation("AuditActor")
   auditLogsAsTarget   AuditLog[]           @relation("AuditTarget")
-  createdEvents       Event[]              @relation("EventCreator")
-  submittedSources    EventSource[]        @relation("SourceSubmitter")
-  reviewedExtractions EventExtraction[]    @relation("ExtractionReviewer")
+  createdEvents        Event[]           @relation("EventCreator")
+  submittedSources     EventSource[]     @relation("SourceSubmitter")
+  reviewedExtractions  EventExtraction[] @relation("ExtractionReviewer")
+  savedEvents          SavedEvent[]
+  submittedSuggestions EventSuggestion[] @relation("SuggestionSubmitter")
+  reviewedSuggestions  EventSuggestion[] @relation("SuggestionReviewer")
 
   @@index([status])
   @@index([role, status])
@@ -182,7 +191,8 @@ model EventCategory {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  events Event[]
+  events      Event[]
+  suggestions EventSuggestion[]
 
   @@index([sortOrder, name])
 }
@@ -226,6 +236,8 @@ model Event {
   category    EventCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   createdBy   User?             @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
   extractions EventExtraction[] @relation("ExtractionDraftEvent")
+  savedBy     SavedEvent[]
+  suggestions EventSuggestion[] @relation("SuggestionApprovedEvent")
 
   @@index([status, featured])
   @@index([status, registrationDeadline])
@@ -284,4 +296,50 @@ model EventExtraction {
   @@index([status, createdAt])
   @@index([sourceId])
   @@index([draftEventId])
+}
+
+model SavedEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  eventId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+  @@index([userId, createdAt])
+  @@index([eventId])
+}
+
+model EventSuggestion {
+  id                   String                @id @default(uuid())
+  submittedById        String
+  title                String
+  organiser            String?
+  description          String?
+  officialUrl          String?
+  registrationUrl      String?
+  eventStartDate       DateTime?
+  eventEndDate         DateTime?
+  registrationDeadline DateTime?
+  categoryId           String?
+  additionalInfo       String?
+  status               EventSuggestionStatus @default(PENDING)
+  adminReason          String?
+  reviewedById         String?
+  reviewedAt           DateTime?
+  approvedEventId      String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  submittedBy   User           @relation("SuggestionSubmitter", fields: [submittedById], references: [id], onDelete: Cascade)
+  reviewedBy    User?          @relation("SuggestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  category      EventCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  approvedEvent Event?         @relation("SuggestionApprovedEvent", fields: [approvedEventId], references: [id], onDelete: SetNull)
+
+  @@index([submittedById, createdAt])
+  @@index([status, createdAt])
+  @@index([categoryId])
+  @@index([approvedEventId])
 }
