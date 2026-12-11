@@ -30,6 +30,7 @@ coverage/
 
 # Prisma generated artifacts (if generated locally outside node_modules)
 apps/api/generated/
+apps/api/src/generated/
 prisma/generated/
 
 # OS and IDE files

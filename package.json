@@ -23,7 +23,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:status": "prisma migrate status",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "admin:bootstrap": "pnpm --filter @bit-event-hub/api bootstrap:admin"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

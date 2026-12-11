@@ -1,14 +1,128 @@
-// BIT Event Hub - Initial Prisma Schema (Phase 0)
-//
-// Business entities (Users, Events, EventSubmissions, Teams, Achievements, AuditLogs, etc.)
-// are intentionally deferred to their respective implementation phases (Phases 1-9).
-// See docs/architecture/DATABASE_DESIGN.md for the conceptual data model.
+// BIT Event Hub - Prisma Schema (Phase 1: Authentication & Member Management)
 
 generator client {
   provider = "prisma-client"
-  output   = "../apps/api/generated/prisma"
+  output   = "../apps/api/src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  MEMBER
+}
+
+enum AccountStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  REJECTED
+  SUSPENDED
+}
+
+enum AccountCreationMethod {
+  SELF_REGISTERED
+  ADMIN_CREATED
+}
+
+model User {
+  id                 String                @id @default(uuid())
+  name               String
+  email              String                @unique
+  passwordHash       String
+  role               UserRole              @default(MEMBER)
+  status             AccountStatus         @default(PENDING_APPROVAL)
+  createdVia         AccountCreationMethod @default(SELF_REGISTERED)
+  mustChangePassword Boolean               @default(false)
+  approvedById       String?
+  approvedAt         DateTime?
+  rejectedById       String?
+  rejectedAt         DateTime?
+  rejectedReason     String?
+  suspendedById      String?
+  suspendedAt        DateTime?
+  suspendedReason    String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  profile             MemberProfile?
+  sessions            AuthSession[]
+  passwordResetTokens PasswordResetToken[]
+  approvedBy          User?                @relation("UserApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedUsers       User[]               @relation("UserApprover")
+  auditLogsAsActor    AuditLog[]           @relation("AuditActor")
+  auditLogsAsTarget   AuditLog[]           @relation("AuditTarget")
+
+  @@index([status])
+  @@index([role, status])
+  @@index([createdAt])
+}
+
+model MemberProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  department  String
+  yearOfStudy Int
+  bio         String?
+  skills      String[] @default([])
+  interests   String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([department])
+  @@index([yearOfStudy])
+}
+
+model AuthSession {
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  userAgent  String?
+  ipAddress  String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorId      String?
+  targetUserId String?
+  action       String
+  entityType   String
+  entityId     String
+  metadata     Json?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  actor      User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  targetUser User? @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+  @@index([actorId])
+  @@index([targetUserId])
 }
