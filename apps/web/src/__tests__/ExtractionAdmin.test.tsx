@@ -1,0 +1,251 @@
+import { QueryClient } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+const SAMPLE_MEMBER = {
+  id: 'member-1',
+  name: 'Campus Member',
+  email: 'member@bit.edu',
+  role: 'MEMBER',
+  status: 'ACTIVE',
+  mustChangePassword: false,
+  createdVia: 'SELF_REGISTERED',
+  lastLoginAt: new Date().toISOString(),
+  createdAt: new Date().toISOString(),
+  profile: {
+    department: 'CSE',
+    yearOfStudy: 3,
+    bio: null,
+    skills: [],
+    interests: [],
+  },
+};
+
+const SAMPLE_ADMIN = {
+  ...SAMPLE_MEMBER,
+  id: 'admin-1',
+  name: 'BIT Group Lead',
+  email: 'admin@example.edu',
+  role: 'ADMIN',
+  createdVia: 'ADMIN_CREATED',
+};
+
+const SAMPLE_EXTRACTION = {
+  id: 'ext-1',
+  sourceId: 'src-1',
+  candidateIndex: 0,
+  status: 'NEEDS_REVIEW',
+  providerName: 'gemini',
+  extractedData: {
+    title: 'BIT National AI Hackathon 2026',
+    shortDescription: '36-hour applied AI hackathon for BIT students.',
+    description: 'Teams build ML tools for campus productivity.',
+    organiser: 'BIT ACM Chapter',
+    suggestedCategory: 'Hackathons',
+    categoryId: 'cat-1',
+    eligibleYears: [2, 3, 4],
+    eligibleDepartments: ['CSE', 'IT'],
+    eligibilityDescription: 'Engineering students only',
+    difficultyLevel: 'INTERMEDIATE',
+    participationType: 'TEAM',
+    minimumTeamSize: 2,
+    maximumTeamSize: 4,
+    registrationStartDate: null,
+    registrationDeadline: '2026-09-25T18:29:00.000Z',
+    eventStartDate: '2026-10-05T03:30:00.000Z',
+    eventEndDate: null,
+    submissionDeadline: null,
+    registrationUrl: 'https://bit.edu/ai-hack',
+    registrationFee: 'Free',
+    registrationInstructions: 'Apply with institutional email.',
+    mode: 'OFFLINE',
+    venue: 'Main Auditorium',
+    prizeInformation: 'INR 50,000',
+    certificateAvailable: true,
+    officialWebsite: 'https://bit.edu/ai-hack',
+    contactInformation: 'acm@bit.edu',
+  },
+  identifiedFields: ['title', 'shortDescription', 'description', 'organiser', 'venue'],
+  missingFields: ['registrationStartDate', 'eventEndDate', 'submissionDeadline'],
+  uncertainFields: [
+    { field: 'submissionDeadline', reason: 'Only registration closing date was stated.' },
+  ],
+  confidence: { title: 0.96, organiser: 0.91 },
+  notes: 'Extracted from forwarded email.',
+  errorMessage: null,
+  draftEventId: null,
+  draftEvent: null,
+  reviewedById: null,
+  reviewedAt: null,
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+  source: {
+    id: 'src-1',
+    sourceType: 'EMAIL_TEXT',
+    sourceLabel: 'AI Hack Circular',
+    originalFilename: null,
+    submittedUrl: null,
+    mimeType: null,
+    fileSizeBytes: null,
+    rawTextPreview: 'BIT National AI Hackathon 2026 hosted by BIT ACM Chapter.',
+    rowErrors: null,
+    submittedById: 'admin-1',
+    createdAt: new Date().toISOString(),
+  },
+};
+
+const FAILED_EXTRACTION = {
+  ...SAMPLE_EXTRACTION,
+  id: 'ext-failed',
+  sourceId: 'src-2',
+  status: 'FAILED',
+  extractedData: null,
+  identifiedFields: [],
+  missingFields: [],
+  uncertainFields: [],
+  confidence: null,
+  errorMessage: 'AI_TIMEOUT',
+  source: {
+    ...SAMPLE_EXTRACTION.source,
+    id: 'src-2',
+    sourceType: 'PDF_UPLOAD',
+    originalFilename: 'circular.pdf',
+    sourceLabel: 'circular.pdf',
+  },
+};
+
+describe('Phase 3 Admin Smart Event Extraction Frontend Tests', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.history.pushState({}, '', '/');
+  });
+
+  it('hides Extraction nav and blocks access to /admin/extractions for MEMBER accounts', async () => {
+    window.history.pushState({}, '', '/admin/extractions');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { user: SAMPLE_MEMBER } }));
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: {} }));
+    });
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<App queryClient={client} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Administrator Access Required/i)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('link', { name: /Extraction/i })).not.toBeInTheDocument();
+  });
+
+  it('allows ADMIN to open Smart Extraction, submit text, and inspect review details & history', async () => {
+    window.history.pushState({}, '', '/admin/extractions');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const method = init?.method ?? 'GET';
+
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { user: SAMPLE_ADMIN } }));
+      }
+      if (url.endsWith('/admin/extractions/status')) {
+        return Promise.resolve(
+          jsonResponse({ success: true, data: { aiConfigured: true, providerName: 'gemini' } }),
+        );
+      }
+      if (url.endsWith('/admin/extractions/text') && method === 'POST') {
+        return Promise.resolve(
+          jsonResponse(
+            {
+              success: true,
+              data: { sourceId: 'src-1', extractions: [SAMPLE_EXTRACTION], rowErrors: [] },
+            },
+            201,
+          ),
+        );
+      }
+      if (url.endsWith('/admin/extractions/ext-1')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: { extraction: SAMPLE_EXTRACTION, duplicates: [] },
+          }),
+        );
+      }
+      if (url.endsWith('/admin/events/categories')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: {
+              items: [{ id: 'cat-1', name: 'Hackathons', slug: 'hackathons', sortOrder: 1 }],
+            },
+          }),
+        );
+      }
+      if (url.includes('/admin/extractions') && method === 'GET') {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: {
+              items: [SAMPLE_EXTRACTION, FAILED_EXTRACTION],
+              pagination: { page: 1, pageSize: 15, totalItems: 2, totalPages: 1 },
+            },
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: {} }));
+    });
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<App queryClient={client} />);
+
+    // Admin sees nav link & all 5 input method tabs
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Smart Event Extraction/i })).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('tab', { name: /Paste Email \/ Text/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Upload PDF/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Upload Poster \/ Image/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Submit Event URL/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Import CSV \/ Excel/i })).toBeInTheDocument();
+
+    // Submit pasted announcement text
+    const textarea = screen.getByLabelText(/College Email or Event Announcement Text/i);
+    fireEvent.change(textarea, {
+      target: {
+        value:
+          'BIT National AI Hackathon 2026 hosted by BIT ACM Chapter at Main Auditorium on Oct 5 2026.',
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Extract Event Information/i }));
+
+    // Review page renders identified/missing/uncertain fields & source preview
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('BIT National AI Hackathon 2026')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Only registration closing date was stated\./i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Save as Draft/i })).toBeInTheDocument();
+
+    // Navigate to Extraction History
+    fireEvent.click(screen.getByRole('link', { name: /Back to Extraction History/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Extraction History/i })).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByText('circular.pdf')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+  });
+});

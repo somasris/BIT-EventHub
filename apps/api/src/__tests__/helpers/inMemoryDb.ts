@@ -7,11 +7,16 @@ import type {
   DifficultyLevel,
   Event,
   EventCategory,
+  EventExtraction,
   EventMode,
+  EventSource,
   EventStatus,
+  ExtractionSourceType,
+  ExtractionStatus,
   MemberProfile,
   ParticipationType,
   PasswordResetToken,
+  Prisma,
   User,
   UserRole,
 } from '../../generated/prisma/client.js';
@@ -25,6 +30,8 @@ interface StoreState {
   auditLogs: AuditLog[];
   categories: EventCategory[];
   events: Event[];
+  sources: EventSource[];
+  extractions: EventExtraction[];
 }
 
 function cloneState(state: StoreState): StoreState {
@@ -192,6 +199,8 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
     auditLogs: [],
     categories: [],
     events: [],
+    sources: [],
+    extractions: [],
   };
 
   function buildDelegates(getState: () => StoreState) {
@@ -211,6 +220,64 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
         category: { ...category },
         createdBy: creator ? { id: creator.id, name: creator.name } : null,
       };
+    };
+
+    const hydrateExtraction = (extraction: EventExtraction) => {
+      const current = getState();
+      const source = current.sources.find((s) => s.id === extraction.sourceId)!;
+      const draftEvent = extraction.draftEventId
+        ? current.events.find((e) => e.id === extraction.draftEventId)
+        : undefined;
+      return {
+        ...extraction,
+        source: { ...source },
+        draftEvent: draftEvent
+          ? {
+              id: draftEvent.id,
+              title: draftEvent.title,
+              slug: draftEvent.slug,
+              status: draftEvent.status,
+            }
+          : null,
+      };
+    };
+
+    const matchesWhereExtraction = (
+      extraction: EventExtraction,
+      where: Record<string, unknown> | undefined,
+    ): boolean => {
+      if (!where) return true;
+      const current = getState();
+      const source = current.sources.find((s) => s.id === extraction.sourceId);
+
+      if (typeof where.status === 'string' && extraction.status !== where.status) {
+        return false;
+      }
+
+      if (where.source && typeof where.source === 'object') {
+        const sw = where.source as Record<string, unknown>;
+        if (!source) return false;
+        if (typeof sw.sourceType === 'string' && source.sourceType !== sw.sourceType) {
+          return false;
+        }
+        for (const field of ['originalFilename', 'submittedUrl', 'sourceLabel'] as const) {
+          const cond = sw[field];
+          if (cond && typeof cond === 'object' && 'contains' in cond) {
+            const needle = String((cond as { contains: string }).contains).toLowerCase();
+            const val = source[field];
+            if (!val || !val.toLowerCase().includes(needle)) return false;
+          }
+        }
+      }
+
+      if (Array.isArray(where.OR)) {
+        const matched = where.OR.some((sub: Record<string, unknown>) =>
+          matchesWhereExtraction(extraction, sub),
+        );
+        if (!matched) return false;
+      }
+
+      return true;
     };
 
     return {
@@ -763,6 +830,131 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
           if (idx === -1) throw new Error('Event not found');
           const [removed] = current.events.splice(idx, 1);
           return removed!;
+        },
+      },
+
+      eventSource: {
+        create: async (args: {
+          data: {
+            sourceType: ExtractionSourceType;
+            sourceLabel?: string | null;
+            originalFilename?: string | null;
+            submittedUrl?: string | null;
+            mimeType?: string | null;
+            fileSizeBytes?: number | null;
+            rawText?: string | null;
+            rawTextPreview?: string | null;
+            rowErrors?: Prisma.InputJsonValue | null;
+            submittedById?: string | null;
+          };
+        }) => {
+          const current = getState();
+          const now = new Date();
+          const created: EventSource = {
+            id: crypto.randomUUID(),
+            sourceType: args.data.sourceType,
+            sourceLabel: args.data.sourceLabel ?? null,
+            originalFilename: args.data.originalFilename ?? null,
+            submittedUrl: args.data.submittedUrl ?? null,
+            mimeType: args.data.mimeType ?? null,
+            fileSizeBytes: args.data.fileSizeBytes ?? null,
+            rawText: args.data.rawText ?? null,
+            rawTextPreview: args.data.rawTextPreview ?? null,
+            rowErrors: (args.data.rowErrors ?? null) as Prisma.JsonValue,
+            submittedById: args.data.submittedById ?? null,
+            createdAt: now,
+          };
+          current.sources.push(created);
+          return { ...created };
+        },
+      },
+
+      eventExtraction: {
+        create: async (args: {
+          data: {
+            sourceId: string;
+            candidateIndex?: number;
+            status?: ExtractionStatus;
+            providerName?: string | null;
+            extractedData?: Prisma.InputJsonValue | null;
+            identifiedFields?: string[];
+            missingFields?: string[];
+            uncertainFields?: Prisma.InputJsonValue | null;
+            confidence?: Prisma.InputJsonValue | null;
+            notes?: string | null;
+            errorMessage?: string | null;
+            draftEventId?: string | null;
+            reviewedById?: string | null;
+            reviewedAt?: Date | null;
+          };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const now = new Date();
+          const created: EventExtraction = {
+            id: crypto.randomUUID(),
+            sourceId: args.data.sourceId,
+            candidateIndex: args.data.candidateIndex ?? 0,
+            status: args.data.status ?? 'PENDING',
+            providerName: args.data.providerName ?? null,
+            extractedData: (args.data.extractedData ?? null) as Prisma.JsonValue,
+            identifiedFields: args.data.identifiedFields ?? [],
+            missingFields: args.data.missingFields ?? [],
+            uncertainFields: (args.data.uncertainFields ?? null) as Prisma.JsonValue,
+            confidence: (args.data.confidence ?? null) as Prisma.JsonValue,
+            notes: args.data.notes ?? null,
+            errorMessage: args.data.errorMessage ?? null,
+            draftEventId: args.data.draftEventId ?? null,
+            reviewedById: args.data.reviewedById ?? null,
+            reviewedAt: args.data.reviewedAt ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          current.extractions.push(created);
+          return args.include ? hydrateExtraction(created) : { ...created };
+        },
+        findUnique: async (args: { where: { id: string }; include?: unknown }) => {
+          const current = getState();
+          const found = current.extractions.find((ex) => ex.id === args.where.id);
+          if (!found) return null;
+          return args.include ? hydrateExtraction(found) : { ...found };
+        },
+        findMany: async (args?: {
+          where?: Record<string, unknown>;
+          include?: unknown;
+          orderBy?: Record<string, 'asc' | 'desc'>[];
+          skip?: number;
+          take?: number;
+        }) => {
+          const current = getState();
+          const filtered = current.extractions.filter((ex) =>
+            matchesWhereExtraction(ex, args?.where),
+          );
+          filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          const start = args?.skip ?? 0;
+          const end = args?.take !== undefined ? start + args.take : undefined;
+          const sliced = filtered.slice(start, end);
+          return args?.include ? sliced.map(hydrateExtraction) : sliced.map((ex) => ({ ...ex }));
+        },
+        count: async (args?: { where?: Record<string, unknown> }) => {
+          const current = getState();
+          return current.extractions.filter((ex) => matchesWhereExtraction(ex, args?.where)).length;
+        },
+        update: async (args: {
+          where: { id: string };
+          data: Partial<EventExtraction>;
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const idx = current.extractions.findIndex((ex) => ex.id === args.where.id);
+          if (idx === -1) throw new Error('EventExtraction not found');
+          const updated: EventExtraction = {
+            ...current.extractions[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.extractions[idx] = updated;
+          return args.include ? hydrateExtraction(updated) : { ...updated };
         },
       },
     };
