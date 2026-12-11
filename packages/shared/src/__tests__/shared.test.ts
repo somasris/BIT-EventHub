@@ -7,9 +7,14 @@ import {
   DEFAULT_EVENT_CATEGORIES,
   EVENT_MODES,
   EVENT_STATUSES,
+  EVENT_SUGGESTION_STATUSES,
   PARTICIPATION_TYPES,
+  REGISTRATION_DISPLAY_STATUSES,
   USER_ROLES,
+  adminApproveSuggestionSchema,
   createEventSchema,
+  createEventSuggestionSchema,
+  getEventRegistrationStatus,
   healthResponseSchema,
   paginationQuerySchema,
   registerSchema,
@@ -116,5 +121,55 @@ describe('@bit-event-hub/shared', () => {
       registrationUrl: 'javascript:alert(1)',
     });
     expect(badUrl.success).toBe(false);
+  });
+
+  it('validates Phase 4 suggestion schemas and computes registration display statuses', () => {
+    expect(EVENT_SUGGESTION_STATUSES).toEqual(['PENDING', 'APPROVED', 'REJECTED']);
+    expect(REGISTRATION_DISPLAY_STATUSES).toEqual([
+      'OPEN',
+      'CLOSING_SOON',
+      'CLOSED',
+      'UPCOMING',
+      'UNSPECIFIED',
+    ]);
+
+    const minimalSuggestion = createEventSuggestionSchema.safeParse({
+      title: 'BIT Robotics Sprint',
+    });
+    expect(minimalSuggestion.success).toBe(true);
+
+    const invalidDateOrder = createEventSuggestionSchema.safeParse({
+      title: 'BIT Robotics Sprint',
+      eventStartDate: '2026-10-10T10:00:00.000Z',
+      eventEndDate: '2026-10-08T10:00:00.000Z',
+    });
+    expect(invalidDateOrder.success).toBe(false);
+
+    const approveWithStatus = adminApproveSuggestionSchema.safeParse({
+      title: 'BIT Robotics Sprint',
+      status: 'PUBLISHED',
+    });
+    expect(approveWithStatus.success).toBe(false);
+
+    const now = new Date('2026-10-01T00:00:00.000Z');
+    expect(
+      getEventRegistrationStatus({ registrationDeadline: '2026-10-04T00:00:00.000Z' }, now),
+    ).toBe('CLOSING_SOON');
+    expect(
+      getEventRegistrationStatus({ registrationDeadline: '2026-10-20T00:00:00.000Z' }, now),
+    ).toBe('OPEN');
+    expect(
+      getEventRegistrationStatus({ registrationDeadline: '2026-09-25T00:00:00.000Z' }, now),
+    ).toBe('CLOSED');
+    expect(
+      getEventRegistrationStatus(
+        {
+          registrationStartDate: '2026-10-05T00:00:00.000Z',
+          registrationDeadline: '2026-10-15T00:00:00.000Z',
+        },
+        now,
+      ),
+    ).toBe('UPCOMING');
+    expect(getEventRegistrationStatus({}, now)).toBe('UNSPECIFIED');
   });
 });

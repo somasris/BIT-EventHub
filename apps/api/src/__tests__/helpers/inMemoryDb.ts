@@ -11,12 +11,15 @@ import type {
   EventMode,
   EventSource,
   EventStatus,
+  EventSuggestion,
+  EventSuggestionStatus,
   ExtractionSourceType,
   ExtractionStatus,
   MemberProfile,
   ParticipationType,
   PasswordResetToken,
   Prisma,
+  SavedEvent,
   User,
   UserRole,
 } from '../../generated/prisma/client.js';
@@ -32,6 +35,8 @@ interface StoreState {
   events: Event[];
   sources: EventSource[];
   extractions: EventExtraction[];
+  savedEvents: SavedEvent[];
+  suggestions: EventSuggestion[];
 }
 
 function cloneState(state: StoreState): StoreState {
@@ -141,7 +146,13 @@ function matchesWhereEvent(
     if (yf.isEmpty === true && event.eligibleYears.length !== 0) return false;
   }
 
-  for (const dateField of ['registrationDeadline', 'eventStartDate', 'publishedAt'] as const) {
+  for (const dateField of [
+    'registrationDeadline',
+    'eventStartDate',
+    'eventEndDate',
+    'submissionDeadline',
+    'publishedAt',
+  ] as const) {
     if (dateField in where) {
       if (!matchesDateFilter(event[dateField], where[dateField])) return false;
     }
@@ -201,6 +212,8 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
     events: [],
     sources: [],
     extractions: [],
+    savedEvents: [],
+    suggestions: [],
   };
 
   function buildDelegates(getState: () => StoreState) {
@@ -240,6 +253,101 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             }
           : null,
       };
+    };
+
+    const hydrateSavedEvent = (saved: SavedEvent) => {
+      const current = getState();
+      const event = current.events.find((e) => e.id === saved.eventId)!;
+      return {
+        ...saved,
+        event: hydrateEvent(event),
+      };
+    };
+
+    const hydrateSuggestion = (suggestion: EventSuggestion) => {
+      const current = getState();
+      const submitter = current.users.find((u) => u.id === suggestion.submittedById)!;
+      const reviewer = suggestion.reviewedById
+        ? current.users.find((u) => u.id === suggestion.reviewedById)
+        : undefined;
+      const category = suggestion.categoryId
+        ? current.categories.find((c) => c.id === suggestion.categoryId)
+        : undefined;
+      const approvedEvent = suggestion.approvedEventId
+        ? current.events.find((e) => e.id === suggestion.approvedEventId)
+        : undefined;
+
+      return {
+        ...suggestion,
+        submittedBy: {
+          id: submitter.id,
+          name: submitter.name,
+          email: submitter.email,
+        },
+        reviewedBy: reviewer ? { id: reviewer.id, name: reviewer.name } : null,
+        category: category ? { id: category.id, name: category.name, slug: category.slug } : null,
+        approvedEvent: approvedEvent
+          ? {
+              id: approvedEvent.id,
+              title: approvedEvent.title,
+              slug: approvedEvent.slug,
+              status: approvedEvent.status,
+            }
+          : null,
+      };
+    };
+
+    const matchesWhereSuggestion = (
+      suggestion: EventSuggestion,
+      where: Record<string, unknown> | undefined,
+    ): boolean => {
+      if (!where) return true;
+      const current = getState();
+      if (typeof where.id === 'string' && suggestion.id !== where.id) return false;
+      if (
+        typeof where.submittedById === 'string' &&
+        suggestion.submittedById !== where.submittedById
+      ) {
+        return false;
+      }
+      if (typeof where.status === 'string' && suggestion.status !== where.status) return false;
+
+      if (Array.isArray(where.OR)) {
+        const submitter = current.users.find((u) => u.id === suggestion.submittedById);
+        const matched = where.OR.some((clause: Record<string, unknown>) => {
+          if (clause.title && typeof clause.title === 'object') {
+            const needle = String((clause.title as { contains: string }).contains).toLowerCase();
+            if (suggestion.title.toLowerCase().includes(needle)) return true;
+          }
+          if (clause.organiser && typeof clause.organiser === 'object') {
+            const needle = String(
+              (clause.organiser as { contains: string }).contains,
+            ).toLowerCase();
+            if ((suggestion.organiser ?? '').toLowerCase().includes(needle)) return true;
+          }
+          if (clause.submittedBy && typeof clause.submittedBy === 'object' && submitter) {
+            const sub = clause.submittedBy as {
+              name?: { contains: string };
+              email?: { contains: string };
+            };
+            if (
+              sub.name?.contains &&
+              submitter.name.toLowerCase().includes(sub.name.contains.toLowerCase())
+            ) {
+              return true;
+            }
+            if (
+              sub.email?.contains &&
+              submitter.email.toLowerCase().includes(sub.email.contains.toLowerCase())
+            ) {
+              return true;
+            }
+          }
+          return false;
+        });
+        if (!matched) return false;
+      }
+      return true;
     };
 
     const matchesWhereExtraction = (
@@ -955,6 +1063,162 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
           };
           current.extractions[idx] = updated;
           return args.include ? hydrateExtraction(updated) : { ...updated };
+        },
+      },
+
+      savedEvent: {
+        findUnique: async (args: {
+          where: { id?: string; userId_eventId?: { userId: string; eventId: string } };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const found = args.where.userId_eventId
+            ? current.savedEvents.find(
+                (s) =>
+                  s.userId === args.where.userId_eventId!.userId &&
+                  s.eventId === args.where.userId_eventId!.eventId,
+              )
+            : current.savedEvents.find((s) => s.id === args.where.id);
+          if (!found) return null;
+          return args.include ? hydrateSavedEvent(found) : { ...found };
+        },
+        findMany: async (args?: {
+          where?: { userId?: string; eventId?: string };
+          include?: unknown;
+          orderBy?: Record<string, 'asc' | 'desc'>[];
+          take?: number;
+        }) => {
+          const current = getState();
+          const filtered = current.savedEvents.filter((s) => {
+            if (args?.where?.userId && s.userId !== args.where.userId) return false;
+            if (args?.where?.eventId && s.eventId !== args.where.eventId) return false;
+            return true;
+          });
+          filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          const sliced = args?.take !== undefined ? filtered.slice(0, args.take) : filtered;
+          return args?.include ? sliced.map(hydrateSavedEvent) : sliced.map((s) => ({ ...s }));
+        },
+        count: async (args?: { where?: { userId?: string; eventId?: string } }) => {
+          const current = getState();
+          return current.savedEvents.filter((s) => {
+            if (args?.where?.userId && s.userId !== args.where.userId) return false;
+            if (args?.where?.eventId && s.eventId !== args.where.eventId) return false;
+            return true;
+          }).length;
+        },
+        create: async (args: { data: { userId: string; eventId: string }; include?: unknown }) => {
+          const current = getState();
+          if (
+            current.savedEvents.some(
+              (s) => s.userId === args.data.userId && s.eventId === args.data.eventId,
+            )
+          ) {
+            throw new Error('Unique constraint failed on SavedEvent(userId, eventId)');
+          }
+          const created: SavedEvent = {
+            id: crypto.randomUUID(),
+            userId: args.data.userId,
+            eventId: args.data.eventId,
+            createdAt: new Date(),
+          };
+          current.savedEvents.push(created);
+          return args.include ? hydrateSavedEvent(created) : { ...created };
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.savedEvents.findIndex((s) => s.id === args.where.id);
+          if (idx === -1) throw new Error('SavedEvent not found');
+          const [removed] = current.savedEvents.splice(idx, 1);
+          return removed!;
+        },
+      },
+
+      eventSuggestion: {
+        findUnique: async (args: { where: { id: string }; include?: unknown }) => {
+          const current = getState();
+          const found = current.suggestions.find((s) => s.id === args.where.id);
+          if (!found) return null;
+          return args.include ? hydrateSuggestion(found) : { ...found };
+        },
+        findMany: async (args?: {
+          where?: Record<string, unknown>;
+          include?: unknown;
+          orderBy?: Record<string, 'asc' | 'desc'>[];
+          skip?: number;
+          take?: number;
+        }) => {
+          const current = getState();
+          const filtered = current.suggestions.filter((s) =>
+            matchesWhereSuggestion(s, args?.where),
+          );
+          filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          const start = args?.skip ?? 0;
+          const end = args?.take !== undefined ? start + args.take : undefined;
+          const sliced = filtered.slice(start, end);
+          return args?.include ? sliced.map(hydrateSuggestion) : sliced.map((s) => ({ ...s }));
+        },
+        count: async (args?: { where?: Record<string, unknown> }) => {
+          const current = getState();
+          return current.suggestions.filter((s) => matchesWhereSuggestion(s, args?.where)).length;
+        },
+        create: async (args: {
+          data: {
+            submittedById: string;
+            title: string;
+            organiser?: string | null;
+            description?: string | null;
+            officialUrl?: string | null;
+            registrationUrl?: string | null;
+            eventStartDate?: Date | null;
+            eventEndDate?: Date | null;
+            registrationDeadline?: Date | null;
+            categoryId?: string | null;
+            additionalInfo?: string | null;
+            status?: EventSuggestionStatus;
+          };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const now = new Date();
+          const created: EventSuggestion = {
+            id: crypto.randomUUID(),
+            submittedById: args.data.submittedById,
+            title: args.data.title,
+            organiser: args.data.organiser ?? null,
+            description: args.data.description ?? null,
+            officialUrl: args.data.officialUrl ?? null,
+            registrationUrl: args.data.registrationUrl ?? null,
+            eventStartDate: args.data.eventStartDate ?? null,
+            eventEndDate: args.data.eventEndDate ?? null,
+            registrationDeadline: args.data.registrationDeadline ?? null,
+            categoryId: args.data.categoryId ?? null,
+            additionalInfo: args.data.additionalInfo ?? null,
+            status: args.data.status ?? 'PENDING',
+            adminReason: null,
+            reviewedById: null,
+            reviewedAt: null,
+            approvedEventId: null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          current.suggestions.push(created);
+          return args.include ? hydrateSuggestion(created) : { ...created };
+        },
+        update: async (args: {
+          where: { id: string };
+          data: Partial<EventSuggestion>;
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const idx = current.suggestions.findIndex((s) => s.id === args.where.id);
+          if (idx === -1) throw new Error('EventSuggestion not found');
+          const updated: EventSuggestion = {
+            ...current.suggestions[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.suggestions[idx] = updated;
+          return args.include ? hydrateSuggestion(updated) : { ...updated };
         },
       },
     };
