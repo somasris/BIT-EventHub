@@ -10,12 +10,20 @@ const workspaceRootEnv = path.resolve(__dirname, '../../../../.env');
 dotenv.config({ path: workspaceRootEnv, quiet: true });
 dotenv.config({ quiet: true });
 
+function booleanEnv(defaultValue: boolean) {
+  return z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => (val === undefined ? defaultValue : val === 'true'));
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   API_HOST: z.string().min(1).default('localhost'),
   API_PREFIX: z.string().startsWith('/', 'API_PREFIX must start with "/"').default('/api/v1'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
+  WEB_APP_URL: z.string().url('WEB_APP_URL must be a valid URL').default('http://localhost:5173'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   DATABASE_URL: z
     .string()
@@ -24,6 +32,17 @@ const envSchema = z.object({
       'DATABASE_URL must be a valid PostgreSQL connection URI',
     )
     .optional(),
+  SESSION_COOKIE_NAME: z.string().min(1).default('beh_session'),
+  SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(120).default(30),
+  COOKIE_SECURE: booleanEnv(process.env.NODE_ENV === 'production'),
+  RATE_LIMIT_ENABLED: booleanEnv(true),
+  SMTP_HOST: z.string().trim().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: booleanEnv(false),
+  SMTP_USER: z.string().trim().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().trim().optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

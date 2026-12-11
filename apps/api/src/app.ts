@@ -1,14 +1,31 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { createAuthenticateMiddleware } from './middleware/auth.middleware.js';
+import { csrfProtection } from './middleware/csrf.middleware.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import type { RateLimitConfig } from './middleware/rateLimit.middleware.js';
 import { requestLogger } from './middleware/requestLogger.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { createMembersRouter } from './modules/members/members.routes.js';
+import { createProfileRouter } from './modules/profile/profile.routes.js';
+import { createEmailService, type EmailService } from './services/email.service.js';
+import { type AppDbClient, getPrismaClient } from './services/prisma.service.js';
 import { sendSuccess } from './utils/apiResponse.js';
 
-export function createApp(): Express {
+export interface CreateAppOptions {
+  db?: AppDbClient;
+  emailService?: EmailService;
+  rateLimit?: RateLimitConfig;
+}
+
+export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
+  const getDb = () => options.db ?? getPrismaClient();
+  const emailService = options.emailService ?? createEmailService();
 
   app.use(helmet());
   app.use(
@@ -18,7 +35,10 @@ export function createApp(): Express {
     }),
   );
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
   app.use(requestLogger);
+  app.use(csrfProtection);
+  app.use(createAuthenticateMiddleware(getDb));
 
   app.get('/', (_req, res) => {
     sendSuccess(res, {
@@ -29,6 +49,9 @@ export function createApp(): Express {
   });
 
   app.use(`${env.API_PREFIX}/health`, healthRouter);
+  app.use(`${env.API_PREFIX}/auth`, createAuthRouter(getDb, emailService, options.rateLimit));
+  app.use(`${env.API_PREFIX}/profile`, createProfileRouter(getDb));
+  app.use(`${env.API_PREFIX}/admin/members`, createMembersRouter(getDb, emailService));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
