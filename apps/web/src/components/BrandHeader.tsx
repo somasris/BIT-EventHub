@@ -57,6 +57,9 @@ export function BrandHeader() {
                   <NavLink to="/admin/events" className={navLinkClass}>
                     Events
                   </NavLink>
+                  <NavLink to="/admin/extractions" className={navLinkClass}>
+                    Extraction
+                  </NavLink>
                   <NavLink to="/admin/members" className={navLinkClass}>
                     Members
                   </NavLink>

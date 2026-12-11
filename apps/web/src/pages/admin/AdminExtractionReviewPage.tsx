@@ -1,0 +1,362 @@
+import type { DuplicateMatchDto, UpdateEventInput } from '@bit-event-hub/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  HelpCircle,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AlertBanner } from '../../components/AlertBanner';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { EventForm } from '../../components/admin/EventForm';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { ApiClientError } from '../../services/apiClient';
+import { webEnv } from '../../services/env';
+import { adminEventsApi } from '../../services/eventsApi';
+import { extractionApi } from '../../services/extractionApi';
+import { formatDateTimeDisplay } from '../../utils/dateHelpers';
+
+export function AdminExtractionReviewPage() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
+  const [duplicateWarning, setDuplicateWarning] = useState<{
+    matches: DuplicateMatchDto[];
+    pendingPayload: UpdateEventInput;
+  } | null>(null);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'extractions', 'detail', id],
+    queryFn: () => extractionApi.detail(id),
+    enabled: Boolean(id),
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: ['admin', 'events', 'categories'],
+    queryFn: () => adminEventsApi.categories(),
+  });
+
+  const extraction = detailQuery.data?.extraction;
+  useDocumentTitle(
+    extraction?.extractedData?.title
+      ? `Review: ${extraction.extractedData.title}`
+      : `Review Extraction — ${webEnv.appName}`,
+  );
+
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'extractions'] });
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'events'] });
+  };
+
+  const saveDraftMutation = useMutation({
+    mutationFn: ({
+      payload,
+      ignoreDuplicates,
+    }: {
+      payload: UpdateEventInput;
+      ignoreDuplicates: boolean;
+    }) => extractionApi.saveDraft(id, { ...payload, ignoreDuplicates }),
+    onSuccess: async (res) => {
+      setDuplicateWarning(null);
+      await invalidate();
+      navigate(`/admin/events/${res.event.id}/edit`, { replace: true });
+    },
+    onError: (err, variables) => {
+      if (err instanceof ApiClientError && err.code === 'DUPLICATE_EVENT_WARNING') {
+        const dataObj = err.data as { duplicates?: DuplicateMatchDto[] } | undefined;
+        setDuplicateWarning({
+          matches: dataObj?.duplicates ?? [],
+          pendingPayload: variables.payload,
+        });
+        return;
+      }
+
+      if (err instanceof ApiClientError) {
+        setBanner({ type: 'error', message: err.message });
+        if (err.details) {
+          const fields: Record<string, string> = {};
+          for (const d of err.details) {
+            if (d.field) fields[d.field] = d.message;
+          }
+          setServerFieldErrors(fields);
+        }
+      } else {
+        setBanner({ type: 'error', message: 'Failed to save draft.' });
+      }
+    },
+  });
+
+  const discardMutation = useMutation({
+    mutationFn: () => extractionApi.discard(id),
+    onSuccess: async () => {
+      setShowDiscardConfirm(false);
+      await invalidate();
+      navigate('/admin/extractions/history', { replace: true });
+    },
+    onError: (err) => {
+      setShowDiscardConfirm(false);
+      setBanner({
+        type: 'error',
+        message: err instanceof ApiClientError ? err.message : 'Unable to discard extraction.',
+      });
+    },
+  });
+
+  const retryMutation = useMutation({
+    mutationFn: () => extractionApi.retry(id),
+    onSuccess: async () => {
+      await invalidate();
+      setBanner({ type: 'success', message: 'Extraction retried.' });
+    },
+    onError: (err) => {
+      setBanner({
+        type: 'error',
+        message: err instanceof ApiClientError ? err.message : 'Retry failed.',
+      });
+    },
+  });
+
+  if (detailQuery.isLoading || categoriesQuery.isLoading) {
+    return (
+      <p className="py-10 text-center text-sm text-slate-400">Loading extraction details...</p>
+    );
+  }
+
+  if (detailQuery.error || !extraction) {
+    return (
+      <div className="space-y-4">
+        <Link
+          to="/admin/extractions/history"
+          className="inline-flex items-center gap-1 text-sm text-indigo-400"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Extraction History
+        </Link>
+        <AlertBanner variant="error">Extraction record not found.</AlertBanner>
+      </div>
+    );
+  }
+
+  const initialDuplicates = detailQuery.data?.duplicates ?? [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Link
+            to="/admin/extractions/history"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Extraction History
+          </Link>
+          <h1 className="mt-2 text-2xl font-bold text-white">Review Extracted Event</h1>
+          <p className="mt-1 text-xs text-slate-400">
+            Source: {extraction.source.sourceType}
+            {extraction.source.originalFilename ? ` • ${extraction.source.originalFilename}` : ''}
+            {extraction.source.submittedUrl ? ` • ${extraction.source.submittedUrl}` : ''} •
+            Extracted {formatDateTimeDisplay(extraction.createdAt)} • Status:{' '}
+            <strong>{extraction.status}</strong>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {extraction.status === 'FAILED' ? (
+            <button
+              type="button"
+              disabled={retryMutation.isPending}
+              onClick={() => retryMutation.mutate()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-400"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              {retryMutation.isPending ? 'Retrying...' : 'Retry Extraction'}
+            </button>
+          ) : null}
+
+          {extraction.status !== 'SAVED_AS_DRAFT' && extraction.status !== 'DISCARDED' ? (
+            <button
+              type="button"
+              onClick={() => setShowDiscardConfirm(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Discard Extraction
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {banner ? <AlertBanner variant={banner.type}>{banner.message}</AlertBanner> : null}
+
+      {extraction.status === 'FAILED' && extraction.errorMessage ? (
+        <AlertBanner variant="error" title="Extraction Failed">
+          {extraction.errorMessage}
+        </AlertBanner>
+      ) : null}
+
+      {extraction.draftEvent ? (
+        <AlertBanner variant="success" title="Saved as Draft">
+          Linked to unpublished draft{' '}
+          <Link
+            to={`/admin/events/${extraction.draftEvent.id}/edit`}
+            className="font-semibold underline"
+          >
+            {extraction.draftEvent.title} ({extraction.draftEvent.status})
+          </Link>
+          .
+        </AlertBanner>
+      ) : null}
+
+      {initialDuplicates.length > 0 || duplicateWarning ? (
+        <AlertBanner variant="warning" title="Potential Duplicate Event(s) Detected">
+          <ul className="mt-1 space-y-1 text-xs">
+            {(duplicateWarning?.matches ?? initialDuplicates).map((dup) => (
+              <li key={dup.id}>
+                <Link to={`/admin/events/${dup.id}/edit`} className="font-semibold underline">
+                  {dup.title}
+                </Link>{' '}
+                ({dup.status}) by {dup.organiser} — {dup.matchReasons.join(', ')}
+              </li>
+            ))}
+          </ul>
+          {duplicateWarning ? (
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                disabled={saveDraftMutation.isPending}
+                onClick={() =>
+                  saveDraftMutation.mutate({
+                    payload: duplicateWarning.pendingPayload,
+                    ignoreDuplicates: true,
+                  })
+                }
+                className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500"
+              >
+                Create Draft Anyway
+              </button>
+              <button
+                type="button"
+                onClick={() => setDuplicateWarning(null)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : null}
+        </AlertBanner>
+      ) : null}
+
+      {/* Extraction Diagnostics + Original Source */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Field Analysis
+          </h2>
+
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Identified ({extraction.identifiedFields.length})
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {extraction.identifiedFields.join(', ') || 'None'}
+            </p>
+          </div>
+
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-amber-300">
+              <HelpCircle className="h-3.5 w-3.5" />
+              Missing — displays as &ldquo;Not specified&rdquo; ({extraction.missingFields.length})
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {extraction.missingFields.join(', ') || 'None'}
+            </p>
+          </div>
+
+          {extraction.uncertainFields.length > 0 ? (
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                Uncertain / Ambiguous ({extraction.uncertainFields.length})
+              </p>
+              <ul className="mt-1 space-y-1 text-xs text-slate-300">
+                {extraction.uncertainFields.map((u) => (
+                  <li key={`${u.field}-${u.reason}`}>
+                    <strong>{u.field}:</strong> {u.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {Object.keys(extraction.confidence).length > 0 ? (
+            <div>
+              <p className="text-xs font-medium text-slate-300">Confidence Indicators</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {Object.entries(extraction.confidence).map(([field, score]) => (
+                  <span
+                    key={field}
+                    className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] text-slate-300"
+                  >
+                    {field}: {Math.round(score * 100)}%
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {extraction.extractedData?.contactInformation ? (
+            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
+              <p className="font-semibold text-slate-200">Extracted Contact Info</p>
+              <p className="mt-0.5 text-slate-400">{extraction.extractedData.contactInformation}</p>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Original Source Reference
+          </h2>
+          <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-300">
+            {extraction.source.rawTextPreview || 'No source text preview captured.'}
+          </pre>
+        </section>
+      </div>
+
+      {extraction.status !== 'SAVED_AS_DRAFT' && extraction.status !== 'DISCARDED' ? (
+        <EventForm
+          key={`${extraction.id}-${extraction.updatedAt}`}
+          mode="extraction"
+          categories={categoriesQuery.data?.items ?? []}
+          initialExtraction={extraction.extractedData}
+          isSubmitting={saveDraftMutation.isPending}
+          serverError={null}
+          serverFieldErrors={serverFieldErrors}
+          onSubmitExtractionDraft={(payload) => {
+            setBanner(null);
+            setServerFieldErrors({});
+            saveDraftMutation.mutate({ payload, ignoreDuplicates: false });
+          }}
+        />
+      ) : null}
+
+      <ConfirmDialog
+        open={showDiscardConfirm}
+        title="Discard Extraction?"
+        description="Mark this extraction as discarded? The source record remains in extraction history, and no event draft will be created."
+        confirmLabel="Discard Extraction"
+        variant="danger"
+        isPending={discardMutation.isPending}
+        onCancel={() => setShowDiscardConfirm(false)}
+        onConfirm={() => discardMutation.mutate()}
+      />
+    </div>
+  );
+}

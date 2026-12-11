@@ -18,6 +18,9 @@ import { AdminCreateEventPage } from '../pages/admin/AdminCreateEventPage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { AdminEditEventPage } from '../pages/admin/AdminEditEventPage';
 import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
+import { AdminExtractionHistoryPage } from '../pages/admin/AdminExtractionHistoryPage';
+import { AdminExtractionPage } from '../pages/admin/AdminExtractionPage';
+import { AdminExtractionReviewPage } from '../pages/admin/AdminExtractionReviewPage';
 import { AdminMemberDetailPage } from '../pages/admin/AdminMemberDetailPage';
 import { AdminMembersPage } from '../pages/admin/AdminMembersPage';
 import { MemberDashboardPage } from '../pages/member/MemberDashboardPage';
@@ -53,6 +56,9 @@ export function AppRouter() {
             <Route path="/admin/events" element={<AdminEventsPage />} />
             <Route path="/admin/events/new" element={<AdminCreateEventPage />} />
             <Route path="/admin/events/:id/edit" element={<AdminEditEventPage />} />
+            <Route path="/admin/extractions" element={<AdminExtractionPage />} />
+            <Route path="/admin/extractions/history" element={<AdminExtractionHistoryPage />} />
+            <Route path="/admin/extractions/:id" element={<AdminExtractionReviewPage />} />
             <Route path="/admin/members" element={<AdminMembersPage />} />
             <Route path="/admin/members/:id" element={<AdminMemberDetailPage />} />
           </Route>

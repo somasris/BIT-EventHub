@@ -16,17 +16,20 @@ export class ApiClientError extends Error {
   public readonly statusCode: number;
   public readonly code: string;
   public readonly details?: ApiValidationDetail[];
+  public readonly data?: unknown;
 
   constructor(
     message: string,
     statusCode: number,
     code = 'API_ERROR',
     details?: ApiValidationDetail[],
+    data?: unknown,
   ) {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
     this.details = details;
+    this.data = data;
   }
 }
 
@@ -74,7 +77,11 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
 
-  if (options.body !== undefined && !headers.has('Content-Type')) {
+  if (
+    options.body !== undefined &&
+    !(options.body instanceof FormData) &&
+    !headers.has('Content-Type')
+  ) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -101,6 +108,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   if (!response.ok) {
     const errPayload = rawBody as {
       error?: { code?: string; message?: string; details?: ApiValidationDetail[] };
+      data?: unknown;
     } | null;
 
     throw new ApiClientError(
@@ -108,6 +116,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
       response.status,
       errPayload?.error?.code ?? 'HTTP_ERROR',
       errPayload?.error?.details,
+      errPayload?.data,
     );
   }
 

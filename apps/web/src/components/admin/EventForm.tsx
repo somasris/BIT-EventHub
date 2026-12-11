@@ -10,6 +10,7 @@ import {
   type EventCategoryDto,
   type EventDto,
   type EventMode,
+  type ExtractedEventData,
   type ParticipationType,
   type UpdateEventInput,
 } from '@bit-event-hub/shared';
@@ -20,92 +21,92 @@ import { AlertBanner } from '../AlertBanner';
 import { FormField, INPUT_CLASS } from '../FormField';
 
 interface EventFormProps {
-  mode: 'create' | 'edit';
+  mode: 'create' | 'edit' | 'extraction';
   categories: EventCategoryDto[];
   initialEvent?: EventDto;
+  initialExtraction?: ExtractedEventData | null;
   isSubmitting: boolean;
   serverError: string | null;
   serverFieldErrors?: Record<string, string>;
   onSubmitCreate?: (input: CreateEventInput) => void;
   onSubmitEdit?: (input: UpdateEventInput) => void;
+  onSubmitExtractionDraft?: (input: UpdateEventInput) => void;
 }
 
 export function EventForm({
   mode,
   categories,
   initialEvent,
+  initialExtraction,
   isSubmitting,
   serverError,
   serverFieldErrors,
   onSubmitCreate,
   onSubmitEdit,
+  onSubmitExtractionDraft,
 }: EventFormProps) {
-  const [title, setTitle] = useState(initialEvent?.title ?? '');
+  const seed = initialEvent ?? initialExtraction;
+
+  const [title, setTitle] = useState(seed?.title ?? '');
   const [slug, setSlug] = useState(initialEvent?.slug ?? '');
-  const [organiser, setOrganiser] = useState(initialEvent?.organiser ?? '');
-  const [categoryId, setCategoryId] = useState(initialEvent?.categoryId ?? categories[0]?.id ?? '');
-  const [shortDescription, setShortDescription] = useState(initialEvent?.shortDescription ?? '');
-  const [description, setDescription] = useState(initialEvent?.description ?? '');
+  const [organiser, setOrganiser] = useState(seed?.organiser ?? '');
+  const [categoryId, setCategoryId] = useState(seed?.categoryId ?? categories[0]?.id ?? '');
+  const [shortDescription, setShortDescription] = useState(seed?.shortDescription ?? '');
+  const [description, setDescription] = useState(seed?.description ?? '');
   const [featured, setFeatured] = useState(initialEvent?.featured ?? false);
 
-  const [eligibleYears, setEligibleYears] = useState<number[]>(initialEvent?.eligibleYears ?? []);
+  const [eligibleYears, setEligibleYears] = useState<number[]>(seed?.eligibleYears ?? []);
   const [eligibleDepartmentsInput, setEligibleDepartmentsInput] = useState(
-    (initialEvent?.eligibleDepartments ?? []).join(', '),
+    (seed?.eligibleDepartments ?? []).join(', '),
   );
   const [eligibilityDescription, setEligibilityDescription] = useState(
-    initialEvent?.eligibilityDescription ?? '',
+    seed?.eligibilityDescription ?? '',
   );
-  const [difficultyLevel, setDifficultyLevel] = useState<string>(
-    initialEvent?.difficultyLevel ?? '',
-  );
+  const [difficultyLevel, setDifficultyLevel] = useState<string>(seed?.difficultyLevel ?? '');
 
   const [participationType, setParticipationType] = useState<ParticipationType>(
-    initialEvent?.participationType ?? 'INDIVIDUAL',
+    seed?.participationType ?? 'INDIVIDUAL',
   );
   const [minimumTeamSize, setMinimumTeamSize] = useState(
-    initialEvent?.minimumTeamSize !== null && initialEvent?.minimumTeamSize !== undefined
-      ? String(initialEvent.minimumTeamSize)
+    seed?.minimumTeamSize !== null && seed?.minimumTeamSize !== undefined
+      ? String(seed.minimumTeamSize)
       : '',
   );
   const [maximumTeamSize, setMaximumTeamSize] = useState(
-    initialEvent?.maximumTeamSize !== null && initialEvent?.maximumTeamSize !== undefined
-      ? String(initialEvent.maximumTeamSize)
+    seed?.maximumTeamSize !== null && seed?.maximumTeamSize !== undefined
+      ? String(seed.maximumTeamSize)
       : '',
   );
 
   const [registrationStartDate, setRegistrationStartDate] = useState(
-    toDatetimeLocalValue(initialEvent?.registrationStartDate),
+    toDatetimeLocalValue(seed?.registrationStartDate),
   );
   const [registrationDeadline, setRegistrationDeadline] = useState(
-    toDatetimeLocalValue(initialEvent?.registrationDeadline),
+    toDatetimeLocalValue(seed?.registrationDeadline),
   );
-  const [eventStartDate, setEventStartDate] = useState(
-    toDatetimeLocalValue(initialEvent?.eventStartDate),
-  );
-  const [eventEndDate, setEventEndDate] = useState(
-    toDatetimeLocalValue(initialEvent?.eventEndDate),
-  );
+  const [eventStartDate, setEventStartDate] = useState(toDatetimeLocalValue(seed?.eventStartDate));
+  const [eventEndDate, setEventEndDate] = useState(toDatetimeLocalValue(seed?.eventEndDate));
   const [submissionDeadline, setSubmissionDeadline] = useState(
-    toDatetimeLocalValue(initialEvent?.submissionDeadline),
+    toDatetimeLocalValue(seed?.submissionDeadline),
   );
 
-  const [registrationUrl, setRegistrationUrl] = useState(initialEvent?.registrationUrl ?? '');
-  const [registrationFee, setRegistrationFee] = useState(initialEvent?.registrationFee ?? '');
+  const [registrationUrl, setRegistrationUrl] = useState(seed?.registrationUrl ?? '');
+  const [registrationFee, setRegistrationFee] = useState(seed?.registrationFee ?? '');
   const [registrationInstructions, setRegistrationInstructions] = useState(
-    initialEvent?.registrationInstructions ?? '',
+    seed?.registrationInstructions ?? '',
   );
 
-  const [eventMode, setEventMode] = useState<EventMode>(initialEvent?.mode ?? 'ONLINE');
-  const [venue, setVenue] = useState(initialEvent?.venue ?? '');
-  const [prizeInformation, setPrizeInformation] = useState(initialEvent?.prizeInformation ?? '');
+  const [eventMode, setEventMode] = useState<EventMode>(seed?.mode ?? 'ONLINE');
+  const [venue, setVenue] = useState(seed?.venue ?? '');
+  const [prizeInformation, setPrizeInformation] = useState(seed?.prizeInformation ?? '');
   const [certificateOption, setCertificateOption] = useState<string>(
-    initialEvent?.certificateAvailable === true
+    seed?.certificateAvailable === true
       ? 'true'
-      : initialEvent?.certificateAvailable === false
+      : seed?.certificateAvailable === false
         ? 'false'
         : '',
   );
-  const [officialWebsite, setOfficialWebsite] = useState(initialEvent?.officialWebsite ?? '');
+  const [officialWebsite, setOfficialWebsite] = useState(seed?.officialWebsite ?? '');
 
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const fieldErrors = { ...clientErrors, ...serverFieldErrors };
@@ -168,18 +169,21 @@ export function EventForm({
       return;
     }
 
-    if (mode === 'edit' && onSubmitEdit) {
-      const parsed = updateEventSchema.safeParse(base);
-      if (!parsed.success) {
-        const nextErrors: Record<string, string> = {};
-        for (const issue of parsed.error.issues) {
-          const key = String(issue.path[0] ?? '');
-          if (key && !nextErrors[key]) nextErrors[key] = issue.message;
-        }
-        setClientErrors(nextErrors);
-        return;
+    const parsed = updateEventSchema.safeParse(base);
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? '');
+        if (key && !nextErrors[key]) nextErrors[key] = issue.message;
       }
+      setClientErrors(nextErrors);
+      return;
+    }
+
+    if (mode === 'edit' && onSubmitEdit) {
       onSubmitEdit(parsed.data);
+    } else if (mode === 'extraction' && onSubmitExtractionDraft) {
+      onSubmitExtractionDraft(parsed.data);
     }
   }
 
@@ -187,7 +191,7 @@ export function EventForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        submitForm(mode === 'create' ? 'DRAFT' : 'PUBLISHED');
+        submitForm('DRAFT');
       }}
       className="space-y-6"
       noValidate
@@ -634,6 +638,14 @@ export function EventForm({
               {isSubmitting ? 'Publishing...' : 'Publish Event'}
             </button>
           </>
+        ) : mode === 'extraction' ? (
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-60"
+          >
+            {isSubmitting ? 'Saving draft...' : 'Save as Draft'}
+          </button>
         ) : (
           <button
             type="submit"

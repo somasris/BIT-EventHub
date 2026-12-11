@@ -118,6 +118,12 @@ export function AdminDashboardPage() {
             Create Event
           </Link>
           <Link
+            to="/admin/extractions"
+            className="inline-flex items-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-4 py-2 text-sm font-medium text-indigo-200 hover:bg-indigo-500/25"
+          >
+            Smart Extraction
+          </Link>
+          <Link
             to="/admin/events"
             className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
           >
