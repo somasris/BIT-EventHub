@@ -1,3 +1,4 @@
+import '../config/env.js';
 import { ensureDefaultCategories } from '../modules/events/categories.service.js';
 import { disconnectPrisma, getPrismaClient } from '../services/prisma.service.js';
 

@@ -1,5 +1,6 @@
 import { emailSchema, passwordSchema } from '@bit-event-hub/shared';
 import { z } from 'zod';
+import '../config/env.js';
 import { recordAuditLog } from '../services/audit.service.js';
 import { disconnectPrisma, getPrismaClient } from '../services/prisma.service.js';
 import { hashPassword } from '../utils/crypto.js';
