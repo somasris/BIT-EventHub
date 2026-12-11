@@ -14,6 +14,8 @@ export type AppDbClient = Pick<
   | 'eventCategory'
   | 'eventSource'
   | 'eventExtraction'
+  | 'savedEvent'
+  | 'eventSuggestion'
   | '$transaction'
 >;
 

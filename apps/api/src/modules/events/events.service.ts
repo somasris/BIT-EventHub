@@ -15,7 +15,7 @@ import type { RequestMeta } from '../../utils/requestMeta.js';
 import { slugifyText } from '../../utils/slug.js';
 import { ensureDefaultCategories } from './categories.service.js';
 
-const EVENT_INCLUDE = {
+export const EVENT_INCLUDE = {
   category: true,
   createdBy: {
     select: {
@@ -53,7 +53,7 @@ function toNullableDate(iso: string | null | undefined): Date | null {
   return new Date(iso);
 }
 
-async function resolveEventSlug(
+export async function resolveEventSlug(
   db: AppDbClient,
   requestedSlug: string | undefined,
   title: string,

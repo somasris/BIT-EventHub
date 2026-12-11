@@ -13,7 +13,9 @@ import { createAdminEventsRouter } from './modules/events/adminEvents.routes.js'
 import { createPublicEventsRouter } from './modules/events/events.routes.js';
 import { createExtractionRouter } from './modules/extraction/extraction.routes.js';
 import { createMembersRouter } from './modules/members/members.routes.js';
+import { createMemberPortalRouter } from './modules/memberPortal/memberPortal.routes.js';
 import { createProfileRouter } from './modules/profile/profile.routes.js';
+import { createAdminSuggestionsRouter } from './modules/suggestions/adminSuggestions.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import {
   createAiExtractionProvider,
@@ -68,9 +70,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(`${env.API_PREFIX}/health`, healthRouter);
   app.use(`${env.API_PREFIX}/auth`, createAuthRouter(getDb, emailService, options.rateLimit));
   app.use(`${env.API_PREFIX}/profile`, createProfileRouter(getDb));
+  app.use(`${env.API_PREFIX}/member`, createMemberPortalRouter(getDb));
   app.use(`${env.API_PREFIX}/events`, createPublicEventsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/members`, createMembersRouter(getDb, emailService));
   app.use(`${env.API_PREFIX}/admin/events`, createAdminEventsRouter(getDb));
+  app.use(`${env.API_PREFIX}/admin/event-suggestions`, createAdminSuggestionsRouter(getDb));
   app.use(
     `${env.API_PREFIX}/admin/extractions`,
     createExtractionRouter(
