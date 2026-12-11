@@ -9,7 +9,7 @@ export function RootLayout() {
         <Outlet />
       </main>
       <footer className="border-t border-slate-800/80 py-5 text-center text-xs text-slate-500">
-        BIT Event Hub • Phase 1: Authentication &amp; Member Management
+        BIT Event Hub • Public Event Discovery &amp; Member Portal
       </footer>
     </div>
   );

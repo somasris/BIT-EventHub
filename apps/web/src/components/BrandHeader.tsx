@@ -37,6 +37,9 @@ export function BrandHeader() {
           <NavLink to="/" end className={navLinkClass}>
             Home
           </NavLink>
+          <NavLink to="/events" className={navLinkClass}>
+            Explore Events
+          </NavLink>
 
           {isAuthenticated && user ? (
             <>
@@ -50,6 +53,9 @@ export function BrandHeader() {
                 <>
                   <NavLink to="/admin" end className={navLinkClass}>
                     Admin
+                  </NavLink>
+                  <NavLink to="/admin/events" className={navLinkClass}>
+                    Events
                   </NavLink>
                   <NavLink to="/admin/members" className={navLinkClass}>
                     Members

@@ -5,6 +5,8 @@ import {
   ProtectedMemberRoute,
 } from '../components/RouteGuards';
 import { RootLayout } from '../layouts/RootLayout';
+import { EventDetailPage } from '../pages/EventDetailPage';
+import { ExploreEventsPage } from '../pages/ExploreEventsPage';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
@@ -12,7 +14,10 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 import { PendingApprovalPage } from '../pages/PendingApprovalPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { ResetPasswordPage } from '../pages/ResetPasswordPage';
+import { AdminCreateEventPage } from '../pages/admin/AdminCreateEventPage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
+import { AdminEditEventPage } from '../pages/admin/AdminEditEventPage';
+import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
 import { AdminMemberDetailPage } from '../pages/admin/AdminMemberDetailPage';
 import { AdminMembersPage } from '../pages/admin/AdminMembersPage';
 import { MemberDashboardPage } from '../pages/member/MemberDashboardPage';
@@ -25,6 +30,8 @@ export function AppRouter() {
         <Route element={<RootLayout />}>
           {/* Public routes */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/events" element={<ExploreEventsPage />} />
+          <Route path="/events/:slug" element={<EventDetailPage />} />
           <Route path="/pending-approval" element={<PendingApprovalPage />} />
 
           <Route element={<GuestOnlyRoute />}>
@@ -43,6 +50,9 @@ export function AppRouter() {
           {/* Active Admin routes */}
           <Route element={<ProtectedAdminRoute />}>
             <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/events" element={<AdminEventsPage />} />
+            <Route path="/admin/events/new" element={<AdminCreateEventPage />} />
+            <Route path="/admin/events/:id/edit" element={<AdminEditEventPage />} />
             <Route path="/admin/members" element={<AdminMembersPage />} />
             <Route path="/admin/members/:id" element={<AdminMemberDetailPage />} />
           </Route>

@@ -1,0 +1,256 @@
+import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  Award,
+  Calendar,
+  ExternalLink,
+  Globe,
+  MapPin,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { AlertBanner } from '../components/AlertBanner';
+import { EventModeBadge } from '../components/EventBadges';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { webEnv } from '../services/env';
+import { publicEventsApi } from '../services/eventsApi';
+import { formatDateTimeDisplay } from '../utils/dateHelpers';
+import { formatYearLabel } from '../utils/formHelpers';
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 border-b border-slate-800/80 pb-2.5 last:border-b-0 last:pb-0">
+      <dt className="text-xs uppercase tracking-wider text-slate-400">{label}</dt>
+      <dd className="text-sm font-medium text-slate-100">{value}</dd>
+    </div>
+  );
+}
+
+export function EventDetailPage() {
+  const { slug = '' } = useParams();
+
+  const detailQuery = useQuery({
+    queryKey: ['events', 'detail', slug],
+    queryFn: () => publicEventsApi.bySlug(slug),
+    enabled: Boolean(slug),
+    retry: false,
+  });
+
+  const event = detailQuery.data?.event;
+  useDocumentTitle(
+    event ? `${event.title} — ${webEnv.appName}` : `Event Details — ${webEnv.appName}`,
+  );
+
+  if (detailQuery.isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-8 w-40 animate-pulse rounded bg-slate-900" />
+        <div className="h-64 animate-pulse rounded-2xl bg-slate-900/70" />
+      </div>
+    );
+  }
+
+  if (detailQuery.error || !event) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 py-8">
+        <Link
+          to="/events"
+          className="inline-flex items-center gap-1.5 text-sm text-indigo-400 hover:text-indigo-300"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Explore Events
+        </Link>
+        <AlertBanner variant="error" title="Event Not Found">
+          {detailQuery.error instanceof Error
+            ? detailQuery.error.message
+            : 'This event does not exist or is not currently published.'}
+        </AlertBanner>
+      </div>
+    );
+  }
+
+  const eligibleYearsText =
+    event.eligibleYears.length > 0
+      ? event.eligibleYears.map(formatYearLabel).join(', ')
+      : 'Not specified';
+
+  const eligibleDeptsText =
+    event.eligibleDepartments.length > 0 ? event.eligibleDepartments.join(', ') : 'Not specified';
+
+  const teamSizeText =
+    event.participationType === 'INDIVIDUAL'
+      ? 'Individual only'
+      : event.minimumTeamSize || event.maximumTeamSize
+        ? `${event.minimumTeamSize ?? '?'} – ${event.maximumTeamSize ?? '?'} members`
+        : 'Not specified';
+
+  const certificateText =
+    event.certificateAvailable === true
+      ? 'Yes, certificates provided'
+      : event.certificateAvailable === false
+        ? 'No'
+        : 'Not specified';
+
+  return (
+    <div className="space-y-6">
+      <Link
+        to="/events"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to Explore Events
+      </Link>
+
+      {/* Header Banner */}
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-7">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
+            {event.category.name}
+          </span>
+          <EventModeBadge mode={event.mode} />
+          {event.featured ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+              <Sparkles className="h-3 w-3" />
+              Featured
+            </span>
+          ) : null}
+        </div>
+
+        <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">{event.title}</h1>
+        <p className="mt-1.5 text-sm font-medium text-slate-300">Organised by {event.organiser}</p>
+        <p className="mt-3 max-w-3xl text-base text-slate-300">{event.shortDescription}</p>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          {event.registrationUrl ? (
+            <a
+              href={event.registrationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400"
+            >
+              Register on Official Portal
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          ) : (
+            <span className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs text-slate-300">
+              Registration link: Not specified
+            </span>
+          )}
+
+          {event.officialWebsite ? (
+            <a
+              href={event.officialWebsite}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
+            >
+              <Globe className="h-4 w-4" />
+              Official Website
+            </a>
+          ) : null}
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Main Content */}
+        <div className="space-y-6 lg:col-span-2">
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+            <h2 className="text-lg font-semibold text-white">About This Event</h2>
+            <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-300">
+              {event.description}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
+              <Users className="h-5 w-5 text-indigo-400" />
+              Eligibility &amp; Participation
+            </h2>
+            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+              <DetailRow label="Participation Type" value={event.participationType} />
+              <DetailRow label="Team Size" value={teamSizeText} />
+              <DetailRow label="Eligible Years" value={eligibleYearsText} />
+              <DetailRow label="Eligible Departments" value={eligibleDeptsText} />
+              <DetailRow
+                label="Difficulty Level"
+                value={event.difficultyLevel ?? 'Not specified'}
+              />
+              <DetailRow
+                label="Eligibility Notes"
+                value={event.eligibilityDescription ?? 'Not specified'}
+              />
+            </dl>
+          </section>
+
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+            <h2 className="text-lg font-semibold text-white">
+              Registration Instructions &amp; Fee
+            </h2>
+            <dl className="mt-4 space-y-3">
+              <DetailRow
+                label="Registration Fee"
+                value={event.registrationFee ?? 'Not specified'}
+              />
+              <DetailRow
+                label="Instructions"
+                value={event.registrationInstructions ?? 'Not specified'}
+              />
+            </dl>
+          </section>
+        </div>
+
+        {/* Sidebar */}
+        <aside className="space-y-6">
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+              <Calendar className="h-4 w-4 text-indigo-400" />
+              Important Dates (Local Time)
+            </h2>
+            <dl className="mt-4 space-y-3">
+              <DetailRow
+                label="Registration Opens"
+                value={formatDateTimeDisplay(event.registrationStartDate)}
+              />
+              <DetailRow
+                label="Registration Deadline"
+                value={formatDateTimeDisplay(event.registrationDeadline)}
+              />
+              <DetailRow label="Event Starts" value={formatDateTimeDisplay(event.eventStartDate)} />
+              <DetailRow label="Event Ends" value={formatDateTimeDisplay(event.eventEndDate)} />
+              <DetailRow
+                label="Submission Deadline"
+                value={formatDateTimeDisplay(event.submissionDeadline)}
+              />
+            </dl>
+          </section>
+
+          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+              <Award className="h-4 w-4 text-amber-400" />
+              Venue &amp; Rewards
+            </h2>
+            <dl className="mt-4 space-y-3">
+              <DetailRow label="Mode" value={event.mode} />
+              <div className="flex flex-col gap-0.5 border-b border-slate-800/80 pb-2.5">
+                <dt className="flex items-center gap-1 text-xs uppercase tracking-wider text-slate-400">
+                  <MapPin className="h-3.5 w-3.5" />
+                  Venue
+                </dt>
+                <dd className="text-sm font-medium text-slate-100">
+                  {event.venue ?? 'Not specified'}
+                </dd>
+              </div>
+              <DetailRow label="Prizes" value={event.prizeInformation ?? 'Not specified'} />
+              <DetailRow label="Certificates" value={certificateText} />
+              <DetailRow
+                label="Official Website"
+                value={event.officialWebsite ?? 'Not specified'}
+              />
+            </dl>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}
