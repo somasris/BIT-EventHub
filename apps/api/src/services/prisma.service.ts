@@ -5,7 +5,14 @@ import { HttpError } from '../middleware/errorHandler.js';
 
 export type AppDbClient = Pick<
   PrismaClient,
-  'user' | 'memberProfile' | 'authSession' | 'passwordResetToken' | 'auditLog' | '$transaction'
+  | 'user'
+  | 'memberProfile'
+  | 'authSession'
+  | 'passwordResetToken'
+  | 'auditLog'
+  | 'event'
+  | 'eventCategory'
+  | '$transaction'
 >;
 
 let prismaInstance: PrismaClient | null = null;

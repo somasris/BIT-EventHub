@@ -9,6 +9,8 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import type { RateLimitConfig } from './middleware/rateLimit.middleware.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createAdminEventsRouter } from './modules/events/adminEvents.routes.js';
+import { createPublicEventsRouter } from './modules/events/events.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { createMembersRouter } from './modules/members/members.routes.js';
 import { createProfileRouter } from './modules/profile/profile.routes.js';
@@ -51,7 +53,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(`${env.API_PREFIX}/health`, healthRouter);
   app.use(`${env.API_PREFIX}/auth`, createAuthRouter(getDb, emailService, options.rateLimit));
   app.use(`${env.API_PREFIX}/profile`, createProfileRouter(getDb));
+  app.use(`${env.API_PREFIX}/events`, createPublicEventsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/members`, createMembersRouter(getDb, emailService));
+  app.use(`${env.API_PREFIX}/admin/events`, createAdminEventsRouter(getDb));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

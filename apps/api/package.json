@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts"
+    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts",
+    "seed:categories": "tsx src/scripts/seedCategories.ts"
   },
   "dependencies": {
     "@bit-event-hub/shared": "workspace:*",

@@ -4,7 +4,13 @@ import type {
   AccountStatus,
   AuditLog,
   AuthSession,
+  DifficultyLevel,
+  Event,
+  EventCategory,
+  EventMode,
+  EventStatus,
   MemberProfile,
+  ParticipationType,
   PasswordResetToken,
   User,
   UserRole,
@@ -17,6 +23,8 @@ interface StoreState {
   sessions: AuthSession[];
   resetTokens: PasswordResetToken[];
   auditLogs: AuditLog[];
+  categories: EventCategory[];
+  events: Event[];
 }
 
 function cloneState(state: StoreState): StoreState {
@@ -53,6 +61,128 @@ function matchesWhereUser(user: User, where: Record<string, unknown> | undefined
   return true;
 }
 
+function matchesDateFilter(val: Date | null, filter: unknown): boolean {
+  if (filter === null) return val === null;
+  if (filter instanceof Date) return val?.getTime() === filter.getTime();
+  if (typeof filter === 'object' && filter !== null) {
+    const f = filter as { gte?: Date; lte?: Date };
+    if (!val) return false;
+    if (f.gte && val < f.gte) return false;
+    if (f.lte && val > f.lte) return false;
+    return true;
+  }
+  return true;
+}
+
+function matchesWhereEvent(
+  event: Event,
+  where: Record<string, unknown> | undefined,
+  categories: EventCategory[],
+): boolean {
+  if (!where) return true;
+
+  if (Array.isArray(where.AND)) {
+    const allMatch = where.AND.every((sub: Record<string, unknown>) =>
+      matchesWhereEvent(event, sub, categories),
+    );
+    if (!allMatch) return false;
+  }
+
+  if (Array.isArray(where.OR)) {
+    const anyMatch = where.OR.some((sub: Record<string, unknown>) =>
+      matchesWhereEvent(event, sub, categories),
+    );
+    if (!anyMatch) return false;
+  }
+
+  if (typeof where.id === 'string' && event.id !== where.id) return false;
+  if (typeof where.slug === 'string' && event.slug !== where.slug) return false;
+  if (typeof where.status === 'string' && event.status !== where.status) return false;
+  if (typeof where.categoryId === 'string' && event.categoryId !== where.categoryId) return false;
+  if (typeof where.mode === 'string' && event.mode !== where.mode) return false;
+  if (
+    typeof where.difficultyLevel === 'string' &&
+    event.difficultyLevel !== where.difficultyLevel
+  ) {
+    return false;
+  }
+  if (
+    typeof where.participationType === 'string' &&
+    event.participationType !== where.participationType
+  ) {
+    return false;
+  }
+  if (typeof where.featured === 'boolean' && event.featured !== where.featured) return false;
+
+  if (where.category && typeof where.category === 'object') {
+    const catWhere = where.category as { slug?: string };
+    const cat = categories.find((c) => c.id === event.categoryId);
+    if (catWhere.slug && cat?.slug !== catWhere.slug) return false;
+  }
+
+  for (const field of ['title', 'organiser', 'shortDescription', 'slug'] as const) {
+    const cond = where[field];
+    if (cond && typeof cond === 'object' && 'contains' in cond) {
+      const needle = String((cond as { contains: string }).contains).toLowerCase();
+      if (!event[field].toLowerCase().includes(needle)) return false;
+    }
+  }
+
+  if (where.eligibleYears && typeof where.eligibleYears === 'object') {
+    const yf = where.eligibleYears as { has?: number; isEmpty?: boolean };
+    if (yf.has !== undefined && !event.eligibleYears.includes(yf.has)) return false;
+    if (yf.isEmpty === true && event.eligibleYears.length !== 0) return false;
+  }
+
+  for (const dateField of ['registrationDeadline', 'eventStartDate', 'publishedAt'] as const) {
+    if (dateField in where) {
+      if (!matchesDateFilter(event[dateField], where[dateField])) return false;
+    }
+  }
+
+  return true;
+}
+
+function compareEvents(
+  a: Event,
+  b: Event,
+  orderByList: Record<string, unknown>[] | undefined,
+): number {
+  if (!orderByList || orderByList.length === 0) {
+    return b.createdAt.getTime() - a.createdAt.getTime();
+  }
+
+  for (const spec of orderByList) {
+    for (const [field, rule] of Object.entries(spec)) {
+      const sort =
+        typeof rule === 'string'
+          ? (rule as 'asc' | 'desc')
+          : ((rule as { sort: 'asc' | 'desc'; nulls?: 'first' | 'last' }).sort ?? 'asc');
+      const nulls =
+        typeof rule === 'object' && rule !== null
+          ? (rule as { nulls?: 'first' | 'last' }).nulls
+          : undefined;
+
+      const valA = a[field as keyof Event];
+      const valB = b[field as keyof Event];
+
+      if (valA === null && valB === null) continue;
+      if (valA === null) return nulls === 'last' ? 1 : -1;
+      if (valB === null) return nulls === 'last' ? -1 : 1;
+
+      if (valA instanceof Date && valB instanceof Date) {
+        const diff = valA.getTime() - valB.getTime();
+        if (diff !== 0) return sort === 'asc' ? diff : -diff;
+      } else if (typeof valA === 'string' && typeof valB === 'string') {
+        const diff = valA.localeCompare(valB);
+        if (diff !== 0) return sort === 'asc' ? diff : -diff;
+      }
+    }
+  }
+
+  return 0;
+}
+
 export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
   let state: StoreState = {
     users: [],
@@ -60,6 +190,8 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
     sessions: [],
     resetTokens: [],
     auditLogs: [],
+    categories: [],
+    events: [],
   };
 
   function buildDelegates(getState: () => StoreState) {
@@ -67,6 +199,19 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
       ...user,
       profile: getState().profiles.find((p) => p.userId === user.id) ?? null,
     });
+
+    const hydrateEvent = (event: Event) => {
+      const current = getState();
+      const category = current.categories.find((c) => c.id === event.categoryId)!;
+      const creator = event.createdById
+        ? current.users.find((u) => u.id === event.createdById)
+        : undefined;
+      return {
+        ...event,
+        category: { ...category },
+        createdBy: creator ? { id: creator.id, name: creator.name } : null,
+      };
+    };
 
     return {
       user: {
@@ -407,6 +552,217 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
                 })()
               : null,
           }));
+        },
+      },
+
+      eventCategory: {
+        count: async () => getState().categories.length,
+        findUnique: async (args: { where: { id?: string; name?: string; slug?: string } }) => {
+          const found = getState().categories.find((c) => {
+            if (args.where.id) return c.id === args.where.id;
+            if (args.where.name) return c.name === args.where.name;
+            if (args.where.slug) return c.slug === args.where.slug;
+            return false;
+          });
+          return found ? { ...found } : null;
+        },
+        findMany: async (args?: {
+          include?: {
+            _count?: { select?: { events?: boolean | { where?: Record<string, unknown> } } };
+          };
+        }) => {
+          const current = getState();
+          const sorted = [...current.categories].sort((a, b) =>
+            a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.name.localeCompare(b.name),
+          );
+          return sorted.map((c) => {
+            if (!args?.include?._count?.select?.events) {
+              return { ...c };
+            }
+            const evSpec = args.include._count.select.events;
+            const evWhere = typeof evSpec === 'object' ? evSpec.where : undefined;
+            const count = current.events.filter(
+              (ev) => ev.categoryId === c.id && matchesWhereEvent(ev, evWhere, current.categories),
+            ).length;
+            return { ...c, _count: { events: count } };
+          });
+        },
+        create: async (args: {
+          data: {
+            name: string;
+            slug: string;
+            description?: string | null;
+            sortOrder?: number;
+          };
+        }) => {
+          const current = getState();
+          const now = new Date();
+          const created: EventCategory = {
+            id: crypto.randomUUID(),
+            name: args.data.name,
+            slug: args.data.slug,
+            description: args.data.description ?? null,
+            sortOrder: args.data.sortOrder ?? 0,
+            createdAt: now,
+            updatedAt: now,
+          };
+          current.categories.push(created);
+          return { ...created };
+        },
+        update: async (args: { where: { id: string }; data: Partial<EventCategory> }) => {
+          const current = getState();
+          const idx = current.categories.findIndex((c) => c.id === args.where.id);
+          if (idx === -1) throw new Error('Category not found');
+          const updated: EventCategory = {
+            ...current.categories[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.categories[idx] = updated;
+          return { ...updated };
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.categories.findIndex((c) => c.id === args.where.id);
+          if (idx === -1) throw new Error('Category not found');
+          const [removed] = current.categories.splice(idx, 1);
+          return removed!;
+        },
+      },
+
+      event: {
+        findUnique: async (args: { where: { id?: string; slug?: string }; include?: unknown }) => {
+          const current = getState();
+          const found = current.events.find((e) =>
+            args.where.id ? e.id === args.where.id : e.slug === args.where.slug,
+          );
+          if (!found) return null;
+          return args.include ? hydrateEvent(found) : { ...found };
+        },
+        findMany: async (args?: {
+          where?: Record<string, unknown>;
+          orderBy?: Record<string, unknown>[];
+          skip?: number;
+          take?: number;
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const filtered = current.events.filter((e) =>
+            matchesWhereEvent(e, args?.where, current.categories),
+          );
+          const sorted = [...filtered].sort((a, b) => compareEvents(a, b, args?.orderBy));
+          const skip = args?.skip ?? 0;
+          const take = args?.take ?? sorted.length;
+          const sliced = sorted.slice(skip, skip + take);
+          return sliced.map((e) => (args?.include ? hydrateEvent(e) : { ...e }));
+        },
+        count: async (args?: { where?: Record<string, unknown> }) => {
+          const current = getState();
+          return current.events.filter((e) => matchesWhereEvent(e, args?.where, current.categories))
+            .length;
+        },
+        create: async (args: {
+          data: {
+            title: string;
+            slug: string;
+            shortDescription: string;
+            description: string;
+            organiser: string;
+            categoryId: string;
+            eligibleYears?: number[];
+            eligibleDepartments?: string[];
+            eligibilityDescription?: string | null;
+            difficultyLevel?: DifficultyLevel | null;
+            participationType?: ParticipationType;
+            minimumTeamSize?: number | null;
+            maximumTeamSize?: number | null;
+            registrationStartDate?: Date | null;
+            registrationDeadline?: Date | null;
+            eventStartDate?: Date | null;
+            eventEndDate?: Date | null;
+            submissionDeadline?: Date | null;
+            registrationUrl?: string | null;
+            registrationFee?: string | null;
+            registrationInstructions?: string | null;
+            mode?: EventMode;
+            venue?: string | null;
+            prizeInformation?: string | null;
+            certificateAvailable?: boolean | null;
+            officialWebsite?: string | null;
+            status?: EventStatus;
+            featured?: boolean;
+            createdById?: string | null;
+            publishedAt?: Date | null;
+            archivedAt?: Date | null;
+          };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          if (current.events.some((e) => e.slug === args.data.slug)) {
+            throw new Error('Unique constraint failed on Event.slug');
+          }
+          const now = new Date();
+          const created: Event = {
+            id: crypto.randomUUID(),
+            title: args.data.title,
+            slug: args.data.slug,
+            shortDescription: args.data.shortDescription,
+            description: args.data.description,
+            organiser: args.data.organiser,
+            categoryId: args.data.categoryId,
+            eligibleYears: args.data.eligibleYears ?? [],
+            eligibleDepartments: args.data.eligibleDepartments ?? [],
+            eligibilityDescription: args.data.eligibilityDescription ?? null,
+            difficultyLevel: args.data.difficultyLevel ?? null,
+            participationType: args.data.participationType ?? 'INDIVIDUAL',
+            minimumTeamSize: args.data.minimumTeamSize ?? null,
+            maximumTeamSize: args.data.maximumTeamSize ?? null,
+            registrationStartDate: args.data.registrationStartDate ?? null,
+            registrationDeadline: args.data.registrationDeadline ?? null,
+            eventStartDate: args.data.eventStartDate ?? null,
+            eventEndDate: args.data.eventEndDate ?? null,
+            submissionDeadline: args.data.submissionDeadline ?? null,
+            registrationUrl: args.data.registrationUrl ?? null,
+            registrationFee: args.data.registrationFee ?? null,
+            registrationInstructions: args.data.registrationInstructions ?? null,
+            mode: args.data.mode ?? 'ONLINE',
+            venue: args.data.venue ?? null,
+            prizeInformation: args.data.prizeInformation ?? null,
+            certificateAvailable: args.data.certificateAvailable ?? null,
+            officialWebsite: args.data.officialWebsite ?? null,
+            status: args.data.status ?? 'DRAFT',
+            featured: args.data.featured ?? false,
+            createdById: args.data.createdById ?? null,
+            createdAt: now,
+            updatedAt: now,
+            publishedAt: args.data.publishedAt ?? null,
+            archivedAt: args.data.archivedAt ?? null,
+          };
+          current.events.push(created);
+          return args.include ? hydrateEvent(created) : { ...created };
+        },
+        update: async (args: {
+          where: { id: string };
+          data: Partial<Event>;
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const idx = current.events.findIndex((e) => e.id === args.where.id);
+          if (idx === -1) throw new Error('Event not found');
+          const updated: Event = {
+            ...current.events[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.events[idx] = updated;
+          return args.include ? hydrateEvent(updated) : { ...updated };
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.events.findIndex((e) => e.id === args.where.id);
+          if (idx === -1) throw new Error('Event not found');
+          const [removed] = current.events.splice(idx, 1);
+          return removed!;
         },
       },
     };

@@ -1,0 +1,698 @@
+import type {
+  AdminEventListQuery,
+  CreateEventInput,
+  EventDto,
+  PaginationMeta,
+  PublicEventListQuery,
+  UpdateEventInput,
+} from '@bit-event-hub/shared';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { HttpError } from '../../middleware/errorHandler.js';
+import { recordAuditLog } from '../../services/audit.service.js';
+import type { AppDbClient } from '../../services/prisma.service.js';
+import { toEventDto } from '../../utils/eventMapper.js';
+import type { RequestMeta } from '../../utils/requestMeta.js';
+import { slugifyText } from '../../utils/slug.js';
+import { ensureDefaultCategories } from './categories.service.js';
+
+const EVENT_INCLUDE = {
+  category: true,
+  createdBy: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+} as const;
+
+export interface EventListResult {
+  items: EventDto[];
+  pagination: PaginationMeta;
+}
+
+export interface AdminEventSummaryCounts {
+  total: number;
+  PUBLISHED: number;
+  DRAFT: number;
+  ARCHIVED: number;
+  upcomingDeadlines: number;
+}
+
+export interface AdminEventListResult extends EventListResult {
+  counts: AdminEventSummaryCounts;
+}
+
+export interface AdminEventDashboardResult {
+  counts: AdminEventSummaryCounts;
+  upcomingDeadlineEvents: EventDto[];
+  recentEvents: EventDto[];
+}
+
+function toNullableDate(iso: string | null | undefined): Date | null {
+  if (!iso) return null;
+  return new Date(iso);
+}
+
+async function resolveEventSlug(
+  db: AppDbClient,
+  requestedSlug: string | undefined,
+  title: string,
+  excludeEventId?: string,
+): Promise<string> {
+  if (requestedSlug) {
+    const existing = await db.event.findUnique({ where: { slug: requestedSlug } });
+    if (existing && existing.id !== excludeEventId) {
+      throw new HttpError(409, 'SLUG_ALREADY_EXISTS', 'An event with this slug already exists.');
+    }
+    return requestedSlug;
+  }
+
+  const base = slugifyText(title) || 'event';
+  let candidate = base;
+  let suffix = 2;
+
+  while (true) {
+    const existing = await db.event.findUnique({ where: { slug: candidate } });
+    if (!existing || existing.id === excludeEventId) {
+      return candidate;
+    }
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+  }
+}
+
+export async function listPublicEvents(
+  db: AppDbClient,
+  query: PublicEventListQuery,
+): Promise<EventListResult> {
+  await ensureDefaultCategories(db);
+  const now = new Date();
+  const sevenDaysAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+
+  const andClauses: Prisma.EventWhereInput[] = [{ status: 'PUBLISHED' }];
+
+  if (query.search) {
+    andClauses.push({
+      OR: [
+        { title: { contains: query.search, mode: 'insensitive' } },
+        { organiser: { contains: query.search, mode: 'insensitive' } },
+        { shortDescription: { contains: query.search, mode: 'insensitive' } },
+      ],
+    });
+  }
+
+  if (query.category) {
+    andClauses.push({
+      OR: [{ categoryId: query.category }, { category: { slug: query.category } }],
+    });
+  }
+
+  if (query.mode) {
+    andClauses.push({ mode: query.mode });
+  }
+
+  if (query.difficulty) {
+    andClauses.push({ difficultyLevel: query.difficulty });
+  }
+
+  if (query.participationType) {
+    andClauses.push({ participationType: query.participationType });
+  }
+
+  if (query.eligibleYear !== undefined) {
+    andClauses.push({
+      OR: [{ eligibleYears: { has: query.eligibleYear } }, { eligibleYears: { isEmpty: true } }],
+    });
+  }
+
+  if (query.timeline === 'UPCOMING') {
+    andClauses.push({
+      OR: [
+        { eventStartDate: { gte: now } },
+        { eventStartDate: null, registrationDeadline: { gte: now } },
+      ],
+    });
+  } else if (query.timeline === 'CLOSING_SOON') {
+    andClauses.push({
+      registrationDeadline: {
+        gte: now,
+        lte: sevenDaysAhead,
+      },
+    });
+  } else if (query.timeline === 'RECENTLY_PUBLISHED') {
+    andClauses.push({
+      publishedAt: {
+        gte: fourteenDaysAgo,
+      },
+    });
+  }
+
+  const where: Prisma.EventWhereInput = { AND: andClauses };
+  const skip = (query.page - 1) * query.pageSize;
+
+  let orderBy: Prisma.EventOrderByWithRelationInput[];
+  if (query.sortBy === 'registrationDeadline') {
+    orderBy = [
+      { registrationDeadline: { sort: query.sortOrder, nulls: 'last' } },
+      { createdAt: 'desc' },
+    ];
+  } else if (query.sortBy === 'eventStartDate') {
+    orderBy = [{ eventStartDate: { sort: query.sortOrder, nulls: 'last' } }, { createdAt: 'desc' }];
+  } else if (query.sortBy === 'publishedAt') {
+    orderBy = [{ publishedAt: { sort: query.sortOrder, nulls: 'last' } }];
+  } else {
+    orderBy = [{ createdAt: query.sortOrder }];
+  }
+
+  const [items, totalItems] = await Promise.all([
+    db.event.findMany({
+      where,
+      include: EVENT_INCLUDE,
+      orderBy,
+      skip,
+      take: query.pageSize,
+    }),
+    db.event.count({ where }),
+  ]);
+
+  return {
+    items: items.map(toEventDto),
+    pagination: {
+      page: query.page,
+      pageSize: query.pageSize,
+      totalItems,
+      totalPages: Math.ceil(totalItems / query.pageSize),
+    },
+  };
+}
+
+export async function getFeaturedPublicEvents(db: AppDbClient, limit = 6): Promise<EventDto[]> {
+  await ensureDefaultCategories(db);
+  const events = await db.event.findMany({
+    where: {
+      status: 'PUBLISHED',
+      featured: true,
+    },
+    include: EVENT_INCLUDE,
+    orderBy: [
+      { registrationDeadline: { sort: 'asc', nulls: 'last' } },
+      { publishedAt: { sort: 'desc', nulls: 'last' } },
+    ],
+    take: limit,
+  });
+
+  return events.map(toEventDto);
+}
+
+export async function getPublicEventBySlug(db: AppDbClient, slug: string): Promise<EventDto> {
+  const event = await db.event.findUnique({
+    where: { slug },
+    include: EVENT_INCLUDE,
+  });
+
+  if (!event || event.status !== 'PUBLISHED') {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Published event was not found.');
+  }
+
+  return toEventDto(event);
+}
+
+async function getAdminCounts(db: AppDbClient): Promise<AdminEventSummaryCounts> {
+  const now = new Date();
+  const fourteenDaysAhead = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+
+  const [published, draft, archived, upcomingDeadlines] = await Promise.all([
+    db.event.count({ where: { status: 'PUBLISHED' } }),
+    db.event.count({ where: { status: 'DRAFT' } }),
+    db.event.count({ where: { status: 'ARCHIVED' } }),
+    db.event.count({
+      where: {
+        status: 'PUBLISHED',
+        registrationDeadline: {
+          gte: now,
+          lte: fourteenDaysAhead,
+        },
+      },
+    }),
+  ]);
+
+  return {
+    total: published + draft + archived,
+    PUBLISHED: published,
+    DRAFT: draft,
+    ARCHIVED: archived,
+    upcomingDeadlines,
+  };
+}
+
+export async function getAdminEventDashboard(db: AppDbClient): Promise<AdminEventDashboardResult> {
+  await ensureDefaultCategories(db);
+  const now = new Date();
+  const fourteenDaysAhead = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+
+  const [counts, upcomingDeadlineEvents, recentEvents] = await Promise.all([
+    getAdminCounts(db),
+    db.event.findMany({
+      where: {
+        status: 'PUBLISHED',
+        registrationDeadline: {
+          gte: now,
+          lte: fourteenDaysAhead,
+        },
+      },
+      include: EVENT_INCLUDE,
+      orderBy: [{ registrationDeadline: 'asc' }],
+      take: 5,
+    }),
+    db.event.findMany({
+      include: EVENT_INCLUDE,
+      orderBy: [{ createdAt: 'desc' }],
+      take: 5,
+    }),
+  ]);
+
+  return {
+    counts,
+    upcomingDeadlineEvents: upcomingDeadlineEvents.map(toEventDto),
+    recentEvents: recentEvents.map(toEventDto),
+  };
+}
+
+export async function listAdminEvents(
+  db: AppDbClient,
+  query: AdminEventListQuery,
+): Promise<AdminEventListResult> {
+  await ensureDefaultCategories(db);
+
+  const where: Prisma.EventWhereInput = {
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    ...(query.featured !== undefined ? { featured: query.featured } : {}),
+    ...(query.search
+      ? {
+          OR: [
+            { title: { contains: query.search, mode: 'insensitive' } },
+            { organiser: { contains: query.search, mode: 'insensitive' } },
+            { slug: { contains: query.search, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+
+  const skip = (query.page - 1) * query.pageSize;
+
+  let orderBy: Prisma.EventOrderByWithRelationInput[];
+  if (query.sortBy === 'registrationDeadline') {
+    orderBy = [
+      { registrationDeadline: { sort: query.sortOrder, nulls: 'last' } },
+      { createdAt: 'desc' },
+    ];
+  } else if (query.sortBy === 'eventStartDate') {
+    orderBy = [{ eventStartDate: { sort: query.sortOrder, nulls: 'last' } }, { createdAt: 'desc' }];
+  } else if (query.sortBy === 'title') {
+    orderBy = [{ title: query.sortOrder }];
+  } else {
+    orderBy = [{ createdAt: query.sortOrder }];
+  }
+
+  const [items, totalItems, counts] = await Promise.all([
+    db.event.findMany({
+      where,
+      include: EVENT_INCLUDE,
+      orderBy,
+      skip,
+      take: query.pageSize,
+    }),
+    db.event.count({ where }),
+    getAdminCounts(db),
+  ]);
+
+  return {
+    items: items.map(toEventDto),
+    pagination: {
+      page: query.page,
+      pageSize: query.pageSize,
+      totalItems,
+      totalPages: Math.ceil(totalItems / query.pageSize),
+    },
+    counts,
+  };
+}
+
+export async function getAdminEventById(db: AppDbClient, eventId: string): Promise<EventDto> {
+  const event = await db.event.findUnique({
+    where: { id: eventId },
+    include: EVENT_INCLUDE,
+  });
+
+  if (!event) {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+  }
+
+  return toEventDto(event);
+}
+
+export async function createEvent(
+  db: AppDbClient,
+  actorId: string,
+  input: CreateEventInput,
+  meta: RequestMeta,
+): Promise<EventDto> {
+  const category = await db.eventCategory.findUnique({ where: { id: input.categoryId } });
+  if (!category) {
+    throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'Selected event category does not exist.');
+  }
+
+  const slug = await resolveEventSlug(db, input.slug, input.title);
+  const now = new Date();
+  const initialStatus = input.status ?? 'DRAFT';
+
+  const created = await db.$transaction(async (tx) => {
+    const event = await tx.event.create({
+      data: {
+        title: input.title,
+        slug,
+        shortDescription: input.shortDescription,
+        description: input.description,
+        organiser: input.organiser,
+        categoryId: input.categoryId,
+        eligibleYears: input.eligibleYears,
+        eligibleDepartments: input.eligibleDepartments,
+        eligibilityDescription: input.eligibilityDescription,
+        difficultyLevel: input.difficultyLevel,
+        participationType: input.participationType,
+        minimumTeamSize: input.minimumTeamSize,
+        maximumTeamSize: input.maximumTeamSize,
+        registrationStartDate: toNullableDate(input.registrationStartDate),
+        registrationDeadline: toNullableDate(input.registrationDeadline),
+        eventStartDate: toNullableDate(input.eventStartDate),
+        eventEndDate: toNullableDate(input.eventEndDate),
+        submissionDeadline: toNullableDate(input.submissionDeadline),
+        registrationUrl: input.registrationUrl,
+        registrationFee: input.registrationFee,
+        registrationInstructions: input.registrationInstructions,
+        mode: input.mode,
+        venue: input.venue,
+        prizeInformation: input.prizeInformation,
+        certificateAvailable: input.certificateAvailable ?? null,
+        officialWebsite: input.officialWebsite,
+        status: initialStatus,
+        featured: input.featured ?? false,
+        createdById: actorId,
+        publishedAt: initialStatus === 'PUBLISHED' ? now : null,
+        archivedAt: null,
+      },
+      include: EVENT_INCLUDE,
+    });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: initialStatus === 'PUBLISHED' ? 'EVENT_CREATED_AND_PUBLISHED' : 'EVENT_CREATED',
+      entityType: 'Event',
+      entityId: event.id,
+      metadata: { title: event.title, slug: event.slug, status: event.status },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return event;
+  });
+
+  return toEventDto(created);
+}
+
+export async function updateEvent(
+  db: AppDbClient,
+  actorId: string,
+  eventId: string,
+  input: UpdateEventInput,
+  meta: RequestMeta,
+): Promise<EventDto> {
+  const existing = await db.event.findUnique({ where: { id: eventId } });
+  if (!existing) {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+  }
+
+  const category = await db.eventCategory.findUnique({ where: { id: input.categoryId } });
+  if (!category) {
+    throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'Selected event category does not exist.');
+  }
+
+  const nextSlug = input.slug
+    ? await resolveEventSlug(db, input.slug, input.title, eventId)
+    : existing.slug;
+
+  const updated = await db.$transaction(async (tx) => {
+    const event = await tx.event.update({
+      where: { id: eventId },
+      data: {
+        title: input.title,
+        slug: nextSlug,
+        shortDescription: input.shortDescription,
+        description: input.description,
+        organiser: input.organiser,
+        categoryId: input.categoryId,
+        eligibleYears: input.eligibleYears,
+        eligibleDepartments: input.eligibleDepartments,
+        eligibilityDescription: input.eligibilityDescription,
+        difficultyLevel: input.difficultyLevel,
+        participationType: input.participationType,
+        minimumTeamSize: input.minimumTeamSize,
+        maximumTeamSize: input.maximumTeamSize,
+        registrationStartDate: toNullableDate(input.registrationStartDate),
+        registrationDeadline: toNullableDate(input.registrationDeadline),
+        eventStartDate: toNullableDate(input.eventStartDate),
+        eventEndDate: toNullableDate(input.eventEndDate),
+        submissionDeadline: toNullableDate(input.submissionDeadline),
+        registrationUrl: input.registrationUrl,
+        registrationFee: input.registrationFee,
+        registrationInstructions: input.registrationInstructions,
+        mode: input.mode,
+        venue: input.venue,
+        prizeInformation: input.prizeInformation,
+        certificateAvailable: input.certificateAvailable ?? null,
+        officialWebsite: input.officialWebsite,
+        featured: input.featured ?? false,
+      },
+      include: EVENT_INCLUDE,
+    });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: 'EVENT_UPDATED',
+      entityType: 'Event',
+      entityId: event.id,
+      metadata: { title: event.title, slug: event.slug },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return event;
+  });
+
+  return toEventDto(updated);
+}
+
+export async function publishEvent(
+  db: AppDbClient,
+  actorId: string,
+  eventId: string,
+  meta: RequestMeta,
+): Promise<EventDto> {
+  const existing = await db.event.findUnique({ where: { id: eventId } });
+  if (!existing) {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+  }
+
+  if (existing.status === 'PUBLISHED') {
+    throw new HttpError(409, 'ALREADY_PUBLISHED', 'This event is already published.');
+  }
+
+  const now = new Date();
+  const updated = await db.$transaction(async (tx) => {
+    const event = await tx.event.update({
+      where: { id: eventId },
+      data: {
+        status: 'PUBLISHED',
+        publishedAt: existing.publishedAt ?? now,
+        archivedAt: null,
+      },
+      include: EVENT_INCLUDE,
+    });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: 'EVENT_PUBLISHED',
+      entityType: 'Event',
+      entityId: event.id,
+      metadata: { previousStatus: existing.status },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return event;
+  });
+
+  return toEventDto(updated);
+}
+
+export async function unpublishEvent(
+  db: AppDbClient,
+  actorId: string,
+  eventId: string,
+  meta: RequestMeta,
+): Promise<EventDto> {
+  const existing = await db.event.findUnique({ where: { id: eventId } });
+  if (!existing) {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+  }
+
+  if (existing.status !== 'PUBLISHED') {
+    throw new HttpError(
+      409,
+      'INVALID_STATUS_TRANSITION',
+      'Only published events can be unpublished.',
+    );
+  }
+
+  const updated = await db.$transaction(async (tx) => {
+    const event = await tx.event.update({
+      where: { id: eventId },
+      data: {
+        status: 'DRAFT',
+      },
+      include: EVENT_INCLUDE,
+    });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: 'EVENT_UNPUBLISHED',
+      entityType: 'Event',
+      entityId: event.id,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return event;
+  });
+
+  return toEventDto(updated);
+}
+
+export async function archiveEvent(
+  db: AppDbClient,
+  actorId: string,
+  eventId: string,
+  meta: RequestMeta,
+): Promise<EventDto> {
+  const existing = await db.event.findUnique({ where: { id: eventId } });
+  if (!existing) {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+  }
+
+  if (existing.status === 'ARCHIVED') {
+    throw new HttpError(409, 'ALREADY_ARCHIVED', 'This event is already archived.');
+  }
+
+  const now = new Date();
+  const updated = await db.$transaction(async (tx) => {
+    const event = await tx.event.update({
+      where: { id: eventId },
+      data: {
+        status: 'ARCHIVED',
+        featured: false,
+        archivedAt: now,
+      },
+      include: EVENT_INCLUDE,
+    });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: 'EVENT_ARCHIVED',
+      entityType: 'Event',
+      entityId: event.id,
+      metadata: { previousStatus: existing.status },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return event;
+  });
+
+  return toEventDto(updated);
+}
+
+export async function restoreArchivedEvent(
+  db: AppDbClient,
+  actorId: string,
+  eventId: string,
+  meta: RequestMeta,
+): Promise<EventDto> {
+  const existing = await db.event.findUnique({ where: { id: eventId } });
+  if (!existing) {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+  }
+
+  if (existing.status !== 'ARCHIVED') {
+    throw new HttpError(409, 'INVALID_STATUS_TRANSITION', 'Only archived events can be restored.');
+  }
+
+  const updated = await db.$transaction(async (tx) => {
+    const event = await tx.event.update({
+      where: { id: eventId },
+      data: {
+        status: 'DRAFT',
+        archivedAt: null,
+      },
+      include: EVENT_INCLUDE,
+    });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: 'EVENT_RESTORED',
+      entityType: 'Event',
+      entityId: event.id,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return event;
+  });
+
+  return toEventDto(updated);
+}
+
+export async function deleteEvent(
+  db: AppDbClient,
+  actorId: string,
+  eventId: string,
+  meta: RequestMeta,
+): Promise<void> {
+  const existing = await db.event.findUnique({ where: { id: eventId } });
+  if (!existing) {
+    throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
+  }
+
+  if (existing.status === 'PUBLISHED') {
+    throw new HttpError(
+      409,
+      'CANNOT_DELETE_PUBLISHED_EVENT',
+      'Unpublish or archive this event before deleting it.',
+    );
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.event.delete({ where: { id: eventId } });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: 'EVENT_DELETED',
+      entityType: 'Event',
+      entityId: eventId,
+      metadata: { title: existing.title, slug: existing.slug, status: existing.status },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+  });
+}
