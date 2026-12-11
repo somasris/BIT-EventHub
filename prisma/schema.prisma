@@ -1,0 +1,14 @@
+// BIT Event Hub - Initial Prisma Schema (Phase 0)
+//
+// Business entities (Users, Events, EventSubmissions, Teams, Achievements, AuditLogs, etc.)
+// are intentionally deferred to their respective implementation phases (Phases 1-9).
+// See docs/architecture/DATABASE_DESIGN.md for the conceptual data model.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../apps/api/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
