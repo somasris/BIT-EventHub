@@ -6,7 +6,74 @@ export const USER_ROLES = ['PUBLIC', 'MEMBER', 'ADMIN'] as const;
 export const AUTH_ROLES = ['ADMIN', 'MEMBER'] as const;
 export const ACCOUNT_STATUSES = ['PENDING_APPROVAL', 'ACTIVE', 'REJECTED', 'SUSPENDED'] as const;
 export const ACCOUNT_CREATION_METHODS = ['SELF_REGISTERED', 'ADMIN_CREATED'] as const;
-export const EVENT_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED'] as const;
+
+export const EVENT_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
+export const PARTICIPATION_TYPES = ['INDIVIDUAL', 'TEAM', 'BOTH'] as const;
+export const EVENT_MODES = ['ONLINE', 'OFFLINE', 'HYBRID'] as const;
+export const DIFFICULTY_LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'OPEN'] as const;
+
+export const DEFAULT_EVENT_CATEGORIES = [
+  {
+    name: 'Hackathons',
+    slug: 'hackathons',
+    description: 'Time-boxed software, hardware, and product building marathons.',
+    sortOrder: 1,
+  },
+  {
+    name: 'Symposiums',
+    slug: 'symposiums',
+    description: 'Departmental and inter-collegiate technical symposiums.',
+    sortOrder: 2,
+  },
+  {
+    name: 'Coding Competitions',
+    slug: 'coding-competitions',
+    description: 'Algorithmic, competitive programming, and debugging contests.',
+    sortOrder: 3,
+  },
+  {
+    name: 'Ideathons',
+    slug: 'ideathons',
+    description: 'Concept pitching, problem-solving, and product ideation events.',
+    sortOrder: 4,
+  },
+  {
+    name: 'Innovation Challenges',
+    slug: 'innovation-challenges',
+    description: 'Industry-sponsored and national innovation challenges.',
+    sortOrder: 5,
+  },
+  {
+    name: 'Workshops',
+    slug: 'workshops',
+    description: 'Hands-on technical bootcamps, labs, and skill sessions.',
+    sortOrder: 6,
+  },
+  {
+    name: 'Technical Conferences',
+    slug: 'technical-conferences',
+    description: 'Summits, developer conferences, and engineering speaker series.',
+    sortOrder: 7,
+  },
+  {
+    name: 'Paper Presentations',
+    slug: 'paper-presentations',
+    description: 'Research paper presentations and academic technical tracks.',
+    sortOrder: 8,
+  },
+  {
+    name: 'Project Competitions',
+    slug: 'project-competitions',
+    description: 'Engineering project expos, prototype demos, and capstone contests.',
+    sortOrder: 9,
+  },
+  {
+    name: 'Other Technical Events',
+    slug: 'other-technical-events',
+    description: 'Tech quizzes, CTFs, design jams, and specialized technical meets.',
+    sortOrder: 10,
+  },
+] as const;
 
 export const YEAR_OF_STUDY_OPTIONS = [1, 2, 3, 4, 5] as const;
 

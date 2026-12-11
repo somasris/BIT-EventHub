@@ -4,7 +4,12 @@ import {
   API_BASE_PATH,
   APP_NAME,
   AUTH_ROLES,
+  DEFAULT_EVENT_CATEGORIES,
+  EVENT_MODES,
+  EVENT_STATUSES,
+  PARTICIPATION_TYPES,
   USER_ROLES,
+  createEventSchema,
   healthResponseSchema,
   paginationQuerySchema,
   registerSchema,
@@ -82,5 +87,34 @@ describe('@bit-event-hub/shared', () => {
       role: 'ADMIN',
     });
     expect(result.success).toBe(false);
+  });
+
+  it('provides Phase 2 event defaults and validates team size and URL rules', () => {
+    expect(DEFAULT_EVENT_CATEGORIES).toHaveLength(10);
+    expect(EVENT_STATUSES).toEqual(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
+    expect(EVENT_MODES).toEqual(['ONLINE', 'OFFLINE', 'HYBRID']);
+    expect(PARTICIPATION_TYPES).toEqual(['INDIVIDUAL', 'TEAM', 'BOTH']);
+
+    const badTeamSize = createEventSchema.safeParse({
+      title: 'BIT Hack 2026',
+      shortDescription: 'Annual 24-hour student hackathon at BIT campus.',
+      description: 'Full hackathon details including rules, tracks, and mentoring sessions.',
+      organiser: 'BIT Coding Club',
+      categoryId: 'cat-1',
+      participationType: 'TEAM',
+      minimumTeamSize: 5,
+      maximumTeamSize: 2,
+    });
+    expect(badTeamSize.success).toBe(false);
+
+    const badUrl = createEventSchema.safeParse({
+      title: 'BIT Hack 2026',
+      shortDescription: 'Annual 24-hour student hackathon at BIT campus.',
+      description: 'Full hackathon details including rules, tracks, and mentoring sessions.',
+      organiser: 'BIT Coding Club',
+      categoryId: 'cat-1',
+      registrationUrl: 'javascript:alert(1)',
+    });
+    expect(badUrl.success).toBe(false);
   });
 });

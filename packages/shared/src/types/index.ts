@@ -3,19 +3,27 @@ import type {
   ACCOUNT_CREATION_METHODS,
   ACCOUNT_STATUSES,
   AUTH_ROLES,
+  DIFFICULTY_LEVELS,
+  EVENT_MODES,
   EVENT_STATUSES,
+  PARTICIPATION_TYPES,
   USER_ROLES,
 } from '../constants/index.js';
 import type {
   adminCreateMemberSchema,
   adminDecisionReasonSchema,
+  adminEventListQuerySchema,
   adminMemberListQuerySchema,
   adminRoleUpdateSchema,
   adminUpdateMemberSchema,
   apiErrorSchema,
   authUserDtoSchema,
   changePasswordSchema,
+  createEventCategorySchema,
+  createEventSchema,
   databaseHealthStatusSchema,
+  eventCategoryDtoSchema,
+  eventDtoSchema,
   forgotPasswordSchema,
   healthPayloadSchema,
   healthResponseSchema,
@@ -23,8 +31,11 @@ import type {
   memberProfileDtoSchema,
   paginationMetaSchema,
   paginationQuerySchema,
+  publicEventListQuerySchema,
   registerSchema,
   resetPasswordSchema,
+  updateEventCategorySchema,
+  updateEventSchema,
   updateMyProfileSchema,
 } from '../schemas/index.js';
 
@@ -33,6 +44,9 @@ export type AuthRole = (typeof AUTH_ROLES)[number];
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 export type AccountCreationMethod = (typeof ACCOUNT_CREATION_METHODS)[number];
 export type EventStatus = (typeof EVENT_STATUSES)[number];
+export type ParticipationType = (typeof PARTICIPATION_TYPES)[number];
+export type EventMode = (typeof EVENT_MODES)[number];
+export type DifficultyLevel = (typeof DIFFICULTY_LEVELS)[number];
 
 export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
@@ -55,6 +69,15 @@ export type AdminCreateMemberInput = z.infer<typeof adminCreateMemberSchema>;
 export type AdminUpdateMemberInput = z.infer<typeof adminUpdateMemberSchema>;
 export type AdminDecisionReasonInput = z.infer<typeof adminDecisionReasonSchema>;
 export type AdminRoleUpdateInput = z.infer<typeof adminRoleUpdateSchema>;
+
+export type EventCategoryDto = z.infer<typeof eventCategoryDtoSchema>;
+export type CreateEventCategoryInput = z.infer<typeof createEventCategorySchema>;
+export type UpdateEventCategoryInput = z.infer<typeof updateEventCategorySchema>;
+export type EventDto = z.infer<typeof eventDtoSchema>;
+export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type PublicEventListQuery = z.infer<typeof publicEventListQuerySchema>;
+export type AdminEventListQuery = z.infer<typeof adminEventListQuerySchema>;
 
 export interface ApiSuccessResponse<T> {
   success: true;
