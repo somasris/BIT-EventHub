@@ -6,17 +6,23 @@ import type {
   DIFFICULTY_LEVELS,
   EVENT_MODES,
   EVENT_STATUSES,
+  EVENT_SUGGESTION_STATUSES,
   EXTRACTION_SOURCE_TYPES,
   EXTRACTION_STATUSES,
   PARTICIPATION_TYPES,
+  REGISTRATION_DISPLAY_STATUSES,
   USER_ROLES,
 } from '../constants/index.js';
 import type {
+  adminApproveSuggestionSchema,
   adminCreateMemberSchema,
   adminDecisionReasonSchema,
   adminEventListQuerySchema,
   adminMemberListQuerySchema,
+  adminRejectSuggestionSchema,
   adminRoleUpdateSchema,
+  adminSuggestionListQuerySchema,
+  adminUpdateEventSuggestionSchema,
   adminUpdateMemberSchema,
   aiExtractionCandidateSchema,
   aiExtractionResponseSchema,
@@ -25,6 +31,7 @@ import type {
   changePasswordSchema,
   createEventCategorySchema,
   createEventSchema,
+  createEventSuggestionSchema,
   databaseHealthStatusSchema,
   duplicateMatchDtoSchema,
   eventCategoryDtoSchema,
@@ -37,7 +44,9 @@ import type {
   healthPayloadSchema,
   healthResponseSchema,
   loginSchema,
+  memberCalendarQuerySchema,
   memberProfileDtoSchema,
+  memberSuggestionListQuerySchema,
   paginationMetaSchema,
   paginationQuerySchema,
   publicEventListQuerySchema,
@@ -61,6 +70,8 @@ export type EventMode = (typeof EVENT_MODES)[number];
 export type DifficultyLevel = (typeof DIFFICULTY_LEVELS)[number];
 export type ExtractionSourceType = (typeof EXTRACTION_SOURCE_TYPES)[number];
 export type ExtractionStatus = (typeof EXTRACTION_STATUSES)[number];
+export type EventSuggestionStatus = (typeof EVENT_SUGGESTION_STATUSES)[number];
+export type RegistrationDisplayStatus = (typeof REGISTRATION_DISPLAY_STATUSES)[number];
 
 export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
@@ -156,4 +167,104 @@ export interface ApiSuccessResponse<T> {
 export interface PaginatedResult<T> {
   items: T[];
   pagination: PaginationMeta;
+}
+
+export type CreateEventSuggestionInput = z.infer<typeof createEventSuggestionSchema>;
+export type AdminUpdateEventSuggestionInput = z.infer<typeof adminUpdateEventSuggestionSchema>;
+export type AdminApproveSuggestionInput = z.infer<typeof adminApproveSuggestionSchema>;
+export type AdminRejectSuggestionInput = z.infer<typeof adminRejectSuggestionSchema>;
+export type MemberSuggestionListQuery = z.infer<typeof memberSuggestionListQuerySchema>;
+export type AdminSuggestionListQuery = z.infer<typeof adminSuggestionListQuerySchema>;
+export type MemberCalendarQuery = z.infer<typeof memberCalendarQuerySchema>;
+
+export interface SavedEventDto {
+  id: string;
+  eventId: string;
+  userId: string;
+  createdAt: string;
+  isAvailable: boolean;
+  event: EventDto;
+}
+
+export interface EventSuggestionDto {
+  id: string;
+  submittedById: string;
+  submittedBy: {
+    id: string;
+    name: string;
+    email?: string;
+  };
+  title: string;
+  organiser: string | null;
+  description: string | null;
+  officialUrl: string | null;
+  registrationUrl: string | null;
+  eventStartDate: string | null;
+  eventEndDate: string | null;
+  registrationDeadline: string | null;
+  categoryId: string | null;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  } | null;
+  additionalInfo: string | null;
+  status: EventSuggestionStatus;
+  adminReason: string | null;
+  reviewedById: string | null;
+  reviewedBy: {
+    id: string;
+    name: string;
+  } | null;
+  reviewedAt: string | null;
+  approvedEventId: string | null;
+  approvedEvent: {
+    id: string;
+    title: string;
+    slug: string;
+    status: EventStatus;
+  } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventSuggestionCounts {
+  total: number;
+  PENDING: number;
+  APPROVED: number;
+  REJECTED: number;
+}
+
+export interface MemberDashboardDto {
+  counts: {
+    totalPublishedEvents: number;
+    upcomingEventsCount: number;
+    savedEventsCount: number;
+    closingSoonCount: number;
+    mySuggestionsCount: number;
+    pendingSuggestionsCount: number;
+  };
+  upcomingOpportunities: EventDto[];
+  recentlyAdded: EventDto[];
+  closingSoon: EventDto[];
+  happeningSoon: EventDto[];
+  myActivity: {
+    recentSavedEvents: SavedEventDto[];
+    recentSuggestions: EventSuggestionDto[];
+    participationRecords: Array<{
+      id: string;
+      eventId: string;
+      eventTitle: string;
+      status: string;
+      updatedAt: string;
+    }>;
+  };
+}
+
+export interface MemberCalendarDto {
+  year: number;
+  month: number;
+  events: EventDto[];
+  upcomingEvents: EventDto[];
+  undatedEventsCount: number;
 }

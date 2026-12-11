@@ -30,6 +30,16 @@ export const EXTRACTION_STATUSES = [
   'FAILED',
 ] as const;
 
+export const EVENT_SUGGESTION_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
+
+export const REGISTRATION_DISPLAY_STATUSES = [
+  'OPEN',
+  'CLOSING_SOON',
+  'CLOSED',
+  'UPCOMING',
+  'UNSPECIFIED',
+] as const;
+
 export const DEFAULT_EVENT_CATEGORIES = [
   {
     name: 'Hackathons',

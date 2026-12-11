@@ -4,3 +4,4 @@ export * from './event.schema.js';
 export * from './extraction.schema.js';
 export * from './health.schema.js';
 export * from './member.schema.js';
+export * from './memberPortal.schema.js';
