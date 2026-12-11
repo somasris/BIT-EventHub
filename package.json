@@ -1,0 +1,40 @@
+{
+  "name": "bit-event-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BIT Event Hub - Public technical event discovery, member portal, and admin-verified event publishing platform",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @bit-event-hub/shared build && pnpm --parallel --filter @bit-event-hub/shared --filter @bit-event-hub/api --filter @bit-event-hub/web dev",
+    "dev:api": "pnpm --filter @bit-event-hub/shared build && pnpm --filter @bit-event-hub/api dev",
+    "dev:web": "pnpm --filter @bit-event-hub/shared build && pnpm --filter @bit-event-hub/web dev",
+    "build": "pnpm --filter @bit-event-hub/shared build && pnpm --filter @bit-event-hub/api build && pnpm --filter @bit-event-hub/web build",
+    "typecheck": "pnpm --filter @bit-event-hub/shared typecheck && pnpm --filter @bit-event-hub/api typecheck && pnpm --filter @bit-event-hub/web typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm --filter @bit-event-hub/shared test && pnpm --filter @bit-event-hub/api test && pnpm --filter @bit-event-hub/web test",
+    "db:validate": "prisma validate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:status": "prisma migrate status",
+    "db:studio": "prisma studio"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "prisma": "7.10.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

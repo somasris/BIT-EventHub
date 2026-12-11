@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Environment variables (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Logs and debug files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+logs/
+
+# Test and coverage outputs
+coverage/
+.vitest/
+
+# Tool caches
+.vite/
+.eslintcache
+.cache/
+
+# Prisma generated artifacts (if generated locally outside node_modules)
+apps/api/generated/
+prisma/generated/
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
