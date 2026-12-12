@@ -75,6 +75,48 @@ enum EventSuggestionStatus {
   REJECTED
 }
 
+enum NotificationType {
+  NEW_EVENT_PUBLISHED
+  DEADLINE_APPROACHING
+  EVENT_DATE_APPROACHING
+  EVENT_UPDATED
+  EVENT_CANCELLED_OR_ARCHIVED
+  SUGGESTION_APPROVED
+  SUGGESTION_REJECTED
+  TEAM_JOIN_REQUEST_RECEIVED
+  TEAM_JOIN_REQUEST_APPROVED
+  TEAM_JOIN_REQUEST_REJECTED
+  TEAM_INVITATION
+  TEAM_MEMBERSHIP_CHANGED
+  PARTICIPATION_UPDATED
+}
+
+enum TeamStatus {
+  OPEN
+  CLOSED
+  DISBANDED
+}
+
+enum TeamMemberRole {
+  LEADER
+  MEMBER
+}
+
+enum TeamJoinRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ParticipationStatus {
+  INTERESTED
+  REGISTERED
+  PARTICIPATING
+  COMPLETED
+  WITHDRAWN
+}
+
 model User {
   id                 String                @id @default(uuid())
   name               String
@@ -108,6 +150,13 @@ model User {
   savedEvents          SavedEvent[]
   submittedSuggestions EventSuggestion[] @relation("SuggestionSubmitter")
   reviewedSuggestions  EventSuggestion[] @relation("SuggestionReviewer")
+  notifications        Notification[]
+  deadlineReminderLogs DeadlineReminderLog[]
+  ledTeams             Team[]                @relation("TeamLeader")
+  teamMemberships      TeamMember[]
+  teamJoinRequests     TeamJoinRequest[]     @relation("TeamApplicant")
+  reviewedJoinRequests TeamJoinRequest[]     @relation("TeamRequestReviewer")
+  participations       Participation[]
 
   @@index([status])
   @@index([role, status])
@@ -238,6 +287,9 @@ model Event {
   extractions EventExtraction[] @relation("ExtractionDraftEvent")
   savedBy     SavedEvent[]
   suggestions EventSuggestion[] @relation("SuggestionApprovedEvent")
+  teams       Team[]
+  participations       Participation[]
+  deadlineReminderLogs DeadlineReminderLog[]
 
   @@index([status, featured])
   @@index([status, registrationDeadline])
@@ -342,4 +394,136 @@ model EventSuggestion {
   @@index([status, createdAt])
   @@index([categoryId])
   @@index([approvedEventId])
+}
+
+model Notification {
+  id         String           @id @default(uuid())
+  userId     String
+  type       NotificationType
+  title      String
+  message    String
+  entityType String?
+  entityId   String?
+  actionUrl  String?
+  dedupeKey  String?
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, isRead, createdAt])
+  @@index([userId, createdAt])
+}
+
+model DeadlineReminderLog {
+  id            String   @id @default(uuid())
+  eventId       String
+  userId        String
+  reminderKind  String
+  targetDateIso String
+  createdAt     DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId, reminderKind, targetDateIso])
+  @@index([eventId, reminderKind])
+  @@index([userId, createdAt])
+}
+
+model SchedulerLock {
+  jobName     String    @id
+  lockedBy    String
+  lockedUntil DateTime
+  lastRunAt   DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+model Team {
+  id                String     @id @default(uuid())
+  eventId           String
+  leaderId          String
+  name              String
+  description       String
+  requiredSkills    String[]   @default([])
+  maxMembers        Int
+  collaborationNote String?
+  status            TeamStatus @default(OPEN)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  event          Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  leader         User              @relation("TeamLeader", fields: [leaderId], references: [id], onDelete: Restrict)
+  members        TeamMember[]
+  joinRequests   TeamJoinRequest[]
+  participations Participation[]
+
+  @@index([eventId, status])
+  @@index([leaderId, status])
+  @@index([status, createdAt])
+}
+
+model TeamMember {
+  id       String         @id @default(uuid())
+  teamId   String
+  userId   String
+  role     TeamMemberRole @default(MEMBER)
+  joinedAt DateTime       @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@index([teamId])
+}
+
+model TeamJoinRequest {
+  id           String                @id @default(uuid())
+  teamId       String
+  applicantId  String
+  message      String?
+  status       TeamJoinRequestStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  decisionNote String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  team       Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  applicant  User  @relation("TeamApplicant", fields: [applicantId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("TeamRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([teamId, status, createdAt])
+  @@index([applicantId, status, createdAt])
+  @@index([teamId, applicantId, status])
+}
+
+model Participation {
+  id                 String              @id @default(uuid())
+  userId             String
+  eventId            String?
+  teamId             String?
+  participationType  ParticipationType   @default(INDIVIDUAL)
+  status             ParticipationStatus @default(INTERESTED)
+  registeredAt       DateTime?
+  participatedAt     DateTime?
+  outcome            String?
+  notes              String?
+  proofReference     String?
+  eventTitleSnapshot String
+  categoryNameSnapshot String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  team  Team?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, eventId])
+  @@index([userId, status, createdAt])
+  @@index([eventId, status])
+  @@index([teamId])
 }
