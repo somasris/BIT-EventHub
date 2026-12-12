@@ -1,4 +1,4 @@
-import type { DuplicateMatchDto, UpdateEventInput } from '@bit-event-hub/shared';
+import type { DuplicateMatchDto, SaveExtractionDraftInput } from '@bit-event-hub/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -29,7 +29,7 @@ export function AdminExtractionReviewPage() {
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
   const [duplicateWarning, setDuplicateWarning] = useState<{
     matches: DuplicateMatchDto[];
-    pendingPayload: UpdateEventInput;
+    pendingPayload: Omit<SaveExtractionDraftInput, 'ignoreDuplicates'>;
   } | null>(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
@@ -61,7 +61,7 @@ export function AdminExtractionReviewPage() {
       payload,
       ignoreDuplicates,
     }: {
-      payload: UpdateEventInput;
+      payload: Omit<SaveExtractionDraftInput, 'ignoreDuplicates'>;
       ignoreDuplicates: boolean;
     }) => extractionApi.saveDraft(id, { ...payload, ignoreDuplicates }),
     onSuccess: async (res) => {
@@ -300,21 +300,71 @@ export function AdminExtractionReviewPage() {
             </div>
           ) : null}
 
-          {Object.keys(extraction.confidence).length > 0 ? (
+          {(extraction.evidence ?? extraction.extractedData?.evidence ?? []).length > 0 ? (
             <div>
               <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                Confidence Indicators
+                Verification &amp; Source Evidence
               </p>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {Object.entries(extraction.confidence).map(([field, score]) => (
-                  <span
-                    key={field}
-                    className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+              <ul className="mt-1.5 space-y-1.5">
+                {(extraction.evidence ?? extraction.extractedData?.evidence ?? []).map((ev) => (
+                  <li
+                    key={`${ev.field}-${ev.originalText ?? ''}`}
+                    className="rounded border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] dark:border-slate-800 dark:bg-slate-950/70"
                   >
-                    {field}: {Math.round(score * 100)}%
-                  </span>
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {ev.field}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          ev.status === 'CONFIRMED'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
+                            : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
+                        }`}
+                      >
+                        {ev.status === 'CONFIRMED' ? 'Confirmed' : 'Needs Review'}
+                      </span>
+                    </div>
+                    {ev.originalText ? (
+                      <p className="mt-1 font-mono text-[10px] text-slate-600 dark:text-slate-400">
+                        {ev.originalText}
+                      </p>
+                    ) : null}
+                    {ev.sourceExcerpt ? (
+                      <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                        &ldquo;{ev.sourceExcerpt}&rdquo;
+                      </p>
+                    ) : null}
+                  </li>
                 ))}
-              </div>
+              </ul>
+            </div>
+          ) : null}
+
+          {(extraction.extractedData?.unmappedItems ?? []).length > 0 ? (
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                Unmapped Dates &amp; Links ({extraction.extractedData?.unmappedItems.length})
+              </p>
+              <ul className="mt-1.5 space-y-1.5">
+                {(extraction.extractedData?.unmappedItems ?? []).map((item, idx) => (
+                  <li
+                    key={`${item.kind}-${item.rawValue}-${idx}`}
+                    className="rounded border border-amber-200 bg-amber-50/70 px-2.5 py-2 text-[11px] dark:border-amber-500/30 dark:bg-amber-950/20"
+                  >
+                    <p className="font-semibold text-amber-900 dark:text-amber-200">
+                      [{item.kind}] {item.rawValue}
+                    </p>
+                    <p className="mt-0.5 text-slate-700 dark:text-slate-300">{item.reason}</p>
+                    {item.sourceExcerpt ? (
+                      <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                        &ldquo;{item.sourceExcerpt}&rdquo;
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
 
@@ -346,6 +396,8 @@ export function AdminExtractionReviewPage() {
           mode="extraction"
           categories={categoriesQuery.data?.items ?? []}
           initialExtraction={extraction.extractedData}
+          extractionEvidence={extraction.evidence ?? extraction.extractedData?.evidence ?? []}
+          uncertainFields={extraction.uncertainFields}
           isSubmitting={saveDraftMutation.isPending}
           serverError={null}
           serverFieldErrors={serverFieldErrors}

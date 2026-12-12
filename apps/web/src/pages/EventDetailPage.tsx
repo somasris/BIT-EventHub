@@ -5,7 +5,9 @@ import {
   Award,
   BookOpen,
   Calendar,
+  Clock,
   ExternalLink,
+  FileCheck,
   Globe,
   MapPin,
   MessageSquarePlus,
@@ -145,9 +147,9 @@ export function EventDetailPage() {
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          {event.registrationUrl ? (
+          {event.officialRegistrationUrl || event.registrationUrl ? (
             <a
-              href={event.registrationUrl}
+              href={event.officialRegistrationUrl ?? event.registrationUrl!}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
@@ -160,6 +162,19 @@ export function EventDetailPage() {
               Registration link: Not specified
             </span>
           )}
+
+          {event.collegeProofSubmissionUrl ? (
+            <a
+              href={event.collegeProofSubmissionUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              <FileCheck className="h-4 w-4" />
+              Submit College Registration Proof
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          ) : null}
 
           {event.officialWebsite ? (
             <a
@@ -243,8 +258,68 @@ export function EventDetailPage() {
                 label="Instructions"
                 value={event.registrationInstructions ?? 'Not specified'}
               />
+              {event.collegeProofSubmissionUrl ? (
+                <DetailRow
+                  label="College Registration Proof Form"
+                  value={event.collegeProofSubmissionUrl}
+                />
+              ) : null}
             </dl>
           </section>
+
+          {(event.rounds ?? []).length > 0 ? (
+            <section className="surface-card space-y-4 p-6">
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
+                <Clock className="h-5 w-5 text-slate-700 dark:text-slate-300" />
+                Event Schedule &amp; Rounds
+              </h2>
+              <ol className="space-y-3">
+                {(event.rounds ?? []).map((round, index) => (
+                  <li key={round.id} className="surface-subtle space-y-1.5 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-slate-100 dark:text-slate-950">
+                          Round {round.roundOrder || index + 1}
+                        </span>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {round.name}
+                        </h3>
+                        {round.roundType ? (
+                          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                            {round.roundType}
+                          </span>
+                        ) : null}
+                        {round.isFinale ? (
+                          <span className="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                            Grand Finale
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="grid gap-2 text-xs text-slate-600 sm:grid-cols-2 dark:text-slate-300">
+                      <p>
+                        <strong>Round Date:</strong>{' '}
+                        {round.roundDate
+                          ? round.roundEndDate
+                            ? `${formatDateTimeDisplay(round.roundDate)} — ${formatDateTimeDisplay(round.roundEndDate)}`
+                            : formatDateTimeDisplay(round.roundDate)
+                          : (round.originalDateText ?? 'Not specified')}
+                      </p>
+                      <p>
+                        <strong>Round Submission Deadline:</strong>{' '}
+                        {formatDateTimeDisplay(round.submissionDeadline)}
+                      </p>
+                    </div>
+                    {round.description ? (
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        {round.description}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
 
           {/* Participant Experiences */}
           <section className="surface-card space-y-4 p-6">
@@ -331,6 +406,10 @@ export function EventDetailPage() {
               <DetailRow
                 label="Submission Deadline"
                 value={formatDateTimeDisplay(event.submissionDeadline)}
+              />
+              <DetailRow
+                label="Result Announcement"
+                value={formatDateTimeDisplay(event.resultAnnouncementDate)}
               />
             </dl>
           </section>

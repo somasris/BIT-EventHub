@@ -4,33 +4,106 @@ import {
   PARTICIPATION_TYPES,
   YEAR_OF_STUDY_OPTIONS,
   createEventSchema,
+  saveExtractionDraftSchema,
   updateEventSchema,
   type CreateEventInput,
   type DifficultyLevel,
   type EventCategoryDto,
   type EventDto,
   type EventMode,
+  type EventRoundInput,
   type ExtractedEventData,
+  type ExtractionFieldEvidence,
   type ParticipationType,
+  type SaveExtractionDraftInput,
+  type UncertainField,
   type UpdateEventInput,
 } from '@bit-event-hub/shared';
+import { AlertTriangle, CheckCircle2, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { fromDatetimeLocalValue, toDatetimeLocalValue } from '../../utils/dateHelpers';
 import { formatYearLabel, parseCommaTags } from '../../utils/formHelpers';
 import { AlertBanner } from '../AlertBanner';
 import { FormField, INPUT_CLASS } from '../FormField';
 
+interface EditableRound {
+  key: string;
+  id?: string;
+  name: string;
+  roundType: string;
+  roundDate: string;
+  roundEndDate: string;
+  submissionDeadline: string;
+  description: string;
+  sourceExcerpt: string;
+  originalDateText: string;
+  isFinale: boolean;
+  needsReview: boolean;
+}
+
 interface EventFormProps {
   mode: 'create' | 'edit' | 'extraction';
   categories: EventCategoryDto[];
   initialEvent?: EventDto;
   initialExtraction?: ExtractedEventData | null;
+  extractionEvidence?: ExtractionFieldEvidence[];
+  uncertainFields?: UncertainField[];
   isSubmitting: boolean;
   serverError: string | null;
   serverFieldErrors?: Record<string, string>;
   onSubmitCreate?: (input: CreateEventInput) => void;
   onSubmitEdit?: (input: UpdateEventInput) => void;
-  onSubmitExtractionDraft?: (input: UpdateEventInput) => void;
+  onSubmitExtractionDraft?: (input: Omit<SaveExtractionDraftInput, 'ignoreDuplicates'>) => void;
+}
+
+function isValidHttpUrl(val: string): boolean {
+  const trimmed = val.trim();
+  return trimmed.startsWith('https://') || trimmed.startsWith('http://');
+}
+
+function FieldEvidenceBadge({
+  evidence,
+  uncertainReason,
+}: {
+  evidence?: ExtractionFieldEvidence;
+  uncertainReason?: string;
+}) {
+  if (!evidence && !uncertainReason) return null;
+  const isUncertain = Boolean(
+    uncertainReason || evidence?.status === 'UNCERTAIN' || evidence?.status === 'NEEDS_REVIEW',
+  );
+  return (
+    <div className="mt-1 space-y-1 text-[11px]">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {isUncertain ? (
+          <span className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+            <AlertTriangle className="h-3 w-3" />
+            Needs Review
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200">
+            <CheckCircle2 className="h-3 w-3" />
+            Confirmed
+          </span>
+        )}
+        {uncertainReason || evidence?.reason ? (
+          <span className="text-slate-600 dark:text-slate-400">
+            {uncertainReason ?? evidence?.reason}
+          </span>
+        ) : null}
+      </div>
+      {evidence?.originalText ? (
+        <p className="text-slate-500 dark:text-slate-400">
+          Original text: <span className="font-mono">{evidence.originalText}</span>
+        </p>
+      ) : null}
+      {evidence?.sourceExcerpt ? (
+        <p className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-slate-600 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-400">
+          Source context: &ldquo;{evidence.sourceExcerpt}&rdquo;
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function EventForm({
@@ -38,6 +111,8 @@ export function EventForm({
   categories,
   initialEvent,
   initialExtraction,
+  extractionEvidence,
+  uncertainFields,
   isSubmitting,
   serverError,
   serverFieldErrors,
@@ -46,6 +121,12 @@ export function EventForm({
   onSubmitExtractionDraft,
 }: EventFormProps) {
   const seed = initialEvent ?? initialExtraction;
+
+  const evidenceList = extractionEvidence ?? initialExtraction?.evidence ?? [];
+  const uncertainList = uncertainFields ?? [];
+  const findEvidence = (field: string) => evidenceList.find((e) => e.field === field);
+  const findUncertainReason = (field: string) =>
+    uncertainList.find((u) => u.field === field)?.reason;
 
   const [title, setTitle] = useState(seed?.title ?? '');
   const [slug, setSlug] = useState(initialEvent?.slug ?? '');
@@ -89,8 +170,34 @@ export function EventForm({
   const [submissionDeadline, setSubmissionDeadline] = useState(
     toDatetimeLocalValue(seed?.submissionDeadline),
   );
+  const [resultAnnouncementDate, setResultAnnouncementDate] = useState(
+    toDatetimeLocalValue(seed?.resultAnnouncementDate),
+  );
 
-  const [registrationUrl, setRegistrationUrl] = useState(seed?.registrationUrl ?? '');
+  const [rounds, setRounds] = useState<EditableRound[]>(() => {
+    const rawRounds = initialEvent?.rounds ?? initialExtraction?.rounds ?? [];
+    return rawRounds.map((r, idx) => ({
+      key: 'id' in r && r.id ? r.id : `round-${idx + 1}`,
+      id: 'id' in r ? r.id : undefined,
+      name: r.name,
+      roundType: r.roundType ?? '',
+      roundDate: toDatetimeLocalValue(r.roundDate),
+      roundEndDate: toDatetimeLocalValue(r.roundEndDate),
+      submissionDeadline: toDatetimeLocalValue(r.submissionDeadline),
+      description: r.description ?? '',
+      sourceExcerpt: r.sourceExcerpt ?? '',
+      originalDateText: r.originalDateText ?? '',
+      isFinale: Boolean(r.isFinale),
+      needsReview: 'needsReview' in r ? Boolean(r.needsReview) : false,
+    }));
+  });
+
+  const [officialRegistrationUrl, setOfficialRegistrationUrl] = useState(
+    seed?.officialRegistrationUrl ?? seed?.registrationUrl ?? '',
+  );
+  const [collegeProofSubmissionUrl, setCollegeProofSubmissionUrl] = useState(
+    seed?.collegeProofSubmissionUrl ?? '',
+  );
   const [registrationFee, setRegistrationFee] = useState(seed?.registrationFee ?? '');
   const [registrationInstructions, setRegistrationInstructions] = useState(
     seed?.registrationInstructions ?? '',
@@ -117,7 +224,51 @@ export function EventForm({
     );
   }
 
+  function addRound() {
+    setRounds((prev) => [
+      ...prev,
+      {
+        key: `round-new-${Date.now()}-${prev.length}`,
+        name: `Round ${prev.length + 1}`,
+        roundType: '',
+        roundDate: '',
+        roundEndDate: '',
+        submissionDeadline: '',
+        description: '',
+        sourceExcerpt: '',
+        originalDateText: '',
+        isFinale: false,
+        needsReview: false,
+      },
+    ]);
+  }
+
+  function updateRound(key: string, patch: Partial<EditableRound>) {
+    setRounds((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  }
+
+  function removeRound(key: string) {
+    setRounds((prev) => prev.filter((r) => r.key !== key));
+  }
+
   function buildPayloadBase() {
+    const cleanOfficialUrl = officialRegistrationUrl.trim() || null;
+    const roundInputs: EventRoundInput[] = rounds
+      .filter((r) => r.name.trim().length > 0)
+      .map((r, idx) => ({
+        ...(r.id ? { id: r.id } : {}),
+        roundOrder: idx + 1,
+        name: r.name.trim(),
+        roundType: r.roundType.trim() || null,
+        roundDate: fromDatetimeLocalValue(r.roundDate),
+        roundEndDate: fromDatetimeLocalValue(r.roundEndDate),
+        submissionDeadline: fromDatetimeLocalValue(r.submissionDeadline),
+        description: r.description.trim() || null,
+        sourceExcerpt: r.sourceExcerpt.trim() || null,
+        originalDateText: r.originalDateText.trim() || null,
+        isFinale: r.isFinale,
+      }));
+
     return {
       title,
       ...(slug.trim() ? { slug: slug.trim() } : {}),
@@ -137,7 +288,10 @@ export function EventForm({
       eventStartDate: fromDatetimeLocalValue(eventStartDate),
       eventEndDate: fromDatetimeLocalValue(eventEndDate),
       submissionDeadline: fromDatetimeLocalValue(submissionDeadline),
-      registrationUrl: registrationUrl.trim() || null,
+      resultAnnouncementDate: fromDatetimeLocalValue(resultAnnouncementDate),
+      registrationUrl: cleanOfficialUrl,
+      officialRegistrationUrl: cleanOfficialUrl,
+      collegeProofSubmissionUrl: collegeProofSubmissionUrl.trim() || null,
       registrationFee: registrationFee.trim() || null,
       registrationInstructions: registrationInstructions.trim() || null,
       mode: eventMode,
@@ -146,6 +300,7 @@ export function EventForm({
       certificateAvailable:
         certificateOption === 'true' ? true : certificateOption === 'false' ? false : null,
       officialWebsite: officialWebsite.trim() || null,
+      rounds: roundInputs,
       featured,
     };
   }
@@ -169,6 +324,22 @@ export function EventForm({
       return;
     }
 
+    if (mode === 'extraction' && onSubmitExtractionDraft) {
+      const parsed = saveExtractionDraftSchema.safeParse({ ...base, ignoreDuplicates: false });
+      if (!parsed.success) {
+        const nextErrors: Record<string, string> = {};
+        for (const issue of parsed.error.issues) {
+          const key = String(issue.path[0] ?? '');
+          if (key && !nextErrors[key]) nextErrors[key] = issue.message;
+        }
+        setClientErrors(nextErrors);
+        return;
+      }
+      const { ignoreDuplicates: _ignored, ...draftPayload } = parsed.data;
+      onSubmitExtractionDraft(draftPayload);
+      return;
+    }
+
     const parsed = updateEventSchema.safeParse(base);
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
@@ -182,8 +353,6 @@ export function EventForm({
 
     if (mode === 'edit' && onSubmitEdit) {
       onSubmitEdit(parsed.data);
-    } else if (mode === 'extraction' && onSubmitExtractionDraft) {
-      onSubmitExtractionDraft(parsed.data);
     }
   }
 
@@ -428,15 +597,15 @@ export function EventForm({
         </div>
       </section>
 
-      {/* 4. Important Dates */}
-      <section className="surface-card space-y-4 p-6">
+      {/* 4. Important Dates & Event Schedule */}
+      <section className="surface-card space-y-5 p-6">
         <div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">
             4. Important Dates
           </h2>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Entered in your local time and stored in UTC. Leave blank if unknown; past dates are
-            allowed for historical records.
+            Entered in your local time and stored in UTC. Registration deadline, main event dates,
+            and round milestones are tracked separately — leave unknown dates blank.
           </p>
         </div>
 
@@ -453,6 +622,10 @@ export function EventForm({
               onChange={(e) => setRegistrationStartDate(e.target.value)}
               className={INPUT_CLASS}
             />
+            <FieldEvidenceBadge
+              evidence={findEvidence('registrationStartDate')}
+              uncertainReason={findUncertainReason('registrationStartDate')}
+            />
           </FormField>
 
           <FormField
@@ -467,11 +640,15 @@ export function EventForm({
               onChange={(e) => setRegistrationDeadline(e.target.value)}
               className={INPUT_CLASS}
             />
+            <FieldEvidenceBadge
+              evidence={findEvidence('registrationDeadline')}
+              uncertainReason={findUncertainReason('registrationDeadline')}
+            />
           </FormField>
 
           <FormField
             id="ev-sub-deadline"
-            label="Submission Deadline"
+            label="General Submission Deadline"
             error={fieldErrors.submissionDeadline}
           >
             <input
@@ -480,6 +657,10 @@ export function EventForm({
               value={submissionDeadline}
               onChange={(e) => setSubmissionDeadline(e.target.value)}
               className={INPUT_CLASS}
+            />
+            <FieldEvidenceBadge
+              evidence={findEvidence('submissionDeadline')}
+              uncertainReason={findUncertainReason('submissionDeadline')}
             />
           </FormField>
 
@@ -491,6 +672,10 @@ export function EventForm({
               onChange={(e) => setEventStartDate(e.target.value)}
               className={INPUT_CLASS}
             />
+            <FieldEvidenceBadge
+              evidence={findEvidence('eventStartDate')}
+              uncertainReason={findUncertainReason('eventStartDate')}
+            />
           </FormField>
 
           <FormField id="ev-end" label="Event End Date" error={fieldErrors.eventEndDate}>
@@ -501,23 +686,277 @@ export function EventForm({
               onChange={(e) => setEventEndDate(e.target.value)}
               className={INPUT_CLASS}
             />
+            <FieldEvidenceBadge
+              evidence={findEvidence('eventEndDate')}
+              uncertainReason={findUncertainReason('eventEndDate')}
+            />
           </FormField>
+
+          <FormField
+            id="ev-result-date"
+            label="Result Announcement Date"
+            error={fieldErrors.resultAnnouncementDate}
+          >
+            <input
+              id="ev-result-date"
+              type="datetime-local"
+              value={resultAnnouncementDate}
+              onChange={(e) => setResultAnnouncementDate(e.target.value)}
+              className={INPUT_CLASS}
+            />
+            <FieldEvidenceBadge
+              evidence={findEvidence('resultAnnouncementDate')}
+              uncertainReason={findUncertainReason('resultAnnouncementDate')}
+            />
+          </FormField>
+        </div>
+
+        {/* Dynamic Event Schedule & Rounds */}
+        <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Event Schedule &amp; Rounds
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Track Round 1, Round 2, Grand Finale, and per-round submission deadlines in order.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={addRound}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Round
+            </button>
+          </div>
+
+          {rounds.length === 0 ? (
+            <p className="surface-subtle px-3.5 py-3 text-xs text-slate-500 dark:text-slate-400">
+              No individual rounds added yet. Click &ldquo;Add Round&rdquo; to define multi-round
+              schedules or finale milestones.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {rounds.map((round, index) => (
+                <div key={round.key} className="surface-subtle space-y-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-slate-100 dark:text-slate-950">
+                        Round {index + 1}
+                      </span>
+                      {round.isFinale ? (
+                        <span className="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                          Finale
+                        </span>
+                      ) : null}
+                      {round.needsReview ? (
+                        <span className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                          <AlertTriangle className="h-3 w-3" />
+                          Needs Review
+                        </span>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeRound(round.key)}
+                      aria-label={`Remove round ${index + 1}`}
+                      className="inline-flex items-center gap-1 rounded border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Remove
+                    </button>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <FormField id={`round-name-${round.key}`} label="Round Name" required>
+                      <input
+                        id={`round-name-${round.key}`}
+                        type="text"
+                        value={round.name}
+                        onChange={(e) => updateRound(round.key, { name: e.target.value })}
+                        placeholder="Round 1 — Online Screening"
+                        className={INPUT_CLASS}
+                      />
+                    </FormField>
+
+                    <FormField id={`round-type-${round.key}`} label="Round Type (Optional)">
+                      <input
+                        id={`round-type-${round.key}`}
+                        type="text"
+                        value={round.roundType}
+                        onChange={(e) => updateRound(round.key, { roundType: e.target.value })}
+                        placeholder="Screening / Prototype / Finale"
+                        className={INPUT_CLASS}
+                      />
+                    </FormField>
+
+                    <div className="flex items-end pb-2">
+                      <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+                        <input
+                          type="checkbox"
+                          checked={round.isFinale}
+                          onChange={(e) => updateRound(round.key, { isFinale: e.target.checked })}
+                          className="h-4 w-4 rounded border-slate-300 accent-slate-900 dark:border-slate-600 dark:accent-slate-100"
+                        />
+                        Mark as Finale / Grand Finale
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <FormField id={`round-date-${round.key}`} label="Round Date">
+                      <input
+                        id={`round-date-${round.key}`}
+                        type="datetime-local"
+                        value={round.roundDate}
+                        onChange={(e) => updateRound(round.key, { roundDate: e.target.value })}
+                        className={INPUT_CLASS}
+                      />
+                    </FormField>
+
+                    <FormField id={`round-end-${round.key}`} label="Round End Date (if range)">
+                      <input
+                        id={`round-end-${round.key}`}
+                        type="datetime-local"
+                        value={round.roundEndDate}
+                        onChange={(e) => updateRound(round.key, { roundEndDate: e.target.value })}
+                        className={INPUT_CLASS}
+                      />
+                    </FormField>
+
+                    <FormField
+                      id={`round-sub-${round.key}`}
+                      label="Round Submission / Reg Deadline"
+                    >
+                      <input
+                        id={`round-sub-${round.key}`}
+                        type="datetime-local"
+                        value={round.submissionDeadline}
+                        onChange={(e) =>
+                          updateRound(round.key, { submissionDeadline: e.target.value })
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </FormField>
+                  </div>
+
+                  <FormField
+                    id={`round-desc-${round.key}`}
+                    label="Description / Instructions (Optional)"
+                  >
+                    <input
+                      id={`round-desc-${round.key}`}
+                      type="text"
+                      value={round.description}
+                      onChange={(e) => updateRound(round.key, { description: e.target.value })}
+                      placeholder="Short round criteria, format, or submission instructions..."
+                      className={INPUT_CLASS}
+                    />
+                  </FormField>
+
+                  {round.originalDateText || round.sourceExcerpt ? (
+                    <div className="rounded border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                      {round.originalDateText ? (
+                        <p>
+                          Original date text:{' '}
+                          <span className="font-mono">{round.originalDateText}</span>
+                        </p>
+                      ) : null}
+                      {round.sourceExcerpt ? (
+                        <p className="mt-0.5">Source: &ldquo;{round.sourceExcerpt}&rdquo;</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* 5. Registration */}
+      {/* 5. Registration Links & Fees */}
       <section className="surface-card space-y-4 p-6">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">5. Registration</h2>
+        <div>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            5. Registration
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Keep external organiser registration links separate from internal college proof
+            submission forms.
+          </p>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="ev-reg-url" label="Registration URL" error={fieldErrors.registrationUrl}>
-            <input
-              id="ev-reg-url"
-              type="url"
-              value={registrationUrl}
-              onChange={(e) => setRegistrationUrl(e.target.value)}
-              placeholder="https://example.edu/register"
-              className={INPUT_CLASS}
+          <FormField
+            id="ev-reg-url"
+            label="Official Event Registration URL"
+            hint="Organiser portal (Unstop, Devfolio, website, or organiser form)"
+            error={fieldErrors.officialRegistrationUrl ?? fieldErrors.registrationUrl}
+          >
+            <div className="flex items-center gap-2">
+              <input
+                id="ev-reg-url"
+                type="url"
+                value={officialRegistrationUrl}
+                onChange={(e) => setOfficialRegistrationUrl(e.target.value)}
+                placeholder="https://unstop.com/..."
+                className={INPUT_CLASS}
+              />
+              {isValidHttpUrl(officialRegistrationUrl) ? (
+                <a
+                  href={officialRegistrationUrl.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Preview official registration link"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  Open
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              ) : null}
+            </div>
+            <FieldEvidenceBadge
+              evidence={findEvidence('officialRegistrationUrl') ?? findEvidence('registrationUrl')}
+              uncertainReason={
+                findUncertainReason('officialRegistrationUrl') ??
+                findUncertainReason('registrationUrl')
+              }
+            />
+          </FormField>
+
+          <FormField
+            id="ev-proof-url"
+            label="College Registration Proof Submission URL"
+            hint="BIT college Google Form to upload registration proof after registering"
+            error={fieldErrors.collegeProofSubmissionUrl}
+          >
+            <div className="flex items-center gap-2">
+              <input
+                id="ev-proof-url"
+                type="url"
+                value={collegeProofSubmissionUrl}
+                onChange={(e) => setCollegeProofSubmissionUrl(e.target.value)}
+                placeholder="https://docs.google.com/forms/..."
+                className={INPUT_CLASS}
+              />
+              {isValidHttpUrl(collegeProofSubmissionUrl) ? (
+                <a
+                  href={collegeProofSubmissionUrl.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Preview college proof submission link"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  Open
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              ) : null}
+            </div>
+            <FieldEvidenceBadge
+              evidence={findEvidence('collegeProofSubmissionUrl')}
+              uncertainReason={findUncertainReason('collegeProofSubmissionUrl')}
             />
           </FormField>
 
