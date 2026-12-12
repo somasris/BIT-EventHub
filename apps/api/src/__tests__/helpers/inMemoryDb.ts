@@ -2,8 +2,12 @@ import crypto from 'node:crypto';
 import type {
   AccountCreationMethod,
   AccountStatus,
+  Achievement,
+  AchievementCategory,
+  AchievementLevel,
   AuditLog,
   AuthSession,
+  ContentVisibility,
   DeadlineReminderLog,
   DifficultyLevel,
   Event,
@@ -14,6 +18,10 @@ import type {
   EventStatus,
   EventSuggestion,
   EventSuggestionStatus,
+  Experience,
+  ExperienceImage,
+  ExperienceModerationStatus,
+  ExperienceStatus,
   ExtractionSourceType,
   ExtractionStatus,
   MemberProfile,
@@ -32,6 +40,8 @@ import type {
   TeamMember,
   TeamMemberRole,
   TeamStatus,
+  UploadedAsset,
+  UploadedAssetPurpose,
   User,
   UserRole,
 } from '../../generated/prisma/client.js';
@@ -56,6 +66,28 @@ interface StoreState {
   teamMembers: TeamMember[];
   teamJoinRequests: TeamJoinRequest[];
   participations: Participation[];
+  uploadedAssets: UploadedAsset[];
+  achievements: Achievement[];
+  experiences: Experience[];
+  experienceImages: ExperienceImage[];
+}
+
+function groupByRows<T extends Record<string, unknown>>(rows: T[], by: string[]) {
+  const map = new Map<string, Record<string, unknown> & { _count: { _all: number } }>();
+  for (const row of rows) {
+    const keyParts = by.map((f) => String(row[f] ?? '__null__'));
+    const key = keyParts.join('::');
+    let entry = map.get(key);
+    if (!entry) {
+      entry = { _count: { _all: 0 } };
+      for (const f of by) {
+        entry[f] = row[f] ?? null;
+      }
+      map.set(key, entry);
+    }
+    entry._count._all += 1;
+  }
+  return [...map.values()];
 }
 
 function cloneState(state: StoreState): StoreState {
@@ -66,12 +98,15 @@ function matchesWhereUser(user: User, where: Record<string, unknown> | undefined
   if (!where) return true;
 
   if (typeof where.id === 'string' && user.id !== where.id) return false;
-  if (typeof where.id === 'object' && where.id !== null && 'not' in where.id) {
-    if (user.id === (where.id as { not?: string }).not) return false;
+  if (typeof where.id === 'object' && where.id !== null) {
+    const idFilter = where.id as { not?: string; in?: string[] };
+    if (idFilter.not !== undefined && user.id === idFilter.not) return false;
+    if (Array.isArray(idFilter.in) && !idFilter.in.includes(user.id)) return false;
   }
   if (typeof where.email === 'string' && user.email !== where.email) return false;
   if (typeof where.status === 'string' && user.status !== where.status) return false;
   if (typeof where.role === 'string' && user.role !== where.role) return false;
+  if ('createdAt' in where && !matchesDateFilter(user.createdAt, where.createdAt)) return false;
 
   if (Array.isArray(where.OR)) {
     const matched = where.OR.some((clause: Record<string, unknown>) => {
@@ -174,6 +209,7 @@ function matchesWhereEvent(
     'eventEndDate',
     'submissionDeadline',
     'publishedAt',
+    'createdAt',
   ] as const) {
     if (dateField in where) {
       if (!matchesDateFilter(event[dateField], where[dateField])) return false;
@@ -243,6 +279,10 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
     teamMembers: [],
     teamJoinRequests: [],
     participations: [],
+    uploadedAssets: [],
+    achievements: [],
+    experiences: [],
+    experienceImages: [],
   };
 
   function buildDelegates(getState: () => StoreState) {
@@ -340,6 +380,9 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
         return false;
       }
       if (typeof where.status === 'string' && suggestion.status !== where.status) return false;
+      if ('createdAt' in where && !matchesDateFilter(suggestion.createdAt, where.createdAt)) {
+        return false;
+      }
 
       if (Array.isArray(where.OR)) {
         const submitter = current.users.find((u) => u.id === suggestion.submittedById);
@@ -872,6 +915,13 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
           return current.events.filter((e) => matchesWhereEvent(e, args?.where, current.categories))
             .length;
         },
+        groupBy: async (args: { by: string[]; where?: Record<string, unknown> }) => {
+          const current = getState();
+          const filtered = current.events.filter((e) =>
+            matchesWhereEvent(e, args.where, current.categories),
+          );
+          return groupByRows(filtered, args.by);
+        },
         create: async (args: {
           data: {
             title: string;
@@ -1196,6 +1246,11 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
         count: async (args?: { where?: Record<string, unknown> }) => {
           const current = getState();
           return current.suggestions.filter((s) => matchesWhereSuggestion(s, args?.where)).length;
+        },
+        groupBy: async (args: { by: string[]; where?: Record<string, unknown> }) => {
+          const current = getState();
+          const filtered = current.suggestions.filter((s) => matchesWhereSuggestion(s, args.where));
+          return groupByRows(filtered, args.by);
         },
         create: async (args: {
           data: {
@@ -1861,6 +1916,7 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
           where?: {
             userId?: string;
             eventId?: string;
+            createdAt?: unknown;
             status?:
               ParticipationStatus | { not?: ParticipationStatus; in?: ParticipationStatus[] };
           };
@@ -1871,6 +1927,9 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
           const filtered = current.participations.filter((p) => {
             if (args?.where?.userId && p.userId !== args.where.userId) return false;
             if (args?.where?.eventId && p.eventId !== args.where.eventId) return false;
+            if (args?.where && 'createdAt' in args.where) {
+              if (!matchesDateFilter(p.createdAt, args.where.createdAt)) return false;
+            }
             if (args?.where?.status) {
               if (typeof args.where.status === 'string') {
                 if (p.status !== args.where.status) return false;
@@ -2003,12 +2062,487 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             team: team ? { id: team.id, name: team.name, status: team.status } : null,
           };
         },
+        count: async (args?: { where?: Record<string, unknown> }) => {
+          const current = getState();
+          return current.participations.filter((p) => {
+            if (args?.where?.userId && p.userId !== args.where.userId) return false;
+            if (args?.where?.status && typeof args.where.status === 'string') {
+              if (p.status !== args.where.status) return false;
+            }
+            if (args?.where && 'createdAt' in args.where) {
+              if (!matchesDateFilter(p.createdAt, args.where.createdAt)) return false;
+            }
+            return true;
+          }).length;
+        },
+        groupBy: async (args: { by: string[]; where?: Record<string, unknown> }) => {
+          const current = getState();
+          const filtered = current.participations.filter((p) => {
+            if (args.where?.userId && p.userId !== args.where.userId) return false;
+            if (args.where && 'createdAt' in args.where) {
+              if (!matchesDateFilter(p.createdAt, args.where.createdAt)) return false;
+            }
+            if (args.where?.status) {
+              if (typeof args.where.status === 'string') {
+                if (p.status !== args.where.status) return false;
+              } else if (typeof args.where.status === 'object' && args.where.status !== null) {
+                const sf = args.where.status as { in?: ParticipationStatus[] };
+                if (Array.isArray(sf.in) && !sf.in.includes(p.status)) return false;
+              }
+            }
+            return true;
+          });
+          return groupByRows(filtered, args.by);
+        },
         delete: async (args: { where: { id: string } }) => {
           const current = getState();
           const idx = current.participations.findIndex((p) => p.id === args.where.id);
           if (idx === -1) throw new Error('Participation not found');
           const [removed] = current.participations.splice(idx, 1);
           return removed!;
+        },
+      },
+
+      uploadedAsset: {
+        findUnique: async (args: { where: { id: string }; include?: unknown }) => {
+          const current = getState();
+          const found = current.uploadedAssets.find((a) => a.id === args.where.id);
+          if (!found) return null;
+          if (!args.include) return { ...found };
+          const ach = current.achievements.find((a) => a.proofFileId === found.id) ?? null;
+          const expImg = current.experienceImages.find((img) => img.fileId === found.id);
+          const exp = expImg
+            ? current.experiences.find((e) => e.id === expImg.experienceId)
+            : undefined;
+          return {
+            ...found,
+            achievementProof: ach
+              ? { id: ach.id, userId: ach.userId, visibility: ach.visibility }
+              : null,
+            experienceImage: expImg
+              ? {
+                  ...expImg,
+                  experience: exp
+                    ? {
+                        id: exp.id,
+                        userId: exp.userId,
+                        status: exp.status,
+                        moderationStatus: exp.moderationStatus,
+                      }
+                    : null,
+                }
+              : null,
+          };
+        },
+        create: async (args: {
+          data: {
+            ownerId: string;
+            purpose: UploadedAssetPurpose;
+            originalFilename: string;
+            mimeType: string;
+            sizeBytes: number;
+            data: Uint8Array;
+          };
+        }) => {
+          const current = getState();
+          const created: UploadedAsset = {
+            id: crypto.randomUUID(),
+            ownerId: args.data.ownerId,
+            purpose: args.data.purpose,
+            originalFilename: args.data.originalFilename,
+            mimeType: args.data.mimeType,
+            sizeBytes: args.data.sizeBytes,
+            data: Buffer.from(args.data.data),
+            createdAt: new Date(),
+          };
+          current.uploadedAssets.push(created);
+          return { ...created };
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.uploadedAssets.findIndex((a) => a.id === args.where.id);
+          if (idx === -1) throw new Error('UploadedAsset not found');
+          const [removed] = current.uploadedAssets.splice(idx, 1);
+          return removed!;
+        },
+      },
+
+      achievement: {
+        findUnique: async (args: { where: { id: string }; include?: unknown }) => {
+          const current = getState();
+          const found = current.achievements.find((a) => a.id === args.where.id);
+          if (!found) return null;
+          if (!args.include) return { ...found };
+          const user = hydrateUser(current.users.find((u) => u.id === found.userId)!);
+          const event = found.eventId
+            ? (current.events.find((e) => e.id === found.eventId) ?? null)
+            : null;
+          const proofFile = found.proofFileId
+            ? (current.uploadedAssets.find((a) => a.id === found.proofFileId) ?? null)
+            : null;
+          return {
+            ...found,
+            user,
+            event: event
+              ? { id: event.id, title: event.title, slug: event.slug, status: event.status }
+              : null,
+            proofFile,
+          };
+        },
+        findMany: async (args?: {
+          where?: Record<string, unknown>;
+          include?: unknown;
+          skip?: number;
+          take?: number;
+        }) => {
+          const current = getState();
+          const filtered = current.achievements.filter((a) => {
+            const w = args?.where;
+            if (!w) return true;
+            if (typeof w.userId === 'string' && a.userId !== w.userId) return false;
+            if (typeof w.category === 'string' && a.category !== w.category) return false;
+            if (typeof w.level === 'string' && a.level !== w.level) return false;
+            if (typeof w.visibility === 'string' && a.visibility !== w.visibility) return false;
+            if (
+              w.visibility &&
+              typeof w.visibility === 'object' &&
+              'in' in w.visibility &&
+              !(w.visibility as { in: ContentVisibility[] }).in.includes(a.visibility)
+            ) {
+              return false;
+            }
+            if (
+              'achievementDate' in w &&
+              !matchesDateFilter(a.achievementDate, w.achievementDate)
+            ) {
+              return false;
+            }
+            if (Array.isArray(w.OR)) {
+              const matched = w.OR.some((clause: Record<string, unknown>) => {
+                for (const key of ['title', 'eventName', 'organizer'] as const) {
+                  if (clause[key] && typeof clause[key] === 'object') {
+                    const needle = String(
+                      (clause[key] as { contains: string }).contains,
+                    ).toLowerCase();
+                    if ((a[key] ?? '').toLowerCase().includes(needle)) return true;
+                  }
+                }
+                return false;
+              });
+              if (!matched) return false;
+            }
+            return true;
+          });
+          filtered.sort((a, b) => b.achievementDate.getTime() - a.achievementDate.getTime());
+          const start = args?.skip ?? 0;
+          const end = args?.take !== undefined ? start + args.take : undefined;
+          const sliced = filtered.slice(start, end);
+          return sliced.map((found) => {
+            if (!args?.include) return { ...found };
+            const user = hydrateUser(current.users.find((u) => u.id === found.userId)!);
+            const event = found.eventId
+              ? (current.events.find((e) => e.id === found.eventId) ?? null)
+              : null;
+            const proofFile = found.proofFileId
+              ? (current.uploadedAssets.find((a) => a.id === found.proofFileId) ?? null)
+              : null;
+            return {
+              ...found,
+              user,
+              event: event
+                ? { id: event.id, title: event.title, slug: event.slug, status: event.status }
+                : null,
+              proofFile,
+            };
+          });
+        },
+        count: async (args?: { where?: Record<string, unknown> }) => {
+          const list = await buildDelegates(getState).achievement.findMany({ where: args?.where });
+          return list.length;
+        },
+        groupBy: async (args: { by: string[]; where?: Record<string, unknown> }) => {
+          const rows = await buildDelegates(getState).achievement.findMany({ where: args.where });
+          return groupByRows(rows as Array<Record<string, unknown>>, args.by);
+        },
+        create: async (args: {
+          data: {
+            userId: string;
+            eventId?: string | null;
+            title: string;
+            description?: string | null;
+            category: AchievementCategory;
+            eventName: string;
+            organizer?: string | null;
+            achievementDate: Date;
+            level: AchievementLevel;
+            visibility?: ContentVisibility;
+            proofFileId?: string | null;
+            proofReference?: string | null;
+          };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const now = new Date();
+          const created: Achievement = {
+            id: crypto.randomUUID(),
+            userId: args.data.userId,
+            eventId: args.data.eventId ?? null,
+            title: args.data.title,
+            description: args.data.description ?? null,
+            category: args.data.category,
+            eventName: args.data.eventName,
+            organizer: args.data.organizer ?? null,
+            achievementDate: args.data.achievementDate,
+            level: args.data.level,
+            visibility: args.data.visibility ?? 'MEMBER',
+            proofFileId: args.data.proofFileId ?? null,
+            proofReference: args.data.proofReference ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          current.achievements.push(created);
+          if (!args.include) return { ...created };
+          return (await buildDelegates(getState).achievement.findUnique({
+            where: { id: created.id },
+            include: args.include,
+          }))!;
+        },
+        update: async (args: {
+          where: { id: string };
+          data: Partial<Achievement>;
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const idx = current.achievements.findIndex((a) => a.id === args.where.id);
+          if (idx === -1) throw new Error('Achievement not found');
+          const updated: Achievement = {
+            ...current.achievements[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.achievements[idx] = updated;
+          if (!args.include) return { ...updated };
+          return (await buildDelegates(getState).achievement.findUnique({
+            where: { id: updated.id },
+            include: args.include,
+          }))!;
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.achievements.findIndex((a) => a.id === args.where.id);
+          if (idx === -1) throw new Error('Achievement not found');
+          const [removed] = current.achievements.splice(idx, 1);
+          return removed!;
+        },
+      },
+
+      experience: {
+        findUnique: async (args: { where: { id: string }; include?: unknown }) => {
+          const current = getState();
+          const found = current.experiences.find((e) => e.id === args.where.id);
+          if (!found) return null;
+          if (!args.include) return { ...found };
+          const user = hydrateUser(current.users.find((u) => u.id === found.userId)!);
+          const event = found.eventId
+            ? (current.events.find((e) => e.id === found.eventId) ?? null)
+            : null;
+          const participation = found.participationId
+            ? (current.participations.find((p) => p.id === found.participationId) ?? null)
+            : null;
+          const images = current.experienceImages
+            .filter((img) => img.experienceId === found.id)
+            .sort((a, b) => a.sortOrder - b.sortOrder)
+            .map((img) => ({
+              ...img,
+              file: current.uploadedAssets.find((a) => a.id === img.fileId)!,
+            }));
+          return {
+            ...found,
+            user,
+            event: event
+              ? { id: event.id, title: event.title, slug: event.slug, status: event.status }
+              : null,
+            participation: participation
+              ? {
+                  id: participation.id,
+                  status: participation.status,
+                  participationType: participation.participationType,
+                }
+              : null,
+            images,
+          };
+        },
+        findMany: async (args?: {
+          where?: Record<string, unknown>;
+          include?: unknown;
+          skip?: number;
+          take?: number;
+        }) => {
+          const current = getState();
+          const filtered = current.experiences.filter((e) => {
+            const w = args?.where;
+            if (!w) return true;
+            if (typeof w.userId === 'string' && e.userId !== w.userId) return false;
+            if (typeof w.eventId === 'string' && e.eventId !== w.eventId) return false;
+            if (typeof w.status === 'string' && e.status !== w.status) return false;
+            if (
+              typeof w.moderationStatus === 'string' &&
+              e.moderationStatus !== w.moderationStatus
+            ) {
+              return false;
+            }
+            if ('createdAt' in w && !matchesDateFilter(e.createdAt, w.createdAt)) return false;
+            if (Array.isArray(w.OR)) {
+              const matched = w.OR.some((clause: Record<string, unknown>) => {
+                for (const key of [
+                  'title',
+                  'eventTitleSnapshot',
+                  'description',
+                  'whatLearned',
+                ] as const) {
+                  if (clause[key] && typeof clause[key] === 'object') {
+                    const needle = String(
+                      (clause[key] as { contains: string }).contains,
+                    ).toLowerCase();
+                    if ((e[key] ?? '').toLowerCase().includes(needle)) return true;
+                  }
+                }
+                return false;
+              });
+              if (!matched) return false;
+            }
+            return true;
+          });
+          filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          const start = args?.skip ?? 0;
+          const end = args?.take !== undefined ? start + args.take : undefined;
+          const sliced = filtered.slice(start, end);
+          const delegate = buildDelegates(getState).experience;
+          if (!args?.include) return sliced.map((e) => ({ ...e }));
+          return Promise.all(
+            sliced.map((e) => delegate.findUnique({ where: { id: e.id }, include: args.include })),
+          );
+        },
+        count: async (args?: { where?: Record<string, unknown> }) => {
+          const list = await buildDelegates(getState).experience.findMany({ where: args?.where });
+          return list.length;
+        },
+        groupBy: async (args: { by: string[]; where?: Record<string, unknown> }) => {
+          const rows = await buildDelegates(getState).experience.findMany({ where: args.where });
+          return groupByRows(rows as Array<Record<string, unknown>>, args.by);
+        },
+        create: async (args: {
+          data: {
+            userId: string;
+            eventId?: string | null;
+            participationId?: string | null;
+            eventTitleSnapshot: string;
+            title: string;
+            description: string;
+            whatLearned?: string | null;
+            challengesFaced?: string | null;
+            tipsForParticipants?: string | null;
+            status?: ExperienceStatus;
+            moderationStatus?: ExperienceModerationStatus;
+            publishedAt?: Date | null;
+            images?: { create: Array<{ fileId: string; sortOrder: number }> };
+          };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const now = new Date();
+          const created: Experience = {
+            id: crypto.randomUUID(),
+            userId: args.data.userId,
+            eventId: args.data.eventId ?? null,
+            participationId: args.data.participationId ?? null,
+            eventTitleSnapshot: args.data.eventTitleSnapshot,
+            title: args.data.title,
+            description: args.data.description,
+            whatLearned: args.data.whatLearned ?? null,
+            challengesFaced: args.data.challengesFaced ?? null,
+            tipsForParticipants: args.data.tipsForParticipants ?? null,
+            status: args.data.status ?? 'DRAFT',
+            moderationStatus: args.data.moderationStatus ?? 'PENDING',
+            moderationNote: null,
+            reviewedById: null,
+            reviewedAt: null,
+            publishedAt: args.data.publishedAt ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          current.experiences.push(created);
+          for (const img of args.data.images?.create ?? []) {
+            current.experienceImages.push({
+              id: crypto.randomUUID(),
+              experienceId: created.id,
+              fileId: img.fileId,
+              sortOrder: img.sortOrder,
+              createdAt: now,
+            });
+          }
+          if (!args.include) return { ...created };
+          return (await buildDelegates(getState).experience.findUnique({
+            where: { id: created.id },
+            include: args.include,
+          }))!;
+        },
+        update: async (args: {
+          where: { id: string };
+          data: Partial<Experience>;
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const idx = current.experiences.findIndex((e) => e.id === args.where.id);
+          if (idx === -1) throw new Error('Experience not found');
+          const updated: Experience = {
+            ...current.experiences[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.experiences[idx] = updated;
+          if (!args.include) return { ...updated };
+          return (await buildDelegates(getState).experience.findUnique({
+            where: { id: updated.id },
+            include: args.include,
+          }))!;
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.experiences.findIndex((e) => e.id === args.where.id);
+          if (idx === -1) throw new Error('Experience not found');
+          const [removed] = current.experiences.splice(idx, 1);
+          current.experienceImages = current.experienceImages.filter(
+            (img) => img.experienceId !== args.where.id,
+          );
+          return removed!;
+        },
+      },
+
+      experienceImage: {
+        deleteMany: async (args: { where: { experienceId: string } }) => {
+          const current = getState();
+          const before = current.experienceImages.length;
+          current.experienceImages = current.experienceImages.filter(
+            (img) => img.experienceId !== args.where.experienceId,
+          );
+          return { count: before - current.experienceImages.length };
+        },
+        createMany: async (args: {
+          data: Array<{ experienceId: string; fileId: string; sortOrder: number }>;
+        }) => {
+          const current = getState();
+          const now = new Date();
+          for (const item of args.data) {
+            current.experienceImages.push({
+              id: crypto.randomUUID(),
+              experienceId: item.experienceId,
+              fileId: item.fileId,
+              sortOrder: item.sortOrder,
+              createdAt: now,
+            });
+          }
+          return { count: args.data.length };
         },
       },
     };

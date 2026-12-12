@@ -1,29 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACCOUNT_STATUSES,
+  ACHIEVEMENT_CATEGORIES,
+  ACHIEVEMENT_LEVELS,
   API_BASE_PATH,
   APP_NAME,
   AUTH_ROLES,
+  CONTENT_VISIBILITIES,
   DEFAULT_EVENT_CATEGORIES,
   EVENT_MODES,
   EVENT_STATUSES,
   EVENT_SUGGESTION_STATUSES,
+  EXPERIENCE_MODERATION_STATUSES,
+  EXPERIENCE_STATUSES,
+  MAX_EXPERIENCE_IMAGES,
   NOTIFICATION_TYPES,
   PARTICIPATION_STATUSES,
   PARTICIPATION_TYPES,
   REGISTRATION_DISPLAY_STATUSES,
   TEAM_STATUSES,
   USER_ROLES,
+  adminAnalyticsQuerySchema,
   adminApproveSuggestionSchema,
   adminCorrectParticipationSchema,
+  adminRemoveExperienceSchema,
+  createAchievementSchema,
   createEventSchema,
   createEventSuggestionSchema,
+  createExperienceSchema,
   createParticipationSchema,
   createTeamSchema,
   getEventRegistrationStatus,
   healthResponseSchema,
   paginationQuerySchema,
   registerSchema,
+  updateAchievementSchema,
   updateMyProfileSchema,
 } from '../index.js';
 
@@ -216,5 +227,81 @@ describe('@bit-event-hub/shared', () => {
         correctionReason: 'ok',
       }).success,
     ).toBe(false);
+  });
+
+  it('validates Phase 6 achievements, experiences, moderation, and analytics schemas', () => {
+    expect(ACHIEVEMENT_CATEGORIES).toContain('HACKATHON');
+    expect(ACHIEVEMENT_LEVELS).toContain('WINNER');
+    expect(CONTENT_VISIBILITIES).toEqual(['PRIVATE', 'MEMBER', 'PUBLIC']);
+    expect(EXPERIENCE_STATUSES).toEqual(['DRAFT', 'PUBLISHED']);
+    expect(EXPERIENCE_MODERATION_STATUSES).toEqual(['PENDING', 'APPROVED', 'REJECTED', 'REMOVED']);
+
+    const validAchievement = createAchievementSchema.safeParse({
+      title: 'First Place at BIT Hack 2026',
+      category: 'HACKATHON',
+      eventName: 'BIT Hack 2026',
+      organizer: 'BIT Coding Club',
+      achievementDate: '2026-10-15',
+      level: 'WINNER',
+      visibility: 'PUBLIC',
+    });
+    expect(validAchievement.success).toBe(true);
+    if (validAchievement.success) {
+      expect(validAchievement.data.achievementDate).toContain('2026-10-15T');
+    }
+
+    const badAchievementDate = createAchievementSchema.safeParse({
+      title: 'First Place at BIT Hack 2026',
+      category: 'HACKATHON',
+      eventName: 'BIT Hack 2026',
+      achievementDate: 'not-a-date',
+      level: 'WINNER',
+    });
+    expect(badAchievementDate.success).toBe(false);
+
+    // Experience requires either an eventId or custom eventTitle
+    expect(
+      createExperienceSchema.safeParse({
+        title: 'My Hackathon Experience',
+        description: 'We built a resilient prototype during the 24-hour student hackathon.',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      createExperienceSchema.safeParse({
+        eventTitle: 'BIT Hack 2026',
+        title: 'My Hackathon Experience',
+        description: 'We built a resilient prototype during the 24-hour student hackathon.',
+        imageFileIds: Array.from({ length: MAX_EXPERIENCE_IMAGES + 1 }, (_, idx) => `img-${idx}`),
+      }).success,
+    ).toBe(false);
+
+    expect(
+      createExperienceSchema.safeParse({
+        eventId: 'ev-1',
+        title: 'My Hackathon Experience',
+        description: 'We built a resilient prototype during the 24-hour student hackathon.',
+        status: 'PUBLISHED',
+      }).success,
+    ).toBe(true);
+
+    expect(adminRemoveExperienceSchema.safeParse({ reason: 'ok' }).success).toBe(false);
+    expect(
+      adminAnalyticsQuerySchema.safeParse({
+        from: '2026-10-20',
+        to: '2026-10-10',
+      }).success,
+    ).toBe(false);
+    expect(
+      adminAnalyticsQuerySchema.safeParse({
+        from: '2026-10-01',
+        to: '2026-10-31',
+      }).success,
+    ).toBe(true);
+
+    // Partial update schemas must preserve omitted optional fields as undefined
+    const partialUpdate = updateAchievementSchema.parse({ visibility: 'PUBLIC' });
+    expect(partialUpdate.proofFileId).toBeUndefined();
+    expect(partialUpdate.description).toBeUndefined();
   });
 });
