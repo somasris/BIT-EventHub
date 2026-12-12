@@ -12,22 +12,22 @@
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #64748b;
-  --accent-primary: #1d4ed8;
-  --accent-primary-hover: #1e40af;
+  --accent-primary: #0f172a;
+  --accent-primary-hover: #1e293b;
 }
 
 .dark {
   color-scheme: dark;
-  --surface-canvas: #0b1120;
+  --surface-canvas: #090d16;
   --surface-card: #111827;
   --surface-subtle: #0f172a;
   --border-default: #1e293b;
   --border-strong: #334155;
-  --text-primary: #f1f5f9;
+  --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
-  --accent-primary: #2563eb;
-  --accent-primary-hover: #3b82f6;
+  --accent-primary: #f8fafc;
+  --accent-primary-hover: #e2e8f0;
 }
 
 @layer base {
@@ -43,6 +43,7 @@
       sans-serif;
     background-color: var(--surface-canvas);
     color: var(--text-primary);
+    overflow-x: hidden;
   }
 
   button:not(:disabled),
@@ -53,9 +54,21 @@
 }
 
 .surface-card {
-  @apply rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:shadow-none;
+  @apply rounded-xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:shadow-none;
 }
 
 .surface-subtle {
   @apply rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white dark:focus-visible:ring-slate-200/40;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800;
+}
+
+.btn-danger {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-rose-600 dark:hover:bg-rose-500;
 }
