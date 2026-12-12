@@ -972,6 +972,8 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
                 roundOrder: number;
                 name: string;
                 roundType?: string | null;
+                beginsText?: string | null;
+                endsText?: string | null;
                 roundDate?: Date | null;
                 roundEndDate?: Date | null;
                 submissionDeadline?: Date | null;
@@ -1037,6 +1039,8 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
                 roundOrder: r.roundOrder,
                 name: r.name,
                 roundType: r.roundType ?? null,
+                beginsText: r.beginsText ?? null,
+                endsText: r.endsText ?? null,
                 roundDate: r.roundDate ?? null,
                 roundEndDate: r.roundEndDate ?? null,
                 submissionDeadline: r.submissionDeadline ?? null,
@@ -1090,6 +1094,8 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             roundOrder: number;
             name: string;
             roundType?: string | null;
+            beginsText?: string | null;
+            endsText?: string | null;
             roundDate?: Date | null;
             roundEndDate?: Date | null;
             submissionDeadline?: Date | null;
@@ -1108,6 +1114,8 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
               roundOrder: r.roundOrder,
               name: r.name,
               roundType: r.roundType ?? null,
+              beginsText: r.beginsText ?? null,
+              endsText: r.endsText ?? null,
               roundDate: r.roundDate ?? null,
               roundEndDate: r.roundEndDate ?? null,
               submissionDeadline: r.submissionDeadline ?? null,

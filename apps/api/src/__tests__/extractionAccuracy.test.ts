@@ -5,6 +5,7 @@ import { createApp } from '../app.js';
 import type { AiExtractionProvider } from '../services/ai/aiExtraction.service.js';
 import type { EmailService } from '../services/email.service.js';
 import { parseFlexibleDate } from '../services/extraction/extractionPostProcessor.js';
+import { extractScheduleTablesFromText } from '../services/extraction/scheduleTableParser.js';
 import type { OcrProvider } from '../services/extraction/ocrParser.service.js';
 import type { UrlFetchDeps } from '../services/extraction/urlFetcher.service.js';
 import { hashPassword } from '../utils/crypto.js';
@@ -398,5 +399,183 @@ describe('Smart Extraction Accuracy, Multiple Rounds & Registration Links Tests'
         (u: { field: string }) => u.field === 'officialRegistrationUrl',
       ),
     ).toBe(true);
+  });
+
+  it('extracts plain-text Period | Begins | Ends tables with wrapped period lines, tabs, Opens text, and multiple tables accurately', async () => {
+    const sampleEmail = [
+      'Schedule:',
+      '',
+      'Period                         Begins                  Ends',
+      '',
+      'Registration                   Opens                   30th December 2026',
+      '',
+      'Round 1 - Idea Submission       Opens                   30th December 2026',
+      '',
+      'Round 2 - 72-Hour Full',
+      'Software Clone Finale           03rd January 2026        06th January 2026',
+      '',
+      'Result Announcement\t18-01-2026\t18-01-2026',
+      '',
+      'Official Event Registration Link: https://devfolio.co/software-clone-hack',
+      'Submit Registration Proof (BIT Google Form): https://docs.google.com/forms/d/e/clone-proof/viewform',
+    ].join('\n');
+
+    const rows = extractScheduleTablesFromText(sampleEmail);
+    expect(rows).toHaveLength(4);
+
+    // Example 1: Registration | Opens | 30th December 2026
+    expect(rows[0]).toMatchObject({
+      period: 'Registration',
+      beginsText: 'Opens',
+      startDate: null,
+      endsText: '30th December 2026',
+      endDate: '2026-12-30T00:00:00.000Z',
+      scheduleType: 'REGISTRATION',
+      needsReview: false,
+    });
+
+    // Example 2: Round 1 - Idea Submission | Opens | 30th December 2026
+    expect(rows[1]).toMatchObject({
+      period: 'Round 1 - Idea Submission',
+      beginsText: 'Opens',
+      startDate: null,
+      endsText: '30th December 2026',
+      endDate: '2026-12-30T00:00:00.000Z',
+      scheduleType: 'SUBMISSION',
+      needsReview: false,
+    });
+
+    // Example 3: Multi-line period wrapped across lines, preserving 2026 source year faithfully
+    expect(rows[2]).toMatchObject({
+      period: 'Round 2 - 72-Hour Full Software Clone Finale',
+      beginsText: '03rd January 2026',
+      startDate: '2026-01-03T00:00:00.000Z',
+      endsText: '06th January 2026',
+      endDate: '2026-01-06T00:00:00.000Z',
+      scheduleType: 'FINALE',
+      needsReview: false,
+    });
+
+    // Tab-separated DD-MM-YYYY row
+    expect(rows[3]).toMatchObject({
+      period: 'Result Announcement',
+      startDate: '2026-01-18T00:00:00.000Z',
+      endDate: '2026-01-18T00:00:00.000Z',
+      scheduleType: 'RESULT',
+    });
+
+    // Test end-to-end API pipeline reconciling table rows even if AI omitted rounds
+    const { agent, csrf } = await loginAdmin();
+    const minimalAiResponse: AiExtractionResponse = {
+      events: [
+        {
+          data: {
+            title: '72-Hour Full Software Clone Hackathon',
+            shortDescription:
+              'Multi-round campus hackathon with idea submission and 72-hour clone finale.',
+            description:
+              'Build an end-to-end software clone during the 72-hour finale after screening.',
+            organiser: 'BIT Innovation Club',
+            suggestedCategory: 'Hackathons',
+            categoryId: null,
+            eligibleYears: [2, 3, 4],
+            eligibleDepartments: ['CSE', 'IT'],
+            eligibilityDescription: null,
+            difficultyLevel: 'INTERMEDIATE',
+            participationType: 'TEAM',
+            minimumTeamSize: 2,
+            maximumTeamSize: 4,
+            registrationStartDate: null,
+            registrationDeadline: null,
+            eventStartDate: null,
+            eventEndDate: null,
+            submissionDeadline: null,
+            resultAnnouncementDate: null,
+            registrationUrl: 'https://devfolio.co/software-clone-hack',
+            officialRegistrationUrl: 'https://devfolio.co/software-clone-hack',
+            collegeProofSubmissionUrl: 'https://docs.google.com/forms/d/e/clone-proof/viewform',
+            registrationFee: 'Free',
+            registrationInstructions: null,
+            mode: 'HYBRID',
+            venue: null,
+            prizeInformation: null,
+            certificateAvailable: null,
+            officialWebsite: null,
+            contactInformation: null,
+            rounds: [],
+            scheduleRows: [],
+            evidence: [],
+            unmappedItems: [],
+          },
+          uncertainFields: [],
+          evidence: [],
+          confidence: {},
+          notes: null,
+        },
+      ],
+    };
+
+    vi.mocked(mockAiProvider.extractFromText).mockResolvedValueOnce(minimalAiResponse);
+
+    const apiRes = await agent
+      .post('/api/v1/admin/extractions/text')
+      .set('x-csrf-token', csrf)
+      .send({ rawText: sampleEmail });
+
+    expect(apiRes.status).toBe(201);
+    const extracted = apiRes.body.data.extractions[0].extractedData;
+    expect(extracted.registrationStartDate).toBeNull();
+    expect(extracted.registrationDeadline).toBe('2026-12-30T00:00:00.000Z');
+    expect(extracted.resultAnnouncementDate).toBe('2026-01-18T00:00:00.000Z');
+    expect(extracted.scheduleRows).toHaveLength(4);
+    expect(extracted.rounds).toHaveLength(2);
+    expect(extracted.rounds[0]).toMatchObject({
+      name: 'Round 1 - Idea Submission',
+      beginsText: 'Opens',
+      roundDate: null,
+      submissionDeadline: '2026-12-30T00:00:00.000Z',
+    });
+    expect(extracted.rounds[1]).toMatchObject({
+      name: 'Round 2 - 72-Hour Full Software Clone Finale',
+      beginsText: '03rd January 2026',
+      endsText: '06th January 2026',
+      roundDate: '2026-01-03T00:00:00.000Z',
+      roundEndDate: '2026-01-06T00:00:00.000Z',
+      isFinale: true,
+    });
+  });
+
+  it('handles missing columns, multiple schedule tables, and ambiguous dates by flagging rows for review', () => {
+    const multiTableText = [
+      'Preliminary Schedule:',
+      'Period\tBegins\tEnds',
+      'Preliminary Screening\t20-01-2027',
+      'Shortlisting & Prototype Evaluation\t05/06/2027\t25 January 2027',
+      '',
+      'Final Phase Schedule:',
+      'Stage    Start    End',
+      'Custom Mentor Demo   12 February 2027   14 February 2027',
+    ].join('\n');
+
+    const rows = extractScheduleTablesFromText(multiTableText);
+    expect(rows).toHaveLength(3);
+
+    // Row 1 missing one column -> flagged
+    expect(rows[0]!.period).toBe('Preliminary Screening');
+    expect(rows[0]!.needsReview).toBe(true);
+
+    // Row 2 has ambiguous 05/06/2027 -> startDate null + flagged
+    expect(rows[1]!.period).toBe('Shortlisting & Prototype Evaluation');
+    expect(rows[1]!.startDate).toBeNull();
+    expect(rows[1]!.endDate).toBe('2027-01-25T00:00:00.000Z');
+    expect(rows[1]!.needsReview).toBe(true);
+
+    // Second table picked up cleanly
+    expect(rows[2]).toMatchObject({
+      period: 'Custom Mentor Demo',
+      startDate: '2027-02-12T00:00:00.000Z',
+      endDate: '2027-02-14T00:00:00.000Z',
+      needsReview: false,
+    });
   });
 });

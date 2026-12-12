@@ -427,4 +427,176 @@ describe('Phase 3 Admin Smart Event Extraction Frontend Tests', () => {
     );
     expect((saved['rounds'] as unknown[]).length).toBe(3);
   });
+
+  it('renders editable Period | Begins | Ends | Start Date | End Date schedule table and syncs edits/reordering to draft save', async () => {
+    window.history.pushState({}, '', '/admin/extractions/ext-table-1');
+
+    const tableExtraction = {
+      ...SAMPLE_EXTRACTION,
+      id: 'ext-table-1',
+      extractedData: {
+        ...SAMPLE_EXTRACTION.extractedData,
+        registrationStartDate: null,
+        registrationDeadline: '2026-12-30T00:00:00.000Z',
+        officialRegistrationUrl: 'https://devfolio.co/clone-2026',
+        collegeProofSubmissionUrl: 'https://docs.google.com/forms/d/e/clone-proof/viewform',
+        scheduleRows: [
+          {
+            order: 1,
+            period: 'Registration',
+            beginsText: 'Opens',
+            endsText: '30th December 2026',
+            startDate: null,
+            endDate: '2026-12-30T00:00:00.000Z',
+            scheduleType: 'REGISTRATION',
+            sourceExcerpt: 'Registration Opens 30th December 2026',
+            needsReview: false,
+            reviewReason: null,
+          },
+          {
+            order: 2,
+            period: 'Round 1 - Idea Submission',
+            beginsText: 'Opens',
+            endsText: '30th December 2026',
+            startDate: null,
+            endDate: '2026-12-30T00:00:00.000Z',
+            scheduleType: 'SUBMISSION',
+            sourceExcerpt: 'Round 1 - Idea Submission Opens 30th December 2026',
+            needsReview: false,
+            reviewReason: null,
+          },
+          {
+            order: 3,
+            period: 'Round 2 - 72-Hour Full Software Clone Finale',
+            beginsText: '03rd January 2026',
+            endsText: '06th January 2026',
+            startDate: '2026-01-03T00:00:00.000Z',
+            endDate: '2026-01-06T00:00:00.000Z',
+            scheduleType: 'FINALE',
+            sourceExcerpt:
+              'Round 2 - 72-Hour Full / Software Clone Finale 03rd January 2026 06th January 2026',
+            needsReview: true,
+            reviewReason: 'Check multi-line period alignment.',
+          },
+        ],
+        rounds: [
+          {
+            roundOrder: 1,
+            name: 'Round 1 - Idea Submission',
+            roundType: 'SUBMISSION',
+            beginsText: 'Opens',
+            endsText: '30th December 2026',
+            roundDate: null,
+            roundEndDate: null,
+            submissionDeadline: '2026-12-30T00:00:00.000Z',
+            description: null,
+            sourceExcerpt: 'Round 1 - Idea Submission Opens 30th December 2026',
+            originalDateText: 'Opens — 30th December 2026',
+            isFinale: false,
+            needsReview: false,
+          },
+          {
+            roundOrder: 2,
+            name: 'Round 2 - 72-Hour Full Software Clone Finale',
+            roundType: 'FINALE',
+            beginsText: '03rd January 2026',
+            endsText: '06th January 2026',
+            roundDate: '2026-01-03T00:00:00.000Z',
+            roundEndDate: '2026-01-06T00:00:00.000Z',
+            submissionDeadline: null,
+            description: null,
+            sourceExcerpt:
+              'Round 2 - 72-Hour Full / Software Clone Finale 03rd January 2026 06th January 2026',
+            originalDateText: '03rd January 2026 — 06th January 2026',
+            isFinale: true,
+            needsReview: true,
+          },
+        ],
+        evidence: [],
+        unmappedItems: [],
+      },
+      evidence: [],
+    };
+
+    const savedPayloads: Array<Record<string, unknown>> = [];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const method = init?.method ?? 'GET';
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { user: SAMPLE_ADMIN } }));
+      }
+      if (url.endsWith('/auth/csrf')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { csrfToken: 'csrf-1' } }));
+      }
+      if (url.endsWith('/admin/events/categories')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: { items: [{ id: 'cat-1', name: 'Hackathons', slug: 'hackathons' }] },
+          }),
+        );
+      }
+      if (url.endsWith('/admin/extractions/ext-table-1')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: { extraction: tableExtraction, duplicates: [] },
+          }),
+        );
+      }
+      if (url.endsWith('/admin/extractions/ext-table-1/save-draft') && method === 'POST') {
+        savedPayloads.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: {
+              extraction: { ...tableExtraction, status: 'SAVED_AS_DRAFT' },
+              event: {
+                id: 'ev-new-table',
+                title: 'BIT National AI Hackathon 2026',
+                slug: 'bit-hack-table',
+                status: 'DRAFT',
+              },
+            },
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: {} }));
+    });
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<App queryClient={client} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Extracted Schedule Table')).toBeInTheDocument();
+    });
+
+    // Preserves textual "Opens" in Begins column & "Registration Deadline" / "Round Deadline" badges
+    expect(screen.getByLabelText('Begins text row 1')).toHaveValue('Opens');
+    expect(screen.getByLabelText('Begins text row 2')).toHaveValue('Opens');
+    expect(screen.getByText('Check multi-line period alignment.')).toBeInTheDocument();
+    expect(screen.getAllByText('Not specified').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Registration Deadline', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Round Deadline', { selector: 'span' })).toBeInTheDocument();
+
+    // Admin adds a new schedule row and edits its Period & dates, then saves draft
+    fireEvent.click(screen.getByRole('button', { name: /Add Schedule Row/i }));
+    const period4 = screen.getByLabelText('Schedule period row 4');
+    fireEvent.change(period4, { target: { value: 'Prototype Demo' } });
+    fireEvent.change(screen.getByLabelText('Start date row 4'), {
+      target: { value: '2026-12-31' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+    await waitFor(() => {
+      expect(savedPayloads).toHaveLength(1);
+    });
+    const saved = savedPayloads[0]!;
+    const savedRounds = saved['rounds'] as Array<{ name: string; beginsText: string | null }>;
+    expect(
+      savedRounds.some((r) => r.name === 'Round 1 - Idea Submission' && r.beginsText === 'Opens'),
+    ).toBe(true);
+    expect(savedRounds.some((r) => r.name === 'Prototype Demo')).toBe(true);
+  });
 });
