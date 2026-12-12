@@ -23,6 +23,10 @@ export type AppDbClient = Pick<
   | 'teamMember'
   | 'teamJoinRequest'
   | 'participation'
+  | 'uploadedAsset'
+  | 'achievement'
+  | 'experience'
+  | 'experienceImage'
   | '$transaction'
 >;
 

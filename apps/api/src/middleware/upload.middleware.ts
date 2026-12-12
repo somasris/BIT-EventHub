@@ -3,15 +3,14 @@ import multer from 'multer';
 import { env } from '../config/env.js';
 import { HttpError } from './errorHandler.js';
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: env.EXTRACTION_MAX_FILE_BYTES,
-    files: 1,
-  },
-});
-
-export function singleFileUpload(fieldName = 'file') {
+export function singleFileUpload(fieldName = 'file', maxBytes = env.EXTRACTION_MAX_FILE_BYTES) {
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: maxBytes,
+      files: 1,
+    },
+  });
   const middleware = upload.single(fieldName);
 
   return (req: Request, res: Response, next: NextFunction): void => {
@@ -23,7 +22,7 @@ export function singleFileUpload(fieldName = 'file') {
 
       if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-          const maxMb = Math.round(env.EXTRACTION_MAX_FILE_BYTES / (1024 * 1024));
+          const maxMb = Math.max(1, Math.round(maxBytes / (1024 * 1024)));
           next(
             new HttpError(
               400,

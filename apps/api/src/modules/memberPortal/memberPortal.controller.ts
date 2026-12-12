@@ -17,6 +17,7 @@ import {
 import {
   getMemberCalendar,
   getMemberDashboard,
+  getMemberPhase6Summary,
   listMemberSavedEvents,
   saveEventForMember,
   unsaveEventForMember,
@@ -33,6 +34,12 @@ export function createMemberPortalController(getDb: () => AppDbClient) {
       const auth = requireRequestAuth(res);
       const data = await getMemberDashboard(getDb(), auth.user.id);
       sendSuccess(res, data);
+    },
+
+    async dashboardSummary(_req: Request, res: Response): Promise<void> {
+      const auth = requireRequestAuth(res);
+      const summary = await getMemberPhase6Summary(getDb(), auth.user.id);
+      sendSuccess(res, { summary });
     },
 
     async listSavedEvents(_req: Request, res: Response): Promise<void> {

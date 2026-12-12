@@ -2,6 +2,7 @@ import type {
   MemberCalendarDto,
   MemberCalendarQuery,
   MemberDashboardDto,
+  MemberPhase6SummaryDto,
   SavedEventDto,
 } from '@bit-event-hub/shared';
 import { HttpError } from '../../middleware/errorHandler.js';
@@ -9,9 +10,12 @@ import { recordAuditLog } from '../../services/audit.service.js';
 import type { AppDbClient } from '../../services/prisma.service.js';
 import { toEventDto } from '../../utils/eventMapper.js';
 import { toEventSuggestionDto, toSavedEventDto } from '../../utils/memberPortalMapper.js';
+import { toAchievementDto, toExperienceDto } from '../../utils/phase6Mapper.js';
 import type { RequestMeta } from '../../utils/requestMeta.js';
+import { ACHIEVEMENT_INCLUDE } from '../achievements/achievements.service.js';
 import { ensureDefaultCategories } from '../events/categories.service.js';
 import { EVENT_INCLUDE } from '../events/events.service.js';
+import { EXPERIENCE_INCLUDE } from '../experiences/experiences.service.js';
 import { SUGGESTION_INCLUDE } from '../suggestions/suggestions.service.js';
 
 const SAVED_EVENT_INCLUDE = {
@@ -19,6 +23,53 @@ const SAVED_EVENT_INCLUDE = {
     include: EVENT_INCLUDE,
   },
 } as const;
+
+export async function getMemberPhase6Summary(
+  db: AppDbClient,
+  userId: string,
+): Promise<MemberPhase6SummaryDto> {
+  const [
+    totalAchievements,
+    publishedExperiences,
+    totalExperiences,
+    totalParticipations,
+    completedParticipations,
+    recentAchievements,
+    recentExperiences,
+  ] = await Promise.all([
+    db.achievement.count({ where: { userId } }),
+    db.experience.count({
+      where: { userId, status: 'PUBLISHED', moderationStatus: 'APPROVED' },
+    }),
+    db.experience.count({ where: { userId } }),
+    db.participation.count({ where: { userId } }),
+    db.participation.count({ where: { userId, status: 'COMPLETED' } }),
+    db.achievement.findMany({
+      where: { userId },
+      include: ACHIEVEMENT_INCLUDE,
+      orderBy: [{ achievementDate: 'desc' }, { createdAt: 'desc' }],
+      take: 3,
+    }),
+    db.experience.findMany({
+      where: { userId },
+      include: EXPERIENCE_INCLUDE,
+      orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 3,
+    }),
+  ]);
+
+  return {
+    totalAchievements,
+    publishedExperiences,
+    totalExperiences,
+    totalParticipations,
+    completedParticipations,
+    recentAchievements: recentAchievements.map((a) => toAchievementDto(a)),
+    recentExperiences: recentExperiences.map((e) =>
+      toExperienceDto(e, { includeModerationNote: true }),
+    ),
+  };
+}
 
 export async function getMemberDashboard(
   db: AppDbClient,
@@ -51,6 +102,7 @@ export async function getMemberDashboard(
     recentSavedEvents,
     recentSuggestions,
     recentParticipations,
+    phase6Summary,
   ] = await Promise.all([
     db.event.count({ where: { status: 'PUBLISHED' } }),
     db.event.count({ where: upcomingWhere }),
@@ -117,6 +169,7 @@ export async function getMemberDashboard(
       orderBy: [{ updatedAt: 'desc' }],
       take: 5,
     }),
+    getMemberPhase6Summary(db, userId),
   ]);
 
   return {
@@ -143,6 +196,7 @@ export async function getMemberDashboard(
         updatedAt: p.updatedAt.toISOString(),
       })),
     },
+    phase6Summary,
   };
 }
 

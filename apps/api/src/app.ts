@@ -24,6 +24,17 @@ import { createParticipationRouter } from './modules/participation/participation
 import { createProfileRouter } from './modules/profile/profile.routes.js';
 import { createAdminSuggestionsRouter } from './modules/suggestions/adminSuggestions.routes.js';
 import { createTeamsRouter } from './modules/teams/teams.routes.js';
+import {
+  createAchievementsRouter,
+  createPublicMembersShowcaseRouter,
+} from './modules/achievements/achievements.routes.js';
+import { createAdminAnalyticsRouter } from './modules/analytics/analytics.routes.js';
+import { createAdminExperiencesRouter } from './modules/experiences/adminExperiences.routes.js';
+import {
+  createMemberExperiencesRouter,
+  createPublicExperiencesRouter,
+} from './modules/experiences/experiences.routes.js';
+import { createUploadsRouter } from './modules/uploads/uploads.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { runDeadlineReminderJob } from './services/reminderScheduler.service.js';
 import {
@@ -82,12 +93,19 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(`${env.API_PREFIX}/member/notifications`, createNotificationsRouter(getDb));
   app.use(`${env.API_PREFIX}/member/teams`, createTeamsRouter(getDb));
   app.use(`${env.API_PREFIX}/member/participation`, createParticipationRouter(getDb));
+  app.use(`${env.API_PREFIX}/member/achievements`, createAchievementsRouter(getDb));
+  app.use(`${env.API_PREFIX}/member/experiences`, createMemberExperiencesRouter(getDb));
   app.use(`${env.API_PREFIX}/member`, createMemberPortalRouter(getDb));
   app.use(`${env.API_PREFIX}/events`, createPublicEventsRouter(getDb));
+  app.use(`${env.API_PREFIX}/experiences`, createPublicExperiencesRouter(getDb));
+  app.use(`${env.API_PREFIX}/members`, createPublicMembersShowcaseRouter(getDb));
+  app.use(`${env.API_PREFIX}/uploads`, createUploadsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/members`, createMembersRouter(getDb, emailService));
   app.use(`${env.API_PREFIX}/admin/events`, createAdminEventsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/event-suggestions`, createAdminSuggestionsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/participation`, createAdminParticipationRouter(getDb));
+  app.use(`${env.API_PREFIX}/admin/experiences`, createAdminExperiencesRouter(getDb));
+  app.use(`${env.API_PREFIX}/admin/analytics`, createAdminAnalyticsRouter(getDb));
   app.post(
     `${env.API_PREFIX}/admin/notifications/run-reminders`,
     requireAuth,

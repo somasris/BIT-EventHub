@@ -16,6 +16,7 @@ export function createMemberPortalRouter(getDb: () => AppDbClient): Router {
   router.use(requireAuth, requireRole('MEMBER', 'ADMIN'));
 
   router.get('/dashboard', controller.dashboard);
+  router.get('/dashboard/summary', controller.dashboardSummary);
   router.get('/saved-events', controller.listSavedEvents);
   router.post('/saved-events/:eventId', controller.saveEvent);
   router.delete('/saved-events/:eventId', controller.unsaveEvent);
