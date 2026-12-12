@@ -235,7 +235,9 @@ describe('Phase 3 Admin Smart Event Extraction Frontend Tests', () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue('BIT National AI Hackathon 2026')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Only registration closing date was stated\./i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Only registration closing date was stated\./i).length,
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: /Save as Draft/i })).toBeInTheDocument();
 
     // Navigate to Extraction History
@@ -247,5 +249,182 @@ describe('Phase 3 Admin Smart Event Extraction Frontend Tests', () => {
       expect(screen.getByText('circular.pdf')).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+  });
+
+  it('displays Event Schedule rounds, dual registration links, evidence without %, and allows editing rounds before saving draft', async () => {
+    window.history.pushState({}, '', '/admin/extractions/ext-multi-1');
+
+    const enhancedExtraction = {
+      ...SAMPLE_EXTRACTION,
+      id: 'ext-multi-1',
+      extractedData: {
+        ...SAMPLE_EXTRACTION.extractedData,
+        officialRegistrationUrl: 'https://unstop.com/bit-hack-2027',
+        collegeProofSubmissionUrl: 'https://docs.google.com/forms/d/e/bit-proof/viewform',
+        resultAnnouncementDate: '2027-02-02T10:00:00.000Z',
+        rounds: [
+          {
+            roundOrder: 1,
+            name: 'Round 1 – Online Screening',
+            roundType: 'SCREENING',
+            roundDate: '2027-01-15T09:00:00.000Z',
+            roundEndDate: null,
+            submissionDeadline: '2027-01-14T18:00:00.000Z',
+            description: 'Quiz + problem selection.',
+            sourceExcerpt: 'Round 1 – Online Screening – 15 January 2027',
+            originalDateText: '15 January 2027',
+            isFinale: false,
+            needsReview: false,
+          },
+          {
+            roundOrder: 2,
+            name: 'Grand Finale',
+            roundType: 'FINALE',
+            roundDate: '2027-01-28T09:00:00.000Z',
+            roundEndDate: null,
+            submissionDeadline: null,
+            description: 'Live demo.',
+            sourceExcerpt: 'Grand Finale – 28 January 2027',
+            originalDateText: '28 January 2027',
+            isFinale: true,
+            needsReview: true,
+          },
+        ],
+        evidence: [
+          {
+            field: 'officialRegistrationUrl',
+            extractedValue: 'https://unstop.com/bit-hack-2027',
+            originalText: 'Register on Unstop',
+            sourceExcerpt: 'Official registration: https://unstop.com/bit-hack-2027',
+            status: 'CONFIRMED',
+            reason: null,
+          },
+          {
+            field: 'collegeProofSubmissionUrl',
+            extractedValue: 'https://docs.google.com/forms/d/e/bit-proof/viewform',
+            originalText: 'Submit registration proof',
+            sourceExcerpt:
+              'Submit registration proof: https://docs.google.com/forms/d/e/bit-proof/viewform',
+            status: 'CONFIRMED',
+            reason: null,
+          },
+        ],
+        unmappedItems: [
+          {
+            kind: 'DATE',
+            rawValue: '05/06/2027',
+            sourceExcerpt: 'Tentative demo 05/06/2027',
+            reason: 'Ambiguous numeric date (DD/MM vs MM/DD).',
+          },
+        ],
+      },
+      evidence: [
+        {
+          field: 'officialRegistrationUrl',
+          extractedValue: 'https://unstop.com/bit-hack-2027',
+          originalText: 'Register on Unstop',
+          sourceExcerpt: 'Official registration: https://unstop.com/bit-hack-2027',
+          status: 'CONFIRMED',
+          reason: null,
+        },
+        {
+          field: 'collegeProofSubmissionUrl',
+          extractedValue: 'https://docs.google.com/forms/d/e/bit-proof/viewform',
+          originalText: 'Submit registration proof',
+          sourceExcerpt:
+            'Submit registration proof: https://docs.google.com/forms/d/e/bit-proof/viewform',
+          status: 'CONFIRMED',
+          reason: null,
+        },
+      ],
+    };
+
+    const savedDrafts: Array<Record<string, unknown>> = [];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const method = init?.method ?? 'GET';
+      if (url.endsWith('/auth/me')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { user: SAMPLE_ADMIN } }));
+      }
+      if (url.endsWith('/auth/csrf')) {
+        return Promise.resolve(jsonResponse({ success: true, data: { csrfToken: 'csrf-1' } }));
+      }
+      if (url.endsWith('/admin/events/categories')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: { items: [{ id: 'cat-1', name: 'Hackathons', slug: 'hackathons' }] },
+          }),
+        );
+      }
+      if (url.endsWith('/admin/extractions/ext-multi-1')) {
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: { extraction: enhancedExtraction, duplicates: [] },
+          }),
+        );
+      }
+      if (url.endsWith('/admin/extractions/ext-multi-1/save-draft') && method === 'POST') {
+        savedDrafts.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: {
+              extraction: { ...enhancedExtraction, status: 'SAVED_AS_DRAFT' },
+              event: {
+                id: 'ev-new-1',
+                title: 'BIT National AI Hackathon 2026',
+                slug: 'bit-hack',
+                status: 'DRAFT',
+              },
+            },
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ success: true, data: {} }));
+    });
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<App queryClient={client} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Event Schedule & Rounds')).toBeInTheDocument();
+    });
+
+    // Verifies no fabricated confidence % indicators are shown
+    expect(screen.queryByText(/Confidence Indicators/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Verification & Source Evidence/i)).toBeInTheDocument();
+    expect(screen.getByText(/Unmapped Dates & Links/i)).toBeInTheDocument();
+
+    // Verifies both registration links & previews exist
+    expect(screen.getByLabelText(/Official Event Registration URL/i)).toHaveValue(
+      'https://unstop.com/bit-hack-2027',
+    );
+    expect(screen.getByLabelText(/College Registration Proof Submission URL/i)).toHaveValue(
+      'https://docs.google.com/forms/d/e/bit-proof/viewform',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Preview official registration link' }),
+    ).toHaveAttribute('href', 'https://unstop.com/bit-hack-2027');
+    expect(
+      screen.getByRole('link', { name: 'Preview college proof submission link' }),
+    ).toHaveAttribute('href', 'https://docs.google.com/forms/d/e/bit-proof/viewform');
+
+    // Admin adds another round dynamically and saves draft
+    fireEvent.click(screen.getByRole('button', { name: /Add Round/i }));
+    expect(screen.getByDisplayValue('Round 3')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+    await waitFor(() => {
+      expect(savedDrafts).toHaveLength(1);
+    });
+    const saved = savedDrafts[0]!;
+    expect(saved['officialRegistrationUrl']).toBe('https://unstop.com/bit-hack-2027');
+    expect(saved['collegeProofSubmissionUrl']).toBe(
+      'https://docs.google.com/forms/d/e/bit-proof/viewform',
+    );
+    expect((saved['rounds'] as unknown[]).length).toBe(3);
   });
 });

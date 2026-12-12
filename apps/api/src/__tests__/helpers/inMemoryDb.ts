@@ -14,6 +14,7 @@ import type {
   EventCategory,
   EventExtraction,
   EventMode,
+  EventRound,
   EventSource,
   EventStatus,
   EventSuggestion,
@@ -55,6 +56,7 @@ interface StoreState {
   auditLogs: AuditLog[];
   categories: EventCategory[];
   events: Event[];
+  eventRounds: EventRound[];
   sources: EventSource[];
   extractions: EventExtraction[];
   savedEvents: SavedEvent[];
@@ -268,6 +270,7 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
     auditLogs: [],
     categories: [],
     events: [],
+    eventRounds: [],
     sources: [],
     extractions: [],
     savedEvents: [],
@@ -297,10 +300,16 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
       const creator = event.createdById
         ? current.users.find((u) => u.id === event.createdById)
         : undefined;
+      const rounds = current.eventRounds
+        .filter((r) => r.eventId === event.id)
+        .slice()
+        .sort((a, b) => a.roundOrder - b.roundOrder)
+        .map((r) => ({ ...r }));
       return {
         ...event,
         category: { ...category },
         createdBy: creator ? { id: creator.id, name: creator.name } : null,
+        rounds,
       };
     };
 
@@ -942,7 +951,10 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             eventStartDate?: Date | null;
             eventEndDate?: Date | null;
             submissionDeadline?: Date | null;
+            resultAnnouncementDate?: Date | null;
             registrationUrl?: string | null;
+            officialRegistrationUrl?: string | null;
+            collegeProofSubmissionUrl?: string | null;
             registrationFee?: string | null;
             registrationInstructions?: string | null;
             mode?: EventMode;
@@ -955,6 +967,20 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             createdById?: string | null;
             publishedAt?: Date | null;
             archivedAt?: Date | null;
+            rounds?: {
+              create: Array<{
+                roundOrder: number;
+                name: string;
+                roundType?: string | null;
+                roundDate?: Date | null;
+                roundEndDate?: Date | null;
+                submissionDeadline?: Date | null;
+                description?: string | null;
+                sourceExcerpt?: string | null;
+                originalDateText?: string | null;
+                isFinale?: boolean;
+              }>;
+            };
           };
           include?: unknown;
         }) => {
@@ -983,7 +1009,10 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             eventStartDate: args.data.eventStartDate ?? null,
             eventEndDate: args.data.eventEndDate ?? null,
             submissionDeadline: args.data.submissionDeadline ?? null,
+            resultAnnouncementDate: args.data.resultAnnouncementDate ?? null,
             registrationUrl: args.data.registrationUrl ?? null,
+            officialRegistrationUrl: args.data.officialRegistrationUrl ?? null,
+            collegeProofSubmissionUrl: args.data.collegeProofSubmissionUrl ?? null,
             registrationFee: args.data.registrationFee ?? null,
             registrationInstructions: args.data.registrationInstructions ?? null,
             mode: args.data.mode ?? 'ONLINE',
@@ -1000,6 +1029,26 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             archivedAt: args.data.archivedAt ?? null,
           };
           current.events.push(created);
+          if (args.data.rounds?.create?.length) {
+            for (const r of args.data.rounds.create) {
+              current.eventRounds.push({
+                id: crypto.randomUUID(),
+                eventId: created.id,
+                roundOrder: r.roundOrder,
+                name: r.name,
+                roundType: r.roundType ?? null,
+                roundDate: r.roundDate ?? null,
+                roundEndDate: r.roundEndDate ?? null,
+                submissionDeadline: r.submissionDeadline ?? null,
+                description: r.description ?? null,
+                sourceExcerpt: r.sourceExcerpt ?? null,
+                originalDateText: r.originalDateText ?? null,
+                isFinale: r.isFinale ?? false,
+                createdAt: now,
+                updatedAt: now,
+              });
+            }
+          }
           return args.include ? hydrateEvent(created) : { ...created };
         },
         update: async (args: {
@@ -1023,7 +1072,54 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
           const idx = current.events.findIndex((e) => e.id === args.where.id);
           if (idx === -1) throw new Error('Event not found');
           const [removed] = current.events.splice(idx, 1);
+          current.eventRounds = current.eventRounds.filter((r) => r.eventId !== args.where.id);
           return removed!;
+        },
+      },
+
+      eventRound: {
+        deleteMany: async (args: { where: { eventId: string } }) => {
+          const current = getState();
+          const before = current.eventRounds.length;
+          current.eventRounds = current.eventRounds.filter((r) => r.eventId !== args.where.eventId);
+          return { count: before - current.eventRounds.length };
+        },
+        createMany: async (args: {
+          data: Array<{
+            eventId: string;
+            roundOrder: number;
+            name: string;
+            roundType?: string | null;
+            roundDate?: Date | null;
+            roundEndDate?: Date | null;
+            submissionDeadline?: Date | null;
+            description?: string | null;
+            sourceExcerpt?: string | null;
+            originalDateText?: string | null;
+            isFinale?: boolean;
+          }>;
+        }) => {
+          const current = getState();
+          const now = new Date();
+          for (const r of args.data) {
+            current.eventRounds.push({
+              id: crypto.randomUUID(),
+              eventId: r.eventId,
+              roundOrder: r.roundOrder,
+              name: r.name,
+              roundType: r.roundType ?? null,
+              roundDate: r.roundDate ?? null,
+              roundEndDate: r.roundEndDate ?? null,
+              submissionDeadline: r.submissionDeadline ?? null,
+              description: r.description ?? null,
+              sourceExcerpt: r.sourceExcerpt ?? null,
+              originalDateText: r.originalDateText ?? null,
+              isFinale: r.isFinale ?? false,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+          return { count: args.data.length };
         },
       },
 
@@ -1074,6 +1170,7 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             identifiedFields?: string[];
             missingFields?: string[];
             uncertainFields?: Prisma.InputJsonValue | null;
+            evidence?: Prisma.InputJsonValue | null;
             confidence?: Prisma.InputJsonValue | null;
             notes?: string | null;
             errorMessage?: string | null;
@@ -1095,6 +1192,7 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
             identifiedFields: args.data.identifiedFields ?? [],
             missingFields: args.data.missingFields ?? [],
             uncertainFields: (args.data.uncertainFields ?? null) as Prisma.JsonValue,
+            evidence: (args.data.evidence ?? null) as Prisma.JsonValue,
             confidence: (args.data.confidence ?? null) as Prisma.JsonValue,
             notes: args.data.notes ?? null,
             errorMessage: args.data.errorMessage ?? null,

@@ -30,11 +30,14 @@ import {
   createExperienceSchema,
   createParticipationSchema,
   createTeamSchema,
+  eventRoundInputSchema,
+  extractedEventDataSchema,
   getEventRegistrationStatus,
   healthResponseSchema,
   paginationQuerySchema,
   registerSchema,
   updateAchievementSchema,
+  updateEventSchema,
   updateMyProfileSchema,
 } from '../index.js';
 
@@ -303,5 +306,61 @@ describe('@bit-event-hub/shared', () => {
     const partialUpdate = updateAchievementSchema.parse({ visibility: 'PUBLIC' });
     expect(partialUpdate.proofFileId).toBeUndefined();
     expect(partialUpdate.description).toBeUndefined();
+  });
+
+  it('validates Smart Extraction multi-round schedules, dual registration links, and partial event updates', () => {
+    const parsedExtraction = extractedEventDataSchema.parse({
+      title: 'BIT National Ideathon 2027',
+      officialRegistrationUrl: 'https://unstop.com/hackathons/bit-ideathon-2027',
+      collegeProofSubmissionUrl: 'https://docs.google.com/forms/d/e/proof123/viewform',
+      resultAnnouncementDate: '2027-02-02',
+      rounds: [
+        {
+          roundOrder: 1,
+          name: 'Round 1 — Online Screening',
+          roundType: 'ONLINE_SCREENING',
+          roundDate: '2027-01-15T10:00:00.000Z',
+          submissionDeadline: '2027-01-14T18:29:00.000Z',
+          originalDateText: '15 January 2027',
+          sourceExcerpt: 'Round 1 - Online Screening - 15 January 2027',
+        },
+        {
+          roundOrder: 2,
+          name: 'Grand Finale',
+          roundType: 'FINALE',
+          roundDate: '2027-01-28T09:00:00.000Z',
+          isFinale: true,
+        },
+      ],
+      evidence: [
+        {
+          field: 'officialRegistrationUrl',
+          extractedValue: 'https://unstop.com/hackathons/bit-ideathon-2027',
+          originalText: 'Register on Unstop',
+          status: 'CONFIRMED',
+        },
+      ],
+    });
+    expect(parsedExtraction.rounds).toHaveLength(2);
+    expect(parsedExtraction.officialRegistrationUrl).toContain('unstop.com');
+    expect(parsedExtraction.collegeProofSubmissionUrl).toContain('docs.google.com/forms');
+    expect(parsedExtraction.resultAnnouncementDate).toContain('2027-02-02');
+
+    // Invalid round end date earlier than round start date
+    expect(
+      eventRoundInputSchema.safeParse({
+        roundOrder: 1,
+        name: 'Round 1',
+        roundDate: '2027-01-20T10:00:00.000Z',
+        roundEndDate: '2027-01-18T10:00:00.000Z',
+      }).success,
+    ).toBe(false);
+
+    // Partial update must NOT clear omitted fields like rounds or collegeProofSubmissionUrl
+    const patchEvent = updateEventSchema.parse({ title: 'Updated Event Title Only' });
+    expect(patchEvent.officialRegistrationUrl).toBeUndefined();
+    expect(patchEvent.collegeProofSubmissionUrl).toBeUndefined();
+    expect(patchEvent.resultAnnouncementDate).toBeUndefined();
+    expect(patchEvent.rounds).toBeUndefined();
   });
 });
