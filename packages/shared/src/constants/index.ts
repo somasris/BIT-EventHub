@@ -54,6 +54,9 @@ export const NOTIFICATION_TYPES = [
   'TEAM_INVITATION',
   'TEAM_MEMBERSHIP_CHANGED',
   'PARTICIPATION_UPDATED',
+  'EXPERIENCE_APPROVED',
+  'EXPERIENCE_REJECTED',
+  'EXPERIENCE_REMOVED',
 ] as const;
 
 export const TEAM_STATUSES = ['OPEN', 'CLOSED', 'DISBANDED'] as const;
@@ -66,6 +69,53 @@ export const PARTICIPATION_STATUSES = [
   'COMPLETED',
   'WITHDRAWN',
 ] as const;
+
+export const ACHIEVEMENT_CATEGORIES = [
+  'HACKATHON',
+  'SYMPOSIUM',
+  'CODING_COMPETITION',
+  'WORKSHOP',
+  'CERTIFICATION',
+  'PAPER_PRESENTATION',
+  'PROJECT_COMPETITION',
+  'OTHER',
+] as const;
+
+export const ACHIEVEMENT_LEVELS = [
+  'PARTICIPATION',
+  'FINALIST',
+  'WINNER',
+  'RUNNER_UP',
+  'HONORABLE_MENTION',
+  'CERTIFIED',
+  'OTHER',
+] as const;
+
+export const CONTENT_VISIBILITIES = ['PRIVATE', 'MEMBER', 'PUBLIC'] as const;
+
+export const EXPERIENCE_STATUSES = ['DRAFT', 'PUBLISHED'] as const;
+
+export const EXPERIENCE_MODERATION_STATUSES = [
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+  'REMOVED',
+] as const;
+
+export const UPLOADED_ASSET_PURPOSES = ['ACHIEVEMENT_PROOF', 'EXPERIENCE_IMAGE'] as const;
+
+export const MAX_ACHIEVEMENT_PROOF_BYTES = 5 * 1024 * 1024;
+export const MAX_EXPERIENCE_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_EXPERIENCE_IMAGES = 4;
+
+export const ALLOWED_PROOF_MIME_TYPES = [
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+] as const;
+
+export const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 
 export const DEFAULT_EVENT_CATEGORIES = [
   {

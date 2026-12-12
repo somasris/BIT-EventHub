@@ -6,3 +6,4 @@ export * from './health.schema.js';
 export * from './member.schema.js';
 export * from './memberPortal.schema.js';
 export * from './phase5.schema.js';
+export * from './phase6.schema.js';

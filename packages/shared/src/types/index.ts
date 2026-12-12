@@ -16,17 +16,27 @@ import type {
   TEAM_JOIN_REQUEST_STATUSES,
   TEAM_MEMBER_ROLES,
   TEAM_STATUSES,
+  UPLOADED_ASSET_PURPOSES,
   USER_ROLES,
+  ACHIEVEMENT_CATEGORIES,
+  ACHIEVEMENT_LEVELS,
+  CONTENT_VISIBILITIES,
+  EXPERIENCE_MODERATION_STATUSES,
+  EXPERIENCE_STATUSES,
 } from '../constants/index.js';
 import type {
+  adminAnalyticsQuerySchema,
+  adminApproveOrRejectExperienceSchema,
   adminApproveSuggestionSchema,
   adminCorrectParticipationSchema,
   adminCreateMemberSchema,
   adminDecisionReasonSchema,
   adminEventListQuerySchema,
+  adminExperienceListQuerySchema,
   adminMemberListQuerySchema,
   adminParticipationListQuerySchema,
   adminRejectSuggestionSchema,
+  adminRemoveExperienceSchema,
   adminRoleUpdateSchema,
   adminSuggestionListQuerySchema,
   adminUpdateEventSuggestionSchema,
@@ -36,9 +46,11 @@ import type {
   apiErrorSchema,
   authUserDtoSchema,
   changePasswordSchema,
+  createAchievementSchema,
   createEventCategorySchema,
   createEventSchema,
   createEventSuggestionSchema,
+  createExperienceSchema,
   createJoinRequestSchema,
   createParticipationSchema,
   createTeamSchema,
@@ -55,7 +67,9 @@ import type {
   healthResponseSchema,
   inviteTeamMemberSchema,
   loginSchema,
+  memberAchievementListQuerySchema,
   memberCalendarQuerySchema,
+  memberExperienceListQuerySchema,
   memberParticipationListQuerySchema,
   memberProfileDtoSchema,
   memberSuggestionListQuerySchema,
@@ -63,6 +77,7 @@ import type {
   paginationMetaSchema,
   paginationQuerySchema,
   publicEventListQuerySchema,
+  publicExperienceListQuerySchema,
   registerSchema,
   rejectJoinRequestSchema,
   resetPasswordSchema,
@@ -71,8 +86,10 @@ import type {
   teamDiscoverQuerySchema,
   transferLeadershipSchema,
   uncertainFieldSchema,
+  updateAchievementSchema,
   updateEventCategorySchema,
   updateEventSchema,
+  updateExperienceSchema,
   updateMyProfileSchema,
   updateParticipationSchema,
   updateTeamSchema,
@@ -95,6 +112,12 @@ export type TeamStatus = (typeof TEAM_STATUSES)[number];
 export type TeamMemberRole = (typeof TEAM_MEMBER_ROLES)[number];
 export type TeamJoinRequestStatus = (typeof TEAM_JOIN_REQUEST_STATUSES)[number];
 export type ParticipationStatus = (typeof PARTICIPATION_STATUSES)[number];
+export type AchievementCategory = (typeof ACHIEVEMENT_CATEGORIES)[number];
+export type AchievementLevel = (typeof ACHIEVEMENT_LEVELS)[number];
+export type ContentVisibility = (typeof CONTENT_VISIBILITIES)[number];
+export type ExperienceStatus = (typeof EXPERIENCE_STATUSES)[number];
+export type ExperienceModerationStatus = (typeof EXPERIENCE_MODERATION_STATUSES)[number];
+export type UploadedAssetPurpose = (typeof UPLOADED_ASSET_PURPOSES)[number];
 
 export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
@@ -258,6 +281,16 @@ export interface EventSuggestionCounts {
   REJECTED: number;
 }
 
+export interface MemberPhase6SummaryDto {
+  totalAchievements: number;
+  publishedExperiences: number;
+  totalExperiences: number;
+  totalParticipations: number;
+  completedParticipations: number;
+  recentAchievements: AchievementDto[];
+  recentExperiences: ExperienceDto[];
+}
+
 export interface MemberDashboardDto {
   counts: {
     totalPublishedEvents: number;
@@ -282,6 +315,7 @@ export interface MemberDashboardDto {
       updatedAt: string;
     }>;
   };
+  phase6Summary?: MemberPhase6SummaryDto;
 }
 
 export interface MemberCalendarDto {
@@ -456,4 +490,205 @@ export interface AdminParticipationSummaryDto {
     categoryName: string | null;
     participantCount: number;
   }>;
+}
+
+export type CreateAchievementInput = z.infer<typeof createAchievementSchema>;
+export type UpdateAchievementInput = z.infer<typeof updateAchievementSchema>;
+export type MemberAchievementListQuery = z.infer<typeof memberAchievementListQuerySchema>;
+export type CreateExperienceInput = z.infer<typeof createExperienceSchema>;
+export type UpdateExperienceInput = z.infer<typeof updateExperienceSchema>;
+export type PublicExperienceListQuery = z.infer<typeof publicExperienceListQuerySchema>;
+export type MemberExperienceListQuery = z.infer<typeof memberExperienceListQuerySchema>;
+export type AdminExperienceListQuery = z.infer<typeof adminExperienceListQuerySchema>;
+export type AdminApproveOrRejectExperienceInput = z.infer<
+  typeof adminApproveOrRejectExperienceSchema
+>;
+export type AdminRemoveExperienceInput = z.infer<typeof adminRemoveExperienceSchema>;
+export type AdminAnalyticsQuery = z.infer<typeof adminAnalyticsQuerySchema>;
+
+export interface UploadedAssetDto {
+  id: string;
+  purpose: UploadedAssetPurpose;
+  originalFilename: string;
+  mimeType: string;
+  sizeBytes: number;
+  url: string;
+  createdAt: string;
+}
+
+export interface AchievementDto {
+  id: string;
+  userId: string;
+  user?: {
+    id: string;
+    name: string;
+    department: string | null;
+    yearOfStudy: number | null;
+  };
+  eventId: string | null;
+  event: {
+    id: string;
+    title: string;
+    slug: string;
+    status: EventStatus;
+  } | null;
+  title: string;
+  description: string | null;
+  category: AchievementCategory;
+  eventName: string;
+  organizer: string | null;
+  achievementDate: string;
+  level: AchievementLevel;
+  visibility: ContentVisibility;
+  proofFileId: string | null;
+  proofFile: UploadedAssetDto | null;
+  proofReference: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExperienceDto {
+  id: string;
+  userId: string;
+  author: {
+    id: string;
+    name: string;
+    department: string | null;
+    yearOfStudy: number | null;
+  };
+  eventId: string | null;
+  eventTitle: string;
+  event: {
+    id: string;
+    title: string;
+    slug: string;
+    status: EventStatus;
+  } | null;
+  participationId: string | null;
+  participation: {
+    id: string;
+    status: ParticipationStatus;
+    participationType: ParticipationType;
+  } | null;
+  title: string;
+  description: string;
+  whatLearned: string | null;
+  challengesFaced: string | null;
+  tipsForParticipants: string | null;
+  status: ExperienceStatus;
+  moderationStatus: ExperienceModerationStatus;
+  moderationNote: string | null;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  publishedAt: string | null;
+  images: UploadedAssetDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicMemberProfileDto {
+  id: string;
+  name: string;
+  department: string | null;
+  yearOfStudy: number | null;
+  bio: string | null;
+  skills: string[];
+  interests: string[];
+  achievements: AchievementDto[];
+  experiences: ExperienceDto[];
+  stats: {
+    visibleAchievementsCount: number;
+    publishedExperiencesCount: number;
+  };
+}
+
+export interface AdminAnalyticsDto {
+  range: {
+    from: string | null;
+    to: string | null;
+  };
+  members: {
+    total: number;
+    active: number;
+    pendingApproval: number;
+    rejected: number;
+    suspended: number;
+    registrationsInRange: number;
+  };
+  events: {
+    total: number;
+    byStatus: {
+      DRAFT: number;
+      PUBLISHED: number;
+      ARCHIVED: number;
+    };
+    byCategory: Array<{
+      categoryId: string;
+      categoryName: string;
+      total: number;
+      published: number;
+    }>;
+  };
+  participation: {
+    total: number;
+    byStatus: {
+      INTERESTED: number;
+      REGISTERED: number;
+      PARTICIPATING: number;
+      COMPLETED: number;
+      WITHDRAWN: number;
+    };
+    completionRatePercent: number | null;
+    topEvents: Array<{
+      eventId: string | null;
+      eventTitle: string;
+      categoryName: string | null;
+      totalRecords: number;
+      completedCount: number;
+    }>;
+  };
+  achievements: {
+    total: number;
+    inRangeCount: number;
+    byCategory: Array<{
+      category: AchievementCategory;
+      count: number;
+    }>;
+    byLevel: Array<{
+      level: AchievementLevel;
+      count: number;
+    }>;
+  };
+  experiences: {
+    total: number;
+    drafts: number;
+    published: number;
+    byModerationStatus: {
+      PENDING: number;
+      APPROVED: number;
+      REJECTED: number;
+      REMOVED: number;
+    };
+  };
+  mostActiveMembers: Array<{
+    userId: string;
+    name: string;
+    department: string | null;
+    yearOfStudy: number | null;
+    participationsCount: number;
+    completedCount: number;
+    achievementsCount: number;
+    publishedExperiencesCount: number;
+    approvedSuggestionsCount: number;
+    activityScore: number;
+  }>;
+  monthlyTrends: Array<{
+    month: string;
+    label: string;
+    registrations: number;
+    eventsCreated: number;
+    participations: number;
+    achievements: number;
+  }>;
+  notes: string[];
 }

@@ -89,6 +89,53 @@ enum NotificationType {
   TEAM_INVITATION
   TEAM_MEMBERSHIP_CHANGED
   PARTICIPATION_UPDATED
+  EXPERIENCE_APPROVED
+  EXPERIENCE_REJECTED
+  EXPERIENCE_REMOVED
+}
+
+enum AchievementCategory {
+  HACKATHON
+  SYMPOSIUM
+  CODING_COMPETITION
+  WORKSHOP
+  CERTIFICATION
+  PAPER_PRESENTATION
+  PROJECT_COMPETITION
+  OTHER
+}
+
+enum AchievementLevel {
+  PARTICIPATION
+  FINALIST
+  WINNER
+  RUNNER_UP
+  HONORABLE_MENTION
+  CERTIFIED
+  OTHER
+}
+
+enum ContentVisibility {
+  PRIVATE
+  MEMBER
+  PUBLIC
+}
+
+enum ExperienceStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ExperienceModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REMOVED
+}
+
+enum UploadedAssetPurpose {
+  ACHIEVEMENT_PROOF
+  EXPERIENCE_IMAGE
 }
 
 enum TeamStatus {
@@ -157,6 +204,10 @@ model User {
   teamJoinRequests     TeamJoinRequest[]     @relation("TeamApplicant")
   reviewedJoinRequests TeamJoinRequest[]     @relation("TeamRequestReviewer")
   participations       Participation[]
+  uploadedAssets       UploadedAsset[]
+  achievements         Achievement[]
+  authoredExperiences  Experience[]          @relation("ExperienceAuthor")
+  moderatedExperiences Experience[]          @relation("ExperienceModerator")
 
   @@index([status])
   @@index([role, status])
@@ -285,11 +336,13 @@ model Event {
   category    EventCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   createdBy   User?             @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
   extractions EventExtraction[] @relation("ExtractionDraftEvent")
-  savedBy     SavedEvent[]
-  suggestions EventSuggestion[] @relation("SuggestionApprovedEvent")
-  teams       Team[]
+  savedBy              SavedEvent[]
+  suggestions          EventSuggestion[]     @relation("SuggestionApprovedEvent")
+  teams                Team[]
   participations       Participation[]
   deadlineReminderLogs DeadlineReminderLog[]
+  achievements         Achievement[]
+  experiences          Experience[]
 
   @@index([status, featured])
   @@index([status, registrationDeadline])
@@ -518,12 +571,104 @@ model Participation {
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
-  team  Team?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event       Event?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  team        Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  experiences Experience[]
 
   @@unique([userId, eventId])
   @@index([userId, status, createdAt])
   @@index([eventId, status])
   @@index([teamId])
+}
+
+model UploadedAsset {
+  id               String               @id @default(uuid())
+  ownerId          String
+  purpose          UploadedAssetPurpose
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  data             Bytes
+  createdAt        DateTime             @default(now())
+
+  owner            User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  achievementProof Achievement?
+  experienceImage  ExperienceImage?
+
+  @@index([ownerId, createdAt])
+  @@index([purpose])
+}
+
+model Achievement {
+  id              String              @id @default(uuid())
+  userId          String
+  eventId         String?
+  title           String
+  description     String?
+  category        AchievementCategory
+  eventName       String
+  organizer       String?
+  achievementDate DateTime
+  level           AchievementLevel
+  visibility      ContentVisibility   @default(MEMBER)
+  proofFileId     String?             @unique
+  proofReference  String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event     Event?         @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  proofFile UploadedAsset? @relation(fields: [proofFileId], references: [id], onDelete: SetNull)
+
+  @@index([userId, achievementDate])
+  @@index([category, level])
+  @@index([visibility, achievementDate])
+  @@index([eventId])
+  @@index([createdAt])
+}
+
+model Experience {
+  id                  String                     @id @default(uuid())
+  userId              String
+  eventId             String?
+  participationId     String?
+  eventTitleSnapshot  String
+  title               String
+  description         String
+  whatLearned         String?
+  challengesFaced     String?
+  tipsForParticipants String?
+  status              ExperienceStatus           @default(DRAFT)
+  moderationStatus    ExperienceModerationStatus @default(PENDING)
+  moderationNote      String?
+  reviewedById        String?
+  reviewedAt          DateTime?
+  publishedAt         DateTime?
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+
+  user          User              @relation("ExperienceAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy    User?             @relation("ExperienceModerator", fields: [reviewedById], references: [id], onDelete: SetNull)
+  event         Event?            @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  participation Participation?    @relation(fields: [participationId], references: [id], onDelete: SetNull)
+  images        ExperienceImage[]
+
+  @@index([userId, status, createdAt])
+  @@index([eventId, status, moderationStatus])
+  @@index([status, moderationStatus, publishedAt])
+  @@index([moderationStatus, createdAt])
+}
+
+model ExperienceImage {
+  id           String   @id @default(uuid())
+  experienceId String
+  fileId       String   @unique
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  experience Experience    @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  file       UploadedAsset @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId, sortOrder])
 }
