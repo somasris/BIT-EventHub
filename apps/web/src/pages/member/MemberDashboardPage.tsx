@@ -2,6 +2,7 @@ import { getEventRegistrationStatus } from '@bit-event-hub/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
+  Award,
   Bookmark,
   Calendar,
   Clock,
@@ -11,6 +12,7 @@ import {
   MessageSquarePlus,
   Sparkles,
   UserCheck,
+  Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AlertBanner } from '../../components/AlertBanner';
@@ -137,6 +139,20 @@ export function MemberDashboardPage() {
           >
             <FilePlus2 className="h-4 w-4 text-amber-300" />
             My Suggestions ({counts?.mySuggestionsCount ?? 0})
+          </Link>
+          <Link
+            to="/teams/discover"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+          >
+            <Users className="h-4 w-4 text-sky-300" />
+            Find a Team
+          </Link>
+          <Link
+            to="/participation"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+          >
+            <Award className="h-4 w-4 text-emerald-300" />
+            My Participation
           </Link>
           <Link
             to="/profile"
@@ -448,22 +464,33 @@ export function MemberDashboardPage() {
 
           {/* Participation Records */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-              Participation Records
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+                Participation Records
+              </h3>
+              <Link to="/participation" className="text-xs text-indigo-400 hover:underline">
+                View all →
+              </Link>
+            </div>
             {(data?.myActivity.participationRecords.length ?? 0) === 0 ? (
               <p className="mt-3 text-sm text-slate-400">
-                No participation records recorded yet. Participation tracking records will appear
-                here when available.
+                No participation records recorded yet.{' '}
+                <Link to="/participation/new" className="text-indigo-400 hover:underline">
+                  Add a participation record
+                </Link>
+                .
               </p>
             ) : (
               <ul className="mt-3 space-y-2">
                 {data!.myActivity.participationRecords.map((rec) => (
                   <li
                     key={rec.id}
-                    className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-sm text-slate-200"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-sm text-slate-200"
                   >
-                    {rec.eventTitle} — {rec.status}
+                    <span className="truncate">{rec.eventTitle}</span>
+                    <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-indigo-300">
+                      {rec.status}
+                    </span>
                   </li>
                 ))}
               </ul>

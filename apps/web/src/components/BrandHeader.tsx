@@ -2,6 +2,7 @@ import { LogOut, Shield, User as UserIcon } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../features/auth/useAuth';
 import { webEnv } from '../services/env';
+import { NotificationBell } from './NotificationBell';
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   return `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
@@ -55,6 +56,12 @@ export function BrandHeader() {
               <NavLink to="/suggestions" className={navLinkClass}>
                 My Suggestions
               </NavLink>
+              <NavLink to="/teams/discover" className={navLinkClass}>
+                Teams
+              </NavLink>
+              <NavLink to="/participation" className={navLinkClass}>
+                Participation
+              </NavLink>
               <NavLink to="/profile" className={navLinkClass}>
                 Profile
               </NavLink>
@@ -72,6 +79,9 @@ export function BrandHeader() {
                   <NavLink to="/admin/suggestions" className={navLinkClass}>
                     Review Suggestions
                   </NavLink>
+                  <NavLink to="/admin/participation" className={navLinkClass}>
+                    Member Tracking
+                  </NavLink>
                   <NavLink to="/admin/members" className={navLinkClass}>
                     Members
                   </NavLink>
@@ -79,6 +89,7 @@ export function BrandHeader() {
               ) : null}
 
               <div className="ml-2 flex items-center gap-2 border-l border-slate-800 pl-3">
+                <NotificationBell />
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200">
                   {isAdmin ? (
                     <Shield className="h-3.5 w-3.5 text-indigo-400" />

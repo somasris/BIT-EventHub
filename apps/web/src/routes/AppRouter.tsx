@@ -23,14 +23,24 @@ import { AdminExtractionPage } from '../pages/admin/AdminExtractionPage';
 import { AdminExtractionReviewPage } from '../pages/admin/AdminExtractionReviewPage';
 import { AdminMemberDetailPage } from '../pages/admin/AdminMemberDetailPage';
 import { AdminMembersPage } from '../pages/admin/AdminMembersPage';
+import { AdminParticipationPage } from '../pages/admin/AdminParticipationPage';
+import { AdminParticipationRecordsPage } from '../pages/admin/AdminParticipationRecordsPage';
 import { AdminSuggestionReviewPage } from '../pages/admin/AdminSuggestionReviewPage';
 import { AdminSuggestionsPage } from '../pages/admin/AdminSuggestionsPage';
+import { CreateTeamPage } from '../pages/member/CreateTeamPage';
 import { EventCalendarPage } from '../pages/member/EventCalendarPage';
+import { JoinRequestsPage } from '../pages/member/JoinRequestsPage';
 import { MemberDashboardPage } from '../pages/member/MemberDashboardPage';
+import { MyParticipationPage } from '../pages/member/MyParticipationPage';
 import { MySuggestionsPage } from '../pages/member/MySuggestionsPage';
+import { MyTeamsPage } from '../pages/member/MyTeamsPage';
+import { NotificationsPage } from '../pages/member/NotificationsPage';
+import { ParticipationFormPage } from '../pages/member/ParticipationFormPage';
 import { ProfilePage } from '../pages/member/ProfilePage';
 import { SavedEventsPage } from '../pages/member/SavedEventsPage';
 import { SubmitSuggestionPage } from '../pages/member/SubmitSuggestionPage';
+import { TeamDetailPage } from '../pages/member/TeamDetailPage';
+import { TeamDiscoverPage } from '../pages/member/TeamDiscoverPage';
 
 export function AppRouter() {
   return (
@@ -53,10 +63,19 @@ export function AppRouter() {
           {/* Active Member routes */}
           <Route element={<ProtectedMemberRoute />}>
             <Route path="/dashboard" element={<MemberDashboardPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/saved-events" element={<SavedEventsPage />} />
             <Route path="/calendar" element={<EventCalendarPage />} />
             <Route path="/suggestions" element={<MySuggestionsPage />} />
             <Route path="/suggestions/new" element={<SubmitSuggestionPage />} />
+            <Route path="/teams" element={<MyTeamsPage />} />
+            <Route path="/teams/discover" element={<TeamDiscoverPage />} />
+            <Route path="/teams/new" element={<CreateTeamPage />} />
+            <Route path="/teams/requests" element={<JoinRequestsPage />} />
+            <Route path="/teams/:id" element={<TeamDetailPage />} />
+            <Route path="/participation" element={<MyParticipationPage />} />
+            <Route path="/participation/new" element={<ParticipationFormPage />} />
+            <Route path="/participation/:id/edit" element={<ParticipationFormPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
@@ -71,6 +90,11 @@ export function AppRouter() {
             <Route path="/admin/extractions/:id" element={<AdminExtractionReviewPage />} />
             <Route path="/admin/suggestions" element={<AdminSuggestionsPage />} />
             <Route path="/admin/suggestions/:id" element={<AdminSuggestionReviewPage />} />
+            <Route path="/admin/participation" element={<AdminParticipationPage />} />
+            <Route
+              path="/admin/participation/records"
+              element={<AdminParticipationRecordsPage />}
+            />
             <Route path="/admin/members" element={<AdminMembersPage />} />
             <Route path="/admin/members/:id" element={<AdminMemberDetailPage />} />
           </Route>

@@ -14,6 +14,7 @@ import { Link, useParams } from 'react-router-dom';
 import { AlertBanner } from '../components/AlertBanner';
 import { BookmarkButton } from '../components/BookmarkButton';
 import { EventModeBadge, RegistrationStatusBadge } from '../components/EventBadges';
+import { useAuth } from '../features/auth/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { webEnv } from '../services/env';
 import { publicEventsApi } from '../services/eventsApi';
@@ -31,6 +32,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 
 export function EventDetailPage() {
   const { slug = '' } = useParams();
+  const { isAuthenticated } = useAuth();
 
   const detailQuery = useQuery({
     queryKey: ['events', 'detail', slug],
@@ -154,6 +156,26 @@ export function EventDetailPage() {
           ) : null}
 
           <BookmarkButton eventId={event.id} eventTitle={event.title} />
+
+          {isAuthenticated ? (
+            <>
+              <Link
+                to={`/participation/new?eventId=${encodeURIComponent(event.id)}`}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
+              >
+                Track Participation
+              </Link>
+              {event.participationType !== 'INDIVIDUAL' ? (
+                <Link
+                  to={`/teams/discover?eventId=${encodeURIComponent(event.id)}`}
+                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-sm font-medium text-emerald-200 transition hover:bg-emerald-500/25"
+                >
+                  <Users className="h-4 w-4" />
+                  Find / Form Team
+                </Link>
+              ) : null}
+            </>
+          ) : null}
         </div>
       </section>
 
