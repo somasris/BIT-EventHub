@@ -4,6 +4,7 @@ import type {
   AccountStatus,
   AuditLog,
   AuthSession,
+  DeadlineReminderLog,
   DifficultyLevel,
   Event,
   EventCategory,
@@ -16,10 +17,21 @@ import type {
   ExtractionSourceType,
   ExtractionStatus,
   MemberProfile,
+  Notification,
+  NotificationType,
+  Participation,
+  ParticipationStatus,
   ParticipationType,
   PasswordResetToken,
   Prisma,
   SavedEvent,
+  SchedulerLock,
+  Team,
+  TeamJoinRequest,
+  TeamJoinRequestStatus,
+  TeamMember,
+  TeamMemberRole,
+  TeamStatus,
   User,
   UserRole,
 } from '../../generated/prisma/client.js';
@@ -37,6 +49,13 @@ interface StoreState {
   extractions: EventExtraction[];
   savedEvents: SavedEvent[];
   suggestions: EventSuggestion[];
+  notifications: Notification[];
+  deadlineReminderLogs: DeadlineReminderLog[];
+  schedulerLocks: SchedulerLock[];
+  teams: Team[];
+  teamMembers: TeamMember[];
+  teamJoinRequests: TeamJoinRequest[];
+  participations: Participation[];
 }
 
 function cloneState(state: StoreState): StoreState {
@@ -47,6 +66,9 @@ function matchesWhereUser(user: User, where: Record<string, unknown> | undefined
   if (!where) return true;
 
   if (typeof where.id === 'string' && user.id !== where.id) return false;
+  if (typeof where.id === 'object' && where.id !== null && 'not' in where.id) {
+    if (user.id === (where.id as { not?: string }).not) return false;
+  }
   if (typeof where.email === 'string' && user.email !== where.email) return false;
   if (typeof where.status === 'string' && user.status !== where.status) return false;
   if (typeof where.role === 'string' && user.role !== where.role) return false;
@@ -214,6 +236,13 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
     extractions: [],
     savedEvents: [],
     suggestions: [],
+    notifications: [],
+    deadlineReminderLogs: [],
+    schedulerLocks: [],
+    teams: [],
+    teamMembers: [],
+    teamJoinRequests: [],
+    participations: [],
   };
 
   function buildDelegates(getState: () => StoreState) {
@@ -507,6 +536,13 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
       },
 
       memberProfile: {
+        findUnique: async (args: { where: { userId?: string; id?: string } }) => {
+          const current = getState();
+          const found = current.profiles.find((p) =>
+            args.where.userId ? p.userId === args.where.userId : p.id === args.where.id,
+          );
+          return found ? { ...found } : null;
+        },
         upsert: async (args: {
           where: { userId: string };
           update: Partial<MemberProfile>;
@@ -1219,6 +1255,760 @@ export function createInMemoryDb(): AppDbClient & { _state: StoreState } {
           };
           current.suggestions[idx] = updated;
           return args.include ? hydrateSuggestion(updated) : { ...updated };
+        },
+      },
+
+      notification: {
+        findUnique: async (args: {
+          where: { id?: string; userId_dedupeKey?: { userId: string; dedupeKey: string } };
+        }) => {
+          const current = getState();
+          const found = args.where.userId_dedupeKey
+            ? current.notifications.find(
+                (n) =>
+                  n.userId === args.where.userId_dedupeKey!.userId &&
+                  n.dedupeKey === args.where.userId_dedupeKey!.dedupeKey,
+              )
+            : current.notifications.find((n) => n.id === args.where.id);
+          return found ? { ...found } : null;
+        },
+        findMany: async (args?: {
+          where?: { userId?: string; isRead?: boolean };
+          skip?: number;
+          take?: number;
+        }) => {
+          const current = getState();
+          const filtered = current.notifications.filter((n) => {
+            if (args?.where?.userId && n.userId !== args.where.userId) return false;
+            if (args?.where?.isRead !== undefined && n.isRead !== args.where.isRead) return false;
+            return true;
+          });
+          filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          const start = args?.skip ?? 0;
+          const end = args?.take !== undefined ? start + args.take : undefined;
+          return filtered.slice(start, end).map((n) => ({ ...n }));
+        },
+        count: async (args?: { where?: { userId?: string; isRead?: boolean } }) => {
+          const current = getState();
+          return current.notifications.filter((n) => {
+            if (args?.where?.userId && n.userId !== args.where.userId) return false;
+            if (args?.where?.isRead !== undefined && n.isRead !== args.where.isRead) return false;
+            return true;
+          }).length;
+        },
+        create: async (args: {
+          data: {
+            userId: string;
+            type: NotificationType;
+            title: string;
+            message: string;
+            entityType?: string | null;
+            entityId?: string | null;
+            actionUrl?: string | null;
+            dedupeKey?: string | null;
+          };
+        }) => {
+          const current = getState();
+          if (
+            args.data.dedupeKey &&
+            current.notifications.some(
+              (n) => n.userId === args.data.userId && n.dedupeKey === args.data.dedupeKey,
+            )
+          ) {
+            throw new Error('Unique constraint failed on Notification(userId, dedupeKey)');
+          }
+          const created: Notification = {
+            id: crypto.randomUUID(),
+            userId: args.data.userId,
+            type: args.data.type,
+            title: args.data.title,
+            message: args.data.message,
+            entityType: args.data.entityType ?? null,
+            entityId: args.data.entityId ?? null,
+            actionUrl: args.data.actionUrl ?? null,
+            dedupeKey: args.data.dedupeKey ?? null,
+            isRead: false,
+            readAt: null,
+            createdAt: new Date(),
+          };
+          current.notifications.push(created);
+          return { ...created };
+        },
+        update: async (args: { where: { id: string }; data: Partial<Notification> }) => {
+          const current = getState();
+          const idx = current.notifications.findIndex((n) => n.id === args.where.id);
+          if (idx === -1) throw new Error('Notification not found');
+          const updated: Notification = { ...current.notifications[idx]!, ...args.data };
+          current.notifications[idx] = updated;
+          return { ...updated };
+        },
+        updateMany: async (args: {
+          where: { userId?: string; isRead?: boolean };
+          data: Partial<Notification>;
+        }) => {
+          const current = getState();
+          let count = 0;
+          current.notifications = current.notifications.map((n) => {
+            if (args.where.userId && n.userId !== args.where.userId) return n;
+            if (args.where.isRead !== undefined && n.isRead !== args.where.isRead) return n;
+            count += 1;
+            return { ...n, ...args.data };
+          });
+          return { count };
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.notifications.findIndex((n) => n.id === args.where.id);
+          if (idx === -1) throw new Error('Notification not found');
+          const [removed] = current.notifications.splice(idx, 1);
+          return removed!;
+        },
+      },
+
+      deadlineReminderLog: {
+        findUnique: async (args: {
+          where: {
+            eventId_userId_reminderKind_targetDateIso: {
+              eventId: string;
+              userId: string;
+              reminderKind: string;
+              targetDateIso: string;
+            };
+          };
+        }) => {
+          const current = getState();
+          const k = args.where.eventId_userId_reminderKind_targetDateIso;
+          const found = current.deadlineReminderLogs.find(
+            (r) =>
+              r.eventId === k.eventId &&
+              r.userId === k.userId &&
+              r.reminderKind === k.reminderKind &&
+              r.targetDateIso === k.targetDateIso,
+          );
+          return found ? { ...found } : null;
+        },
+        create: async (args: {
+          data: { eventId: string; userId: string; reminderKind: string; targetDateIso: string };
+        }) => {
+          const current = getState();
+          if (
+            current.deadlineReminderLogs.some(
+              (r) =>
+                r.eventId === args.data.eventId &&
+                r.userId === args.data.userId &&
+                r.reminderKind === args.data.reminderKind &&
+                r.targetDateIso === args.data.targetDateIso,
+            )
+          ) {
+            throw new Error('Unique constraint failed on DeadlineReminderLog');
+          }
+          const created: DeadlineReminderLog = {
+            id: crypto.randomUUID(),
+            eventId: args.data.eventId,
+            userId: args.data.userId,
+            reminderKind: args.data.reminderKind,
+            targetDateIso: args.data.targetDateIso,
+            createdAt: new Date(),
+          };
+          current.deadlineReminderLogs.push(created);
+          return { ...created };
+        },
+      },
+
+      schedulerLock: {
+        findUnique: async (args: { where: { jobName: string } }) => {
+          const current = getState();
+          const found = current.schedulerLocks.find((l) => l.jobName === args.where.jobName);
+          return found ? { ...found } : null;
+        },
+        create: async (args: {
+          data: { jobName: string; lockedBy: string; lockedUntil: Date; lastRunAt?: Date | null };
+        }) => {
+          const current = getState();
+          const created: SchedulerLock = {
+            jobName: args.data.jobName,
+            lockedBy: args.data.lockedBy,
+            lockedUntil: args.data.lockedUntil,
+            lastRunAt: args.data.lastRunAt ?? null,
+            updatedAt: new Date(),
+          };
+          current.schedulerLocks.push(created);
+          return { ...created };
+        },
+        update: async (args: { where: { jobName: string }; data: Partial<SchedulerLock> }) => {
+          const current = getState();
+          const idx = current.schedulerLocks.findIndex((l) => l.jobName === args.where.jobName);
+          if (idx === -1) throw new Error('SchedulerLock not found');
+          const updated: SchedulerLock = {
+            ...current.schedulerLocks[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.schedulerLocks[idx] = updated;
+          return { ...updated };
+        },
+      },
+
+      team: {
+        findUnique: async (args: { where: { id: string }; include?: unknown }) => {
+          const current = getState();
+          const found = current.teams.find((t) => t.id === args.where.id);
+          if (!found) return null;
+          if (!args.include) return { ...found };
+          const event = current.events.find((e) => e.id === found.eventId)!;
+          const cat = current.categories.find((c) => c.id === event.categoryId)!;
+          const leader = hydrateUser(current.users.find((u) => u.id === found.leaderId)!);
+          const members = current.teamMembers
+            .filter((m) => m.teamId === found.id)
+            .sort((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime())
+            .map((m) => ({
+              ...m,
+              user: hydrateUser(current.users.find((u) => u.id === m.userId)!),
+            }));
+          const joinRequests = current.teamJoinRequests
+            .filter((r) => r.teamId === found.id)
+            .map((r) => ({ id: r.id, applicantId: r.applicantId, status: r.status }));
+          return {
+            ...found,
+            event: { ...event, category: { id: cat.id, name: cat.name, slug: cat.slug } },
+            leader,
+            members,
+            joinRequests,
+          };
+        },
+        findFirst: async (args?: { where?: Record<string, unknown> }) => {
+          const current = getState();
+          const found = current.teams.find((t) => {
+            const w = args?.where;
+            if (!w) return true;
+            if (typeof w.eventId === 'string' && t.eventId !== w.eventId) return false;
+            if (typeof w.leaderId === 'string' && t.leaderId !== w.leaderId) return false;
+            if (w.status && typeof w.status === 'object' && 'in' in w.status) {
+              if (!(w.status as { in: TeamStatus[] }).in.includes(t.status)) return false;
+            }
+            return true;
+          });
+          return found ? { ...found } : null;
+        },
+        findMany: async (args?: { where?: Record<string, unknown>; include?: unknown }) => {
+          const current = getState();
+          const filtered = current.teams.filter((t) => {
+            const w = args?.where;
+            if (!w) return true;
+            if (typeof w.eventId === 'string' && t.eventId !== w.eventId) return false;
+            if (typeof w.status === 'string' && t.status !== w.status) return false;
+            if (w.status && typeof w.status === 'object') {
+              const st = w.status as { not?: TeamStatus; in?: TeamStatus[] };
+              if (st.not && t.status === st.not) return false;
+              if (st.in && !st.in.includes(t.status)) return false;
+            }
+            if (w.members && typeof w.members === 'object' && 'some' in w.members) {
+              const someUserId = (w.members as { some: { userId: string } }).some.userId;
+              if (!current.teamMembers.some((m) => m.teamId === t.id && m.userId === someUserId)) {
+                return false;
+              }
+            }
+            if (w.event && typeof w.event === 'object') {
+              const ev = current.events.find((e) => e.id === t.eventId);
+              const ew = w.event as {
+                status?: EventStatus;
+                participationType?: { in?: ParticipationType[] };
+              };
+              if (!ev) return false;
+              if (ew.status && ev.status !== ew.status) return false;
+              if (
+                ew.participationType?.in &&
+                !ew.participationType.in.includes(ev.participationType)
+              ) {
+                return false;
+              }
+            }
+            return true;
+          });
+          filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          return filtered.map((found) => {
+            if (!args?.include) return { ...found };
+            const event = current.events.find((e) => e.id === found.eventId)!;
+            const cat = current.categories.find((c) => c.id === event.categoryId)!;
+            const leader = hydrateUser(current.users.find((u) => u.id === found.leaderId)!);
+            const members = current.teamMembers
+              .filter((m) => m.teamId === found.id)
+              .sort((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime())
+              .map((m) => ({
+                ...m,
+                user: hydrateUser(current.users.find((u) => u.id === m.userId)!),
+              }));
+            const joinRequests = current.teamJoinRequests
+              .filter((r) => r.teamId === found.id)
+              .map((r) => ({ id: r.id, applicantId: r.applicantId, status: r.status }));
+            return {
+              ...found,
+              event: { ...event, category: { id: cat.id, name: cat.name, slug: cat.slug } },
+              leader,
+              members,
+              joinRequests,
+            };
+          });
+        },
+        create: async (args: {
+          data: {
+            eventId: string;
+            leaderId: string;
+            name: string;
+            description: string;
+            requiredSkills?: string[];
+            maxMembers: number;
+            collaborationNote?: string | null;
+            status?: TeamStatus;
+          };
+        }) => {
+          const current = getState();
+          const now = new Date();
+          const created: Team = {
+            id: crypto.randomUUID(),
+            eventId: args.data.eventId,
+            leaderId: args.data.leaderId,
+            name: args.data.name,
+            description: args.data.description,
+            requiredSkills: args.data.requiredSkills ?? [],
+            maxMembers: args.data.maxMembers,
+            collaborationNote: args.data.collaborationNote ?? null,
+            status: args.data.status ?? 'OPEN',
+            createdAt: now,
+            updatedAt: now,
+          };
+          current.teams.push(created);
+          return { ...created };
+        },
+        update: async (args: { where: { id: string }; data: Partial<Team>; include?: unknown }) => {
+          const current = getState();
+          const idx = current.teams.findIndex((t) => t.id === args.where.id);
+          if (idx === -1) throw new Error('Team not found');
+          const updated: Team = {
+            ...current.teams[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.teams[idx] = updated;
+          if (!args.include) return { ...updated };
+          const event = current.events.find((e) => e.id === updated.eventId)!;
+          const cat = current.categories.find((c) => c.id === event.categoryId)!;
+          const leader = hydrateUser(current.users.find((u) => u.id === updated.leaderId)!);
+          const members = current.teamMembers
+            .filter((m) => m.teamId === updated.id)
+            .map((m) => ({
+              ...m,
+              user: hydrateUser(current.users.find((u) => u.id === m.userId)!),
+            }));
+          const joinRequests = current.teamJoinRequests
+            .filter((r) => r.teamId === updated.id)
+            .map((r) => ({ id: r.id, applicantId: r.applicantId, status: r.status }));
+          return {
+            ...updated,
+            event: { ...event, category: { id: cat.id, name: cat.name, slug: cat.slug } },
+            leader,
+            members,
+            joinRequests,
+          };
+        },
+      },
+
+      teamMember: {
+        findUnique: async (args: {
+          where: { teamId_userId?: { teamId: string; userId: string }; id?: string };
+        }) => {
+          const current = getState();
+          const found = args.where.teamId_userId
+            ? current.teamMembers.find(
+                (m) =>
+                  m.teamId === args.where.teamId_userId!.teamId &&
+                  m.userId === args.where.teamId_userId!.userId,
+              )
+            : current.teamMembers.find((m) => m.id === args.where.id);
+          return found ? { ...found } : null;
+        },
+        findMany: async (args?: {
+          where?: {
+            teamId?: string;
+            userId?: string;
+            team?: { eventId?: string; status?: { not?: TeamStatus } };
+          };
+        }) => {
+          const current = getState();
+          return current.teamMembers
+            .filter((m) => {
+              if (args?.where?.teamId && m.teamId !== args.where.teamId) return false;
+              if (args?.where?.userId && m.userId !== args.where.userId) return false;
+              if (args?.where?.team) {
+                const t = current.teams.find((x) => x.id === m.teamId);
+                if (!t) return false;
+                if (args.where.team.eventId && t.eventId !== args.where.team.eventId) return false;
+                if (args.where.team.status?.not && t.status === args.where.team.status.not) {
+                  return false;
+                }
+              }
+              return true;
+            })
+            .map((m) => ({ ...m }));
+        },
+        count: async (args?: { where?: { teamId?: string } }) => {
+          const current = getState();
+          return current.teamMembers.filter(
+            (m) => !args?.where?.teamId || m.teamId === args.where.teamId,
+          ).length;
+        },
+        create: async (args: {
+          data: { teamId: string; userId: string; role?: TeamMemberRole };
+        }) => {
+          const current = getState();
+          if (
+            current.teamMembers.some(
+              (m) => m.teamId === args.data.teamId && m.userId === args.data.userId,
+            )
+          ) {
+            throw new Error('Unique constraint failed on TeamMember(teamId, userId)');
+          }
+          const created: TeamMember = {
+            id: crypto.randomUUID(),
+            teamId: args.data.teamId,
+            userId: args.data.userId,
+            role: args.data.role ?? 'MEMBER',
+            joinedAt: new Date(),
+          };
+          current.teamMembers.push(created);
+          return { ...created };
+        },
+        update: async (args: { where: { id: string }; data: Partial<TeamMember> }) => {
+          const current = getState();
+          const idx = current.teamMembers.findIndex((m) => m.id === args.where.id);
+          if (idx === -1) throw new Error('TeamMember not found');
+          const updated: TeamMember = { ...current.teamMembers[idx]!, ...args.data };
+          current.teamMembers[idx] = updated;
+          return { ...updated };
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.teamMembers.findIndex((m) => m.id === args.where.id);
+          if (idx === -1) throw new Error('TeamMember not found');
+          const [removed] = current.teamMembers.splice(idx, 1);
+          return removed!;
+        },
+      },
+
+      teamJoinRequest: {
+        findUnique: async (args: { where: { id: string }; include?: unknown }) => {
+          const current = getState();
+          const found = current.teamJoinRequests.find((r) => r.id === args.where.id);
+          if (!found) return null;
+          if (!args.include) return { ...found };
+          const team = current.teams.find((t) => t.id === found.teamId)!;
+          const event = current.events.find((e) => e.id === team.eventId)!;
+          const applicant = hydrateUser(current.users.find((u) => u.id === found.applicantId)!);
+          return {
+            ...found,
+            team: {
+              id: team.id,
+              name: team.name,
+              status: team.status,
+              event: { title: event.title },
+            },
+            applicant,
+          };
+        },
+        findFirst: async (args?: {
+          where?: { teamId?: string; applicantId?: string; status?: TeamJoinRequestStatus };
+        }) => {
+          const current = getState();
+          const found = current.teamJoinRequests.find((r) => {
+            if (args?.where?.teamId && r.teamId !== args.where.teamId) return false;
+            if (args?.where?.applicantId && r.applicantId !== args.where.applicantId) return false;
+            if (args?.where?.status && r.status !== args.where.status) return false;
+            return true;
+          });
+          return found ? { ...found } : null;
+        },
+        findMany: async (args?: {
+          where?: { teamId?: string; applicantId?: string; status?: TeamJoinRequestStatus };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const filtered = current.teamJoinRequests.filter((r) => {
+            if (args?.where?.teamId && r.teamId !== args.where.teamId) return false;
+            if (args?.where?.applicantId && r.applicantId !== args.where.applicantId) return false;
+            if (args?.where?.status && r.status !== args.where.status) return false;
+            return true;
+          });
+          filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          return filtered.map((found) => {
+            if (!args?.include) return { ...found };
+            const team = current.teams.find((t) => t.id === found.teamId)!;
+            const event = current.events.find((e) => e.id === team.eventId)!;
+            const applicant = hydrateUser(current.users.find((u) => u.id === found.applicantId)!);
+            return {
+              ...found,
+              team: {
+                id: team.id,
+                name: team.name,
+                status: team.status,
+                event: { title: event.title },
+              },
+              applicant,
+            };
+          });
+        },
+        create: async (args: {
+          data: {
+            teamId: string;
+            applicantId: string;
+            message?: string | null;
+            status?: TeamJoinRequestStatus;
+          };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const now = new Date();
+          const created: TeamJoinRequest = {
+            id: crypto.randomUUID(),
+            teamId: args.data.teamId,
+            applicantId: args.data.applicantId,
+            message: args.data.message ?? null,
+            status: args.data.status ?? 'PENDING',
+            reviewedById: null,
+            reviewedAt: null,
+            decisionNote: null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          current.teamJoinRequests.push(created);
+          if (!args.include) return { ...created };
+          const team = current.teams.find((t) => t.id === created.teamId)!;
+          const event = current.events.find((e) => e.id === team.eventId)!;
+          const applicant = hydrateUser(current.users.find((u) => u.id === created.applicantId)!);
+          return {
+            ...created,
+            team: {
+              id: team.id,
+              name: team.name,
+              status: team.status,
+              event: { title: event.title },
+            },
+            applicant,
+          };
+        },
+        update: async (args: {
+          where: { id: string };
+          data: Partial<TeamJoinRequest>;
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const idx = current.teamJoinRequests.findIndex((r) => r.id === args.where.id);
+          if (idx === -1) throw new Error('TeamJoinRequest not found');
+          const updated: TeamJoinRequest = {
+            ...current.teamJoinRequests[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.teamJoinRequests[idx] = updated;
+          if (!args.include) return { ...updated };
+          const team = current.teams.find((t) => t.id === updated.teamId)!;
+          const event = current.events.find((e) => e.id === team.eventId)!;
+          const applicant = hydrateUser(current.users.find((u) => u.id === updated.applicantId)!);
+          return {
+            ...updated,
+            team: {
+              id: team.id,
+              name: team.name,
+              status: team.status,
+              event: { title: event.title },
+            },
+            applicant,
+          };
+        },
+      },
+
+      participation: {
+        findUnique: async (args: {
+          where: { id?: string; userId_eventId?: { userId: string; eventId: string } };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const found = args.where.userId_eventId
+            ? current.participations.find(
+                (p) =>
+                  p.userId === args.where.userId_eventId!.userId &&
+                  p.eventId === args.where.userId_eventId!.eventId,
+              )
+            : current.participations.find((p) => p.id === args.where.id);
+          if (!found) return null;
+          if (!args.include) return { ...found };
+          const user = hydrateUser(current.users.find((u) => u.id === found.userId)!);
+          const event = found.eventId
+            ? current.events.find((e) => e.id === found.eventId)
+            : undefined;
+          const cat = event ? current.categories.find((c) => c.id === event.categoryId) : undefined;
+          const team = found.teamId ? current.teams.find((t) => t.id === found.teamId) : undefined;
+          return {
+            ...found,
+            user,
+            event:
+              event && cat
+                ? { ...event, category: { id: cat.id, name: cat.name, slug: cat.slug } }
+                : null,
+            team: team ? { id: team.id, name: team.name, status: team.status } : null,
+          };
+        },
+        findMany: async (args?: {
+          where?: {
+            userId?: string;
+            eventId?: string;
+            status?:
+              ParticipationStatus | { not?: ParticipationStatus; in?: ParticipationStatus[] };
+          };
+          include?: unknown;
+          take?: number;
+        }) => {
+          const current = getState();
+          const filtered = current.participations.filter((p) => {
+            if (args?.where?.userId && p.userId !== args.where.userId) return false;
+            if (args?.where?.eventId && p.eventId !== args.where.eventId) return false;
+            if (args?.where?.status) {
+              if (typeof args.where.status === 'string') {
+                if (p.status !== args.where.status) return false;
+              } else {
+                if (args.where.status.not && p.status === args.where.status.not) return false;
+                if (args.where.status.in && !args.where.status.in.includes(p.status)) return false;
+              }
+            }
+            return true;
+          });
+          filtered.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+          const sliced = args?.take !== undefined ? filtered.slice(0, args.take) : filtered;
+          return sliced.map((found) => {
+            if (!args?.include) return { ...found };
+            const user = hydrateUser(current.users.find((u) => u.id === found.userId)!);
+            const event = found.eventId
+              ? current.events.find((e) => e.id === found.eventId)
+              : undefined;
+            const cat = event
+              ? current.categories.find((c) => c.id === event.categoryId)
+              : undefined;
+            const team = found.teamId
+              ? current.teams.find((t) => t.id === found.teamId)
+              : undefined;
+            return {
+              ...found,
+              user,
+              event:
+                event && cat
+                  ? { ...event, category: { id: cat.id, name: cat.name, slug: cat.slug } }
+                  : null,
+              team: team ? { id: team.id, name: team.name, status: team.status } : null,
+            };
+          });
+        },
+        create: async (args: {
+          data: {
+            userId: string;
+            eventId?: string | null;
+            teamId?: string | null;
+            participationType?: ParticipationType;
+            status?: ParticipationStatus;
+            registeredAt?: Date | null;
+            participatedAt?: Date | null;
+            outcome?: string | null;
+            notes?: string | null;
+            proofReference?: string | null;
+            eventTitleSnapshot: string;
+            categoryNameSnapshot?: string | null;
+          };
+          include?: unknown;
+        }) => {
+          const current = getState();
+          if (
+            args.data.eventId &&
+            current.participations.some(
+              (p) => p.userId === args.data.userId && p.eventId === args.data.eventId,
+            )
+          ) {
+            throw new Error('Unique constraint failed on Participation(userId, eventId)');
+          }
+          const now = new Date();
+          const created: Participation = {
+            id: crypto.randomUUID(),
+            userId: args.data.userId,
+            eventId: args.data.eventId ?? null,
+            teamId: args.data.teamId ?? null,
+            participationType: args.data.participationType ?? 'INDIVIDUAL',
+            status: args.data.status ?? 'INTERESTED',
+            registeredAt: args.data.registeredAt ?? null,
+            participatedAt: args.data.participatedAt ?? null,
+            outcome: args.data.outcome ?? null,
+            notes: args.data.notes ?? null,
+            proofReference: args.data.proofReference ?? null,
+            eventTitleSnapshot: args.data.eventTitleSnapshot,
+            categoryNameSnapshot: args.data.categoryNameSnapshot ?? null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          current.participations.push(created);
+          if (!args.include) return { ...created };
+          const user = hydrateUser(current.users.find((u) => u.id === created.userId)!);
+          const event = created.eventId
+            ? current.events.find((e) => e.id === created.eventId)
+            : undefined;
+          const cat = event ? current.categories.find((c) => c.id === event.categoryId) : undefined;
+          const team = created.teamId
+            ? current.teams.find((t) => t.id === created.teamId)
+            : undefined;
+          return {
+            ...created,
+            user,
+            event:
+              event && cat
+                ? { ...event, category: { id: cat.id, name: cat.name, slug: cat.slug } }
+                : null,
+            team: team ? { id: team.id, name: team.name, status: team.status } : null,
+          };
+        },
+        update: async (args: {
+          where: { id: string };
+          data: Partial<Participation>;
+          include?: unknown;
+        }) => {
+          const current = getState();
+          const idx = current.participations.findIndex((p) => p.id === args.where.id);
+          if (idx === -1) throw new Error('Participation not found');
+          const updated: Participation = {
+            ...current.participations[idx]!,
+            ...args.data,
+            updatedAt: new Date(),
+          };
+          current.participations[idx] = updated;
+          if (!args.include) return { ...updated };
+          const user = hydrateUser(current.users.find((u) => u.id === updated.userId)!);
+          const event = updated.eventId
+            ? current.events.find((e) => e.id === updated.eventId)
+            : undefined;
+          const cat = event ? current.categories.find((c) => c.id === event.categoryId) : undefined;
+          const team = updated.teamId
+            ? current.teams.find((t) => t.id === updated.teamId)
+            : undefined;
+          return {
+            ...updated,
+            user,
+            event:
+              event && cat
+                ? { ...event, category: { id: cat.id, name: cat.name, slug: cat.slug } }
+                : null,
+            team: team ? { id: team.id, name: team.name, status: team.status } : null,
+          };
+        },
+        delete: async (args: { where: { id: string } }) => {
+          const current = getState();
+          const idx = current.participations.findIndex((p) => p.id === args.where.id);
+          if (idx === -1) throw new Error('Participation not found');
+          const [removed] = current.participations.splice(idx, 1);
+          return removed!;
         },
       },
     };

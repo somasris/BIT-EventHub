@@ -8,12 +8,18 @@ import {
   EVENT_MODES,
   EVENT_STATUSES,
   EVENT_SUGGESTION_STATUSES,
+  NOTIFICATION_TYPES,
+  PARTICIPATION_STATUSES,
   PARTICIPATION_TYPES,
   REGISTRATION_DISPLAY_STATUSES,
+  TEAM_STATUSES,
   USER_ROLES,
   adminApproveSuggestionSchema,
+  adminCorrectParticipationSchema,
   createEventSchema,
   createEventSuggestionSchema,
+  createParticipationSchema,
+  createTeamSchema,
   getEventRegistrationStatus,
   healthResponseSchema,
   paginationQuerySchema,
@@ -171,5 +177,44 @@ describe('@bit-event-hub/shared', () => {
       ),
     ).toBe('UPCOMING');
     expect(getEventRegistrationStatus({}, now)).toBe('UNSPECIFIED');
+  });
+
+  it('validates Phase 5 notification, team, and participation schemas', () => {
+    expect(NOTIFICATION_TYPES).toContain('DEADLINE_APPROACHING');
+    expect(TEAM_STATUSES).toEqual(['OPEN', 'CLOSED', 'DISBANDED']);
+    expect(PARTICIPATION_STATUSES).toEqual([
+      'INTERESTED',
+      'REGISTERED',
+      'PARTICIPATING',
+      'COMPLETED',
+      'WITHDRAWN',
+    ]);
+
+    expect(
+      createTeamSchema.safeParse({
+        eventId: 'ev-1',
+        name: 'Team Nova',
+        description: 'Building an AI cloud tool for students.',
+        requiredSkills: ['TypeScript', 'React'],
+        maxMembers: 4,
+      }).success,
+    ).toBe(true);
+
+    // Individual participation cannot link to a team
+    expect(
+      createParticipationSchema.safeParse({
+        eventId: 'ev-1',
+        participationType: 'INDIVIDUAL',
+        teamId: 'team-1',
+      }).success,
+    ).toBe(false);
+
+    // Admin correction requires an explicit audit reason
+    expect(
+      adminCorrectParticipationSchema.safeParse({
+        status: 'COMPLETED',
+        correctionReason: 'ok',
+      }).success,
+    ).toBe(false);
   });
 });
