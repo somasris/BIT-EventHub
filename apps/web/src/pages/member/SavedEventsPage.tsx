@@ -8,6 +8,7 @@ import { useSavedEvents } from '../../features/member/useSavedEvents';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { webEnv } from '../../services/env';
 import { formatDateTimeDisplay } from '../../utils/dateHelpers';
+import { toSafeExternalHref } from '../../utils/urlHelpers';
 
 export function SavedEventsPage() {
   useDocumentTitle(`Saved Events — ${webEnv.appName}`);
@@ -161,17 +162,22 @@ export function SavedEventsPage() {
                         View Details
                       </Link>
                     ) : null}
-                    {item.isAvailable && ev.registrationUrl ? (
-                      <a
-                        href={ev.registrationUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
-                      >
-                        Register
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ) : null}
+                    {(() => {
+                      const safeUrl = item.isAvailable
+                        ? toSafeExternalHref(ev.registrationUrl)
+                        : null;
+                      return safeUrl ? (
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+                        >
+                          Register
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : null;
+                    })()}
                   </div>
 
                   <button

@@ -9,6 +9,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { webEnv } from '../../services/env';
 import { memberPortalApi } from '../../services/memberPortalApi';
 import { formatDateTimeDisplay, formatShortDate } from '../../utils/dateHelpers';
+import { toSafeExternalHref } from '../../utils/urlHelpers';
 
 export function MySuggestionsPage() {
   useDocumentTitle(`My Event Suggestions — ${webEnv.appName}`);
@@ -152,28 +153,34 @@ export function MySuggestionsPage() {
               <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400">
                 <span>Reg Deadline: {formatDateTimeDisplay(sug.registrationDeadline)}</span>
                 <span>Event Start: {formatDateTimeDisplay(sug.eventStartDate)}</span>
-                {sug.officialUrl ? (
-                  <a
-                    href={sug.officialUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-slate-700 hover:underline dark:text-slate-300"
-                  >
-                    Official URL
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                ) : null}
-                {sug.registrationUrl ? (
-                  <a
-                    href={sug.registrationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-slate-700 hover:underline dark:text-slate-300"
-                  >
-                    Registration URL
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                ) : null}
+                {(() => {
+                  const safeOfficial = toSafeExternalHref(sug.officialUrl);
+                  return safeOfficial ? (
+                    <a
+                      href={safeOfficial}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-slate-700 hover:underline dark:text-slate-300"
+                    >
+                      Official URL
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : null;
+                })()}
+                {(() => {
+                  const safeReg = toSafeExternalHref(sug.registrationUrl);
+                  return safeReg ? (
+                    <a
+                      href={safeReg}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-slate-700 hover:underline dark:text-slate-300"
+                    >
+                      Registration URL
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : null;
+                })()}
               </div>
 
               {sug.status === 'REJECTED' ? (

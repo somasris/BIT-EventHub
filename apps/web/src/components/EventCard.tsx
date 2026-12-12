@@ -3,6 +3,7 @@ import { ArrowUpRight, Calendar, Clock, ExternalLink, Sparkles, Users } from 'lu
 import { Link } from 'react-router-dom';
 import { formatShortDate } from '../utils/dateHelpers';
 import { formatYearLabel } from '../utils/formHelpers';
+import { toSafeExternalHref } from '../utils/urlHelpers';
 import { BookmarkButton } from './BookmarkButton';
 import { EventModeBadge, RegistrationStatusBadge } from './EventBadges';
 
@@ -79,17 +80,20 @@ export function EventCard({ event }: { event: EventDto }) {
             View Details
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
-          {event.registrationUrl ? (
-            <a
-              href={event.registrationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-slate-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
-            >
-              Register
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          ) : null}
+          {(() => {
+            const safeRegUrl = toSafeExternalHref(event.registrationUrl);
+            return safeRegUrl ? (
+              <a
+                href={safeRegUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1 rounded-lg bg-slate-950 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+              >
+                Register
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ) : null;
+          })()}
           <BookmarkButton eventId={event.id} eventTitle={event.title} variant="compact" />
         </div>
       </div>

@@ -32,6 +32,7 @@ import {
 import { useState } from 'react';
 import { fromDatetimeLocalValue, toDatetimeLocalValue } from '../../utils/dateHelpers';
 import { formatYearLabel, parseCommaTags } from '../../utils/formHelpers';
+import { toSafeExternalHref } from '../../utils/urlHelpers';
 import { AlertBanner } from '../AlertBanner';
 import { FormField, INPUT_CLASS } from '../FormField';
 
@@ -99,11 +100,6 @@ interface EventFormProps {
   onSubmitCreate?: (input: CreateEventInput) => void;
   onSubmitEdit?: (input: UpdateEventInput) => void;
   onSubmitExtractionDraft?: (input: Omit<SaveExtractionDraftInput, 'ignoreDuplicates'>) => void;
-}
-
-function isValidHttpUrl(val: string): boolean {
-  const trimmed = val.trim();
-  return trimmed.startsWith('https://') || trimmed.startsWith('http://');
 }
 
 function FieldEvidenceBadge({
@@ -1258,18 +1254,21 @@ export function EventForm({
                 placeholder="https://unstop.com/..."
                 className={INPUT_CLASS}
               />
-              {isValidHttpUrl(officialRegistrationUrl) ? (
-                <a
-                  href={officialRegistrationUrl.trim()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Preview official registration link"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  Open
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              ) : null}
+              {(() => {
+                const safeUrl = toSafeExternalHref(officialRegistrationUrl);
+                return safeUrl ? (
+                  <a
+                    href={safeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Preview official registration link"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    Open
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                ) : null;
+              })()}
             </div>
             <FieldEvidenceBadge
               evidence={findEvidence('officialRegistrationUrl') ?? findEvidence('registrationUrl')}
@@ -1295,18 +1294,21 @@ export function EventForm({
                 placeholder="https://docs.google.com/forms/..."
                 className={INPUT_CLASS}
               />
-              {isValidHttpUrl(collegeProofSubmissionUrl) ? (
-                <a
-                  href={collegeProofSubmissionUrl.trim()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Preview college proof submission link"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  Open
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              ) : null}
+              {(() => {
+                const safeProofUrl = toSafeExternalHref(collegeProofSubmissionUrl);
+                return safeProofUrl ? (
+                  <a
+                    href={safeProofUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Preview college proof submission link"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    Open
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                ) : null;
+              })()}
             </div>
             <FieldEvidenceBadge
               evidence={findEvidence('collegeProofSubmissionUrl')}

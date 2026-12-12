@@ -13,4 +13,23 @@ export default defineConfig({
   server: {
     port: 5173,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react-router')) return 'router-vendor';
+            if (id.includes('@tanstack/react-query')) return 'query-vendor';
+            if (id.includes('lucide-react')) return 'icons-vendor';
+            if (id.includes('/zod/')) return 'zod-vendor';
+            if (id.includes('react-dom') || id.includes('/react/')) return 'react-vendor';
+          }
+          if (id.includes('packages/shared')) {
+            return 'shared-schemas';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 });

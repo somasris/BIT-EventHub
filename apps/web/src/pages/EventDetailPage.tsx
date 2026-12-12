@@ -23,6 +23,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { webEnv } from '../services/env';
 import { publicEventsApi } from '../services/eventsApi';
 import { experiencesApi } from '../services/phase6Api';
+import { toSafeExternalHref } from '../utils/urlHelpers';
 import { formatDateTimeDisplay, formatShortDate } from '../utils/dateHelpers';
 import { formatYearLabel } from '../utils/formHelpers';
 
@@ -147,46 +148,57 @@ export function EventDetailPage() {
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          {event.officialRegistrationUrl || event.registrationUrl ? (
-            <a
-              href={event.officialRegistrationUrl ?? event.registrationUrl!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
-            >
-              Register on Official Portal
-              <ExternalLink className="h-4 w-4" />
-            </a>
-          ) : (
-            <span className="rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              Registration link: Not specified
-            </span>
-          )}
+          {(() => {
+            const safeOfficialReg = toSafeExternalHref(
+              event.officialRegistrationUrl ?? event.registrationUrl,
+            );
+            return safeOfficialReg ? (
+              <a
+                href={safeOfficialReg}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+              >
+                Register on Official Portal
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            ) : (
+              <span className="rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                Registration link: Not specified
+              </span>
+            );
+          })()}
 
-          {event.collegeProofSubmissionUrl ? (
-            <a
-              href={event.collegeProofSubmissionUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-            >
-              <FileCheck className="h-4 w-4" />
-              Submit College Registration Proof
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          ) : null}
+          {(() => {
+            const safeProofUrl = toSafeExternalHref(event.collegeProofSubmissionUrl);
+            return safeProofUrl ? (
+              <a
+                href={safeProofUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              >
+                <FileCheck className="h-4 w-4" />
+                Submit College Registration Proof
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            ) : null;
+          })()}
 
-          {event.officialWebsite ? (
-            <a
-              href={event.officialWebsite}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <Globe className="h-4 w-4" />
-              Official Website
-            </a>
-          ) : null}
+          {(() => {
+            const safeWebsite = toSafeExternalHref(event.officialWebsite);
+            return safeWebsite ? (
+              <a
+                href={safeWebsite}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <Globe className="h-4 w-4" />
+                Official Website
+              </a>
+            ) : null;
+          })()}
 
           <BookmarkButton eventId={event.id} eventTitle={event.title} />
 

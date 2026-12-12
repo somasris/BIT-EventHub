@@ -25,6 +25,7 @@ import {
   fromDatetimeLocalValue,
   toDatetimeLocalValue,
 } from '../../utils/dateHelpers';
+import { toSafeExternalHref } from '../../utils/urlHelpers';
 
 interface SuggestionReviewEditorProps {
   suggestion: EventSuggestionDto;
@@ -579,28 +580,34 @@ export function AdminSuggestionReviewPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {suggestion.officialUrl ? (
-            <a
-              href={suggestion.officialUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              Official URL
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          ) : null}
-          {suggestion.registrationUrl ? (
-            <a
-              href={suggestion.registrationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              Registration URL
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          ) : null}
+          {(() => {
+            const safeOfficial = toSafeExternalHref(suggestion.officialUrl);
+            return safeOfficial ? (
+              <a
+                href={safeOfficial}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Official URL
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ) : null;
+          })()}
+          {(() => {
+            const safeReg = toSafeExternalHref(suggestion.registrationUrl);
+            return safeReg ? (
+              <a
+                href={safeReg}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Registration URL
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ) : null;
+          })()}
         </div>
       </div>
 
