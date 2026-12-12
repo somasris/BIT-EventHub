@@ -9,15 +9,21 @@ import type {
 } from '@bit-event-hub/shared';
 
 const EVENT_STATUS_CLASSES: Record<EventStatus, string> = {
-  PUBLISHED: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300',
-  DRAFT: 'border-amber-500/30 bg-amber-500/15 text-amber-300',
-  ARCHIVED: 'border-slate-600 bg-slate-800 text-slate-300',
+  PUBLISHED:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  DRAFT:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+  ARCHIVED:
+    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300',
 };
 
 const MODE_CLASSES: Record<EventMode, string> = {
-  ONLINE: 'border-sky-500/30 bg-sky-500/15 text-sky-300',
-  OFFLINE: 'border-purple-500/30 bg-purple-500/15 text-purple-300',
-  HYBRID: 'border-teal-500/30 bg-teal-500/15 text-teal-300',
+  ONLINE:
+    'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300',
+  OFFLINE:
+    'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
+  HYBRID:
+    'border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300',
 };
 
 const REGISTRATION_STATUS_CONFIG: Record<
@@ -26,30 +32,70 @@ const REGISTRATION_STATUS_CONFIG: Record<
 > = {
   OPEN: {
     label: 'Open',
-    className: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300',
+    className:
+      'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
   },
   CLOSING_SOON: {
     label: 'Closing Soon',
-    className: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
+    className:
+      'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300',
   },
   CLOSED: {
     label: 'Closed',
-    className: 'border-slate-700 bg-slate-800 text-slate-400',
+    className:
+      'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
   },
   UPCOMING: {
     label: 'Opens Soon',
-    className: 'border-sky-500/30 bg-sky-500/15 text-sky-300',
+    className:
+      'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300',
   },
   UNSPECIFIED: {
     label: 'Dates TBD',
-    className: 'border-slate-700 bg-slate-800/80 text-slate-400',
+    className:
+      'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400',
   },
 };
 
 const SUGGESTION_STATUS_CLASSES: Record<EventSuggestionStatus, string> = {
-  PENDING: 'border-amber-500/30 bg-amber-500/15 text-amber-300',
-  APPROVED: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300',
-  REJECTED: 'border-rose-500/30 bg-rose-500/15 text-rose-300',
+  PENDING:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+  APPROVED:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  REJECTED:
+    'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300',
+};
+
+const TEAM_STATUS_CLASSES: Record<TeamStatus, string> = {
+  OPEN: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  CLOSED:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+  DISBANDED:
+    'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
+};
+
+const JOIN_REQUEST_STATUS_CLASSES: Record<TeamJoinRequestStatus, string> = {
+  PENDING:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+  APPROVED:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  REJECTED:
+    'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300',
+  WITHDRAWN:
+    'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
+};
+
+const PARTICIPATION_STATUS_CLASSES: Record<ParticipationStatus, string> = {
+  INTERESTED:
+    'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300',
+  REGISTERED:
+    'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300',
+  PARTICIPATING:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+  COMPLETED:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  WITHDRAWN:
+    'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
 };
 
 export function EventStatusBadge({ status }: { status: EventStatus }) {
@@ -92,27 +138,6 @@ export function SuggestionStatusBadge({ status }: { status: EventSuggestionStatu
     </span>
   );
 }
-
-const TEAM_STATUS_CLASSES: Record<TeamStatus, string> = {
-  OPEN: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300',
-  CLOSED: 'border-amber-500/30 bg-amber-500/15 text-amber-300',
-  DISBANDED: 'border-slate-700 bg-slate-800 text-slate-400',
-};
-
-const JOIN_REQUEST_STATUS_CLASSES: Record<TeamJoinRequestStatus, string> = {
-  PENDING: 'border-amber-500/30 bg-amber-500/15 text-amber-300',
-  APPROVED: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300',
-  REJECTED: 'border-rose-500/30 bg-rose-500/15 text-rose-300',
-  WITHDRAWN: 'border-slate-700 bg-slate-800 text-slate-400',
-};
-
-const PARTICIPATION_STATUS_CLASSES: Record<ParticipationStatus, string> = {
-  INTERESTED: 'border-sky-500/30 bg-sky-500/15 text-sky-300',
-  REGISTERED: 'border-indigo-500/30 bg-indigo-500/15 text-indigo-300',
-  PARTICIPATING: 'border-amber-500/30 bg-amber-500/15 text-amber-300',
-  COMPLETED: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300',
-  WITHDRAWN: 'border-slate-700 bg-slate-800 text-slate-400',
-};
 
 export function TeamStatusBadge({ status }: { status: TeamStatus }) {
   return (

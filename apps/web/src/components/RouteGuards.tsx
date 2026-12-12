@@ -5,7 +5,7 @@ import { useAuth } from '../features/auth/useAuth';
 function LoadingScreen() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-6 py-4 text-sm text-slate-300">
+      <div className="surface-card px-6 py-4 text-sm text-slate-600 dark:text-slate-300">
         Verifying your session...
       </div>
     </div>

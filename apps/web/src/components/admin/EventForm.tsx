@@ -199,8 +199,10 @@ export function EventForm({
       {serverError ? <AlertBanner variant="error">{serverError}</AlertBanner> : null}
 
       {/* 1. Basic Information */}
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <h2 className="text-base font-semibold text-white">1. Basic Information</h2>
+      <section className="surface-card space-y-4 p-6">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+          1. Basic Information
+        </h2>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="ev-title" label="Event Title" error={fieldErrors.title} required>
@@ -286,36 +288,36 @@ export function EventForm({
           />
         </FormField>
 
-        <label className="flex items-center gap-2 text-sm text-slate-200">
+        <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
           <input
             type="checkbox"
             checked={featured}
             onChange={(e) => setFeatured(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-600 bg-slate-900"
+            className="h-4 w-4 rounded border-slate-300 bg-white text-blue-600 dark:border-slate-600 dark:bg-slate-900"
           />
           Highlight as Featured Event on the public landing page
         </label>
       </section>
 
       {/* 2. Eligibility */}
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <h2 className="text-base font-semibold text-white">2. Eligibility</h2>
+      <section className="surface-card space-y-4 p-6">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">2. Eligibility</h2>
 
         <div className="space-y-2">
-          <p className="text-sm font-medium text-slate-200">
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
             Eligible Years of Study (leave unchecked for all years)
           </p>
           <div className="flex flex-wrap gap-3">
             {YEAR_OF_STUDY_OPTIONS.map((yr) => (
               <label
                 key={yr}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200"
+                className="surface-subtle inline-flex items-center gap-2 px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200"
               >
                 <input
                   type="checkbox"
                   checked={eligibleYears.includes(yr)}
                   onChange={() => toggleYear(yr)}
-                  className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900"
+                  className="h-3.5 w-3.5 rounded border-slate-300 bg-white text-blue-600 dark:border-slate-600 dark:bg-slate-900"
                 />
                 {formatYearLabel(yr)}
               </label>
@@ -377,8 +379,8 @@ export function EventForm({
       </section>
 
       {/* 3. Participation */}
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <h2 className="text-base font-semibold text-white">3. Participation</h2>
+      <section className="surface-card space-y-4 p-6">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">3. Participation</h2>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField
@@ -427,10 +429,12 @@ export function EventForm({
       </section>
 
       {/* 4. Important Dates */}
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <section className="surface-card space-y-4 p-6">
         <div>
-          <h2 className="text-base font-semibold text-white">4. Important Dates</h2>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            4. Important Dates
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Entered in your local time and stored in UTC. Leave blank if unknown; past dates are
             allowed for historical records.
           </p>
@@ -502,8 +506,8 @@ export function EventForm({
       </section>
 
       {/* 5. Registration */}
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <h2 className="text-base font-semibold text-white">5. Registration</h2>
+      <section className="surface-card space-y-4 p-6">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">5. Registration</h2>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="ev-reg-url" label="Registration URL" error={fieldErrors.registrationUrl}>
@@ -545,8 +549,8 @@ export function EventForm({
       </section>
 
       {/* 6. Event Details */}
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <h2 className="text-base font-semibold text-white">6. Event Details</h2>
+      <section className="surface-card space-y-4 p-6">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">6. Event Details</h2>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField id="ev-mode" label="Event Mode" error={fieldErrors.mode}>
@@ -625,7 +629,7 @@ export function EventForm({
               type="button"
               disabled={isSubmitting}
               onClick={() => submitForm('DRAFT')}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-5 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-slate-700 disabled:opacity-60"
+              className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               {isSubmitting ? 'Saving...' : 'Save as Draft'}
             </button>
@@ -633,7 +637,7 @@ export function EventForm({
               type="button"
               disabled={isSubmitting}
               onClick={() => submitForm('PUBLISHED')}
-              className="rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-60"
+              className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               {isSubmitting ? 'Publishing...' : 'Publish Event'}
             </button>
@@ -642,7 +646,7 @@ export function EventForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-60"
+            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             {isSubmitting ? 'Saving draft...' : 'Save as Draft'}
           </button>
@@ -650,7 +654,7 @@ export function EventForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-60"
+            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             {isSubmitting ? 'Saving changes...' : 'Save Changes'}
           </button>
