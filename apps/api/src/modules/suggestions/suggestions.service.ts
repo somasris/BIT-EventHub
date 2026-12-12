@@ -19,6 +19,7 @@ import { toEventSuggestionDto } from '../../utils/memberPortalMapper.js';
 import type { RequestMeta } from '../../utils/requestMeta.js';
 import { ensureDefaultCategories } from '../events/categories.service.js';
 import { EVENT_INCLUDE, resolveEventSlug } from '../events/events.service.js';
+import { createNotificationSafe } from '../notifications/notifications.service.js';
 
 export const SUGGESTION_INCLUDE = {
   submittedBy: {
@@ -493,6 +494,17 @@ export async function approveAdminSuggestion(
       userAgent: meta.userAgent,
     });
 
+    await createNotificationSafe(tx, {
+      userId: existing.submittedById,
+      type: 'SUGGESTION_APPROVED',
+      title: `Suggestion approved: ${updatedSuggestion.title}`,
+      message: `Your event suggestion "${updatedSuggestion.title}" was approved and saved as a draft for publishing.`,
+      entityType: 'EventSuggestion',
+      entityId: updatedSuggestion.id,
+      actionUrl: '/suggestions',
+      dedupeKey: `suggestion-decision:${updatedSuggestion.id}:APPROVED`,
+    });
+
     return { event: createdEvent, suggestion: updatedSuggestion };
   });
 
@@ -544,6 +556,19 @@ export async function rejectAdminSuggestion(
       metadata: { reason: input.reason ?? null },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
+    });
+
+    await createNotificationSafe(tx, {
+      userId: existing.submittedById,
+      type: 'SUGGESTION_REJECTED',
+      title: `Suggestion reviewed: ${suggestion.title}`,
+      message: input.reason
+        ? `Your event suggestion "${suggestion.title}" was not approved: ${input.reason}`
+        : `Your event suggestion "${suggestion.title}" was declined during admin review.`,
+      entityType: 'EventSuggestion',
+      entityId: suggestion.id,
+      actionUrl: '/suggestions',
+      dedupeKey: `suggestion-decision:${suggestion.id}:REJECTED`,
     });
 
     return suggestion;

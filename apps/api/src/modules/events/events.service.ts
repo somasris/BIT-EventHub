@@ -13,6 +13,10 @@ import type { AppDbClient } from '../../services/prisma.service.js';
 import { toEventDto } from '../../utils/eventMapper.js';
 import type { RequestMeta } from '../../utils/requestMeta.js';
 import { slugifyText } from '../../utils/slug.js';
+import {
+  notifyEventWatchers,
+  notifyRelevantUsersOnEventPublished,
+} from '../notifications/notifications.service.js';
 import { ensureDefaultCategories } from './categories.service.js';
 
 export const EVENT_INCLUDE = {
@@ -419,6 +423,10 @@ export async function createEvent(
     return event;
   });
 
+  if (initialStatus === 'PUBLISHED') {
+    await notifyRelevantUsersOnEventPublished(db, created, actorId);
+  }
+
   return toEventDto(created);
 }
 
@@ -491,6 +499,21 @@ export async function updateEvent(
     return event;
   });
 
+  if (existing.status === 'PUBLISHED') {
+    const importantFieldChanged =
+      existing.title !== updated.title ||
+      existing.mode !== updated.mode ||
+      existing.venue !== updated.venue ||
+      existing.registrationUrl !== updated.registrationUrl ||
+      existing.registrationDeadline?.getTime() !== updated.registrationDeadline?.getTime() ||
+      existing.eventStartDate?.getTime() !== updated.eventStartDate?.getTime() ||
+      existing.eventEndDate?.getTime() !== updated.eventEndDate?.getTime();
+
+    if (importantFieldChanged) {
+      await notifyEventWatchers(db, updated, 'UPDATED', actorId);
+    }
+  }
+
   return toEventDto(updated);
 }
 
@@ -533,6 +556,8 @@ export async function publishEvent(
 
     return event;
   });
+
+  await notifyRelevantUsersOnEventPublished(db, updated, actorId);
 
   return toEventDto(updated);
 }
@@ -577,6 +602,8 @@ export async function unpublishEvent(
     return event;
   });
 
+  await notifyEventWatchers(db, updated, 'ARCHIVED_OR_UNPUBLISHED', actorId);
+
   return toEventDto(updated);
 }
 
@@ -619,6 +646,10 @@ export async function archiveEvent(
 
     return event;
   });
+
+  if (existing.status === 'PUBLISHED') {
+    await notifyEventWatchers(db, updated, 'ARCHIVED_OR_UNPUBLISHED', actorId);
+  }
 
   return toEventDto(updated);
 }

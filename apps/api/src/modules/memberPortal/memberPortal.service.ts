@@ -50,6 +50,7 @@ export async function getMemberDashboard(
     happeningSoon,
     recentSavedEvents,
     recentSuggestions,
+    recentParticipations,
   ] = await Promise.all([
     db.event.count({ where: { status: 'PUBLISHED' } }),
     db.event.count({ where: upcomingWhere }),
@@ -110,6 +111,12 @@ export async function getMemberDashboard(
       orderBy: [{ createdAt: 'desc' }],
       take: 5,
     }),
+    db.participation.findMany({
+      where: { userId },
+      include: { event: { select: { id: true, title: true } } },
+      orderBy: [{ updatedAt: 'desc' }],
+      take: 5,
+    }),
   ]);
 
   return {
@@ -128,7 +135,13 @@ export async function getMemberDashboard(
     myActivity: {
       recentSavedEvents: recentSavedEvents.map(toSavedEventDto),
       recentSuggestions: recentSuggestions.map((s) => toEventSuggestionDto(s, false)),
-      participationRecords: [],
+      participationRecords: recentParticipations.map((p) => ({
+        id: p.id,
+        eventId: p.eventId ?? '',
+        eventTitle: p.event?.title ?? p.eventTitleSnapshot,
+        status: p.status,
+        updatedAt: p.updatedAt.toISOString(),
+      })),
     },
   };
 }

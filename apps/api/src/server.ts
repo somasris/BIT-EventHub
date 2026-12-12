@@ -1,8 +1,10 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { disconnectPrisma } from './services/prisma.service.js';
+import { disconnectPrisma, getPrismaClient } from './services/prisma.service.js';
+import { startReminderScheduler } from './services/reminderScheduler.service.js';
 
 const app = createApp();
+const stopReminderScheduler = startReminderScheduler(() => getPrismaClient());
 
 const server = app.listen(env.API_PORT, env.API_HOST, () => {
   console.info(
@@ -12,6 +14,7 @@ const server = app.listen(env.API_PORT, env.API_HOST, () => {
 
 function shutdown(signal: string): void {
   console.info(`[API] Received ${signal}. Closing HTTP server...`);
+  stopReminderScheduler();
   server.close((error) => {
     void disconnectPrisma().finally(() => {
       if (error) {

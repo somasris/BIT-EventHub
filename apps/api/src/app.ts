@@ -3,7 +3,11 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
-import { createAuthenticateMiddleware } from './middleware/auth.middleware.js';
+import {
+  createAuthenticateMiddleware,
+  requireAuth,
+  requireRole,
+} from './middleware/auth.middleware.js';
 import { csrfProtection } from './middleware/csrf.middleware.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import type { RateLimitConfig } from './middleware/rateLimit.middleware.js';
@@ -14,9 +18,14 @@ import { createPublicEventsRouter } from './modules/events/events.routes.js';
 import { createExtractionRouter } from './modules/extraction/extraction.routes.js';
 import { createMembersRouter } from './modules/members/members.routes.js';
 import { createMemberPortalRouter } from './modules/memberPortal/memberPortal.routes.js';
+import { createNotificationsRouter } from './modules/notifications/notifications.routes.js';
+import { createAdminParticipationRouter } from './modules/participation/adminParticipation.routes.js';
+import { createParticipationRouter } from './modules/participation/participation.routes.js';
 import { createProfileRouter } from './modules/profile/profile.routes.js';
 import { createAdminSuggestionsRouter } from './modules/suggestions/adminSuggestions.routes.js';
+import { createTeamsRouter } from './modules/teams/teams.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { runDeadlineReminderJob } from './services/reminderScheduler.service.js';
 import {
   createAiExtractionProvider,
   type AiExtractionProvider,
@@ -70,11 +79,24 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(`${env.API_PREFIX}/health`, healthRouter);
   app.use(`${env.API_PREFIX}/auth`, createAuthRouter(getDb, emailService, options.rateLimit));
   app.use(`${env.API_PREFIX}/profile`, createProfileRouter(getDb));
+  app.use(`${env.API_PREFIX}/member/notifications`, createNotificationsRouter(getDb));
+  app.use(`${env.API_PREFIX}/member/teams`, createTeamsRouter(getDb));
+  app.use(`${env.API_PREFIX}/member/participation`, createParticipationRouter(getDb));
   app.use(`${env.API_PREFIX}/member`, createMemberPortalRouter(getDb));
   app.use(`${env.API_PREFIX}/events`, createPublicEventsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/members`, createMembersRouter(getDb, emailService));
   app.use(`${env.API_PREFIX}/admin/events`, createAdminEventsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/event-suggestions`, createAdminSuggestionsRouter(getDb));
+  app.use(`${env.API_PREFIX}/admin/participation`, createAdminParticipationRouter(getDb));
+  app.post(
+    `${env.API_PREFIX}/admin/notifications/run-reminders`,
+    requireAuth,
+    requireRole('ADMIN'),
+    async (_req, res) => {
+      const summary = await runDeadlineReminderJob(getDb());
+      sendSuccess(res, { summary, message: 'Deadline reminder job executed.' });
+    },
+  );
   app.use(
     `${env.API_PREFIX}/admin/extractions`,
     createExtractionRouter(

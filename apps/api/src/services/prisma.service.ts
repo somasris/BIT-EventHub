@@ -16,6 +16,13 @@ export type AppDbClient = Pick<
   | 'eventExtraction'
   | 'savedEvent'
   | 'eventSuggestion'
+  | 'notification'
+  | 'deadlineReminderLog'
+  | 'schedulerLock'
+  | 'team'
+  | 'teamMember'
+  | 'teamJoinRequest'
+  | 'participation'
   | '$transaction'
 >;
 
