@@ -56,9 +56,9 @@ export function ResetPasswordPage() {
 
   return (
     <div className="mx-auto max-w-md py-6">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-7 shadow-sm">
-        <h1 className="text-2xl font-bold text-white">Set a new password</h1>
-        <p className="mt-1.5 text-sm text-slate-400">
+      <div className="surface-card p-7">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Set a new password</h1>
+        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
           Use your reset token to set a strong new password for your account.
         </p>
 
@@ -67,7 +67,7 @@ export function ResetPasswordPage() {
             <AlertBanner variant="success">{successMessage}</AlertBanner>
             <Link
               to="/login"
-              className="block w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-indigo-400"
+              className="block w-full rounded-lg bg-blue-700 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               Sign in with new password
             </Link>
@@ -123,7 +123,7 @@ export function ResetPasswordPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               {isSubmitting ? 'Updating password...' : 'Reset password'}
             </button>

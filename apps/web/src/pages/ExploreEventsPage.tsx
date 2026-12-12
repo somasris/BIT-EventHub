@@ -120,8 +120,10 @@ export function ExploreEventsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">Explore Technical Events</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            Explore Technical Events
+          </h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Browse verified, published events across hackathons, workshops, coding contests, and
             more.
           </p>
@@ -130,7 +132,7 @@ export function ExploreEventsPage() {
         <button
           type="button"
           onClick={clearFilters}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Reset Filters
@@ -138,22 +140,22 @@ export function ExploreEventsPage() {
       </div>
 
       {/* Filter Bar */}
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+      <section className="surface-card space-y-4 p-5">
         <form onSubmit={handleSearchSubmit} className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by event name, organiser, or keyword..."
               aria-label="Search events by name or organiser"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
             />
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400"
+            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             Search
           </button>
@@ -161,14 +163,17 @@ export function ExploreEventsPage() {
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label htmlFor="filter-category" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="filter-category"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Category
             </label>
             <select
               id="filter-category"
               value={category}
               onChange={(e) => updateParams({ category: e.target.value || null })}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="">All categories</option>
               {(categoriesQuery.data?.items ?? []).map((cat) => (
@@ -180,14 +185,17 @@ export function ExploreEventsPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-mode" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="filter-mode"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Event Mode
             </label>
             <select
               id="filter-mode"
               value={mode ?? ''}
               onChange={(e) => updateParams({ mode: e.target.value || null })}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="">All modes</option>
               {EVENT_MODES.map((m) => (
@@ -199,14 +207,17 @@ export function ExploreEventsPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-difficulty" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="filter-difficulty"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Difficulty
             </label>
             <select
               id="filter-difficulty"
               value={difficulty ?? ''}
               onChange={(e) => updateParams({ difficulty: e.target.value || null })}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="">All difficulty levels</option>
               {DIFFICULTY_LEVELS.map((d) => (
@@ -218,14 +229,17 @@ export function ExploreEventsPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-year" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="filter-year"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Eligible Year
             </label>
             <select
               id="filter-year"
               value={eligibleYear ? String(eligibleYear) : ''}
               onChange={(e) => updateParams({ eligibleYear: e.target.value || null })}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="">All years</option>
               {YEAR_OF_STUDY_OPTIONS.map((yr) => (
@@ -237,14 +251,17 @@ export function ExploreEventsPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-participation" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="filter-participation"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Participation Type
             </label>
             <select
               id="filter-participation"
               value={participationType ?? ''}
               onChange={(e) => updateParams({ participationType: e.target.value || null })}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="">All types</option>
               {PARTICIPATION_TYPES.map((p) => (
@@ -256,14 +273,17 @@ export function ExploreEventsPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-timeline" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="filter-timeline"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Timeline
             </label>
             <select
               id="filter-timeline"
               value={timeline}
               onChange={(e) => updateParams({ timeline: e.target.value })}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="ALL">All Published</option>
               <option value="UPCOMING">Upcoming</option>
@@ -273,7 +293,10 @@ export function ExploreEventsPage() {
           </div>
 
           <div>
-            <label htmlFor="filter-sort" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="filter-sort"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Sort By
             </label>
             <select
@@ -286,7 +309,7 @@ export function ExploreEventsPage() {
                   sortOrder: nextOrder ?? 'asc',
                 });
               }}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="registrationDeadline:asc">Registration Deadline (Soonest)</option>
               <option value="registrationDeadline:desc">Registration Deadline (Latest)</option>
@@ -301,16 +324,16 @@ export function ExploreEventsPage() {
       {timeline !== 'CLOSING_SOON' && (closingSoonQuery.data?.pagination.totalItems ?? 0) > 0 ? (
         <section
           aria-label="Closing soon registrations"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-950/20 px-5 py-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 dark:border-rose-500/30 dark:bg-rose-950/20"
         >
           <div className="flex items-center gap-3">
-            <Clock className="h-5 w-5 shrink-0 text-rose-400" />
+            <Clock className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
             <div>
-              <h2 className="text-sm font-semibold text-rose-200">
+              <h2 className="text-sm font-semibold text-rose-900 dark:text-rose-200">
                 Closing Soon ({closingSoonQuery.data!.pagination.totalItems}{' '}
                 {closingSoonQuery.data!.pagination.totalItems === 1 ? 'event' : 'events'})
               </h2>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-rose-800/80 dark:text-slate-300">
                 Registration deadlines closing within the next 7 days.
               </p>
             </div>
@@ -318,7 +341,7 @@ export function ExploreEventsPage() {
           <button
             type="button"
             onClick={() => updateParams({ timeline: 'CLOSING_SOON' })}
-            className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
+            className="rounded-lg border border-rose-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
           >
             View Closing Soon →
           </button>
@@ -339,15 +362,17 @@ export function ExploreEventsPage() {
             : 'Unable to load published events.'}
         </AlertBanner>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center">
-          <p className="text-base font-medium text-white">No matching published events found</p>
-          <p className="mt-1 text-sm text-slate-400">
+        <div className="surface-card p-10 text-center">
+          <p className="text-base font-medium text-slate-900 dark:text-white">
+            No matching published events found
+          </p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Try clearing one or more filters or broadening your search query.
           </p>
         </div>
       ) : (
         <>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Showing {data.items.length} of {data.pagination.totalItems} published events
           </p>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -357,7 +382,7 @@ export function ExploreEventsPage() {
           </div>
 
           {data.pagination.totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-xs text-slate-400">
+            <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
               <span>
                 Page {data.pagination.page} of {data.pagination.totalPages}
               </span>
@@ -366,7 +391,7 @@ export function ExploreEventsPage() {
                   type="button"
                   disabled={data.pagination.page <= 1}
                   onClick={() => updateParams({ page: String(data.pagination.page - 1) })}
-                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-slate-200 disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   Previous
                 </button>
@@ -374,7 +399,7 @@ export function ExploreEventsPage() {
                   type="button"
                   disabled={data.pagination.page >= data.pagination.totalPages}
                   onClick={() => updateParams({ page: String(data.pagination.page + 1) })}
-                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-slate-200 disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   Next
                 </button>

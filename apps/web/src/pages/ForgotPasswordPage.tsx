@@ -48,9 +48,9 @@ export function ForgotPasswordPage() {
 
   return (
     <div className="mx-auto max-w-md py-6">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-7 shadow-sm">
-        <h1 className="text-2xl font-bold text-white">Reset your password</h1>
-        <p className="mt-1.5 text-sm text-slate-400">
+      <div className="surface-card p-7">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Reset your password</h1>
+        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
           Enter your registered email address to request a time-limited password reset token.
         </p>
 
@@ -85,17 +85,23 @@ export function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             {isSubmitting ? 'Submitting request...' : 'Request password reset'}
           </button>
         </form>
 
-        <div className="mt-6 flex items-center justify-between border-t border-slate-800 pt-4 text-xs text-slate-400">
-          <Link to="/login" className="text-indigo-400 hover:text-indigo-300">
+        <div className="mt-6 flex items-center justify-between border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+          <Link
+            to="/login"
+            className="text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          >
             Back to Sign in
           </Link>
-          <Link to="/reset-password" className="text-slate-300 hover:text-white">
+          <Link
+            to="/reset-password"
+            className="text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+          >
             Have a reset token?
           </Link>
         </div>

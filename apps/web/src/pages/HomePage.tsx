@@ -59,15 +59,15 @@ export function HomePage() {
   return (
     <div className="space-y-12">
       {/* Hero Section */}
-      <section className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/50 p-7 shadow-sm sm:p-10">
+      <section className="surface-card p-7 sm:p-10">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-400">
+          <p className="text-xs font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-400">
             {webEnv.appName} • Verified Technical Opportunities
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
             Discover Hackathons, Workshops &amp; Technical Competitions
           </h1>
-          <p className="mt-3 text-base text-slate-300">
+          <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
             Browse verified college and national technical events without logging in. Sign in as an
             approved BIT member to access your portal.
           </p>
@@ -78,19 +78,19 @@ export function HomePage() {
             role="search"
           >
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400 dark:text-slate-500" />
               <input
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search hackathons, workshops, or organisers..."
                 aria-label="Search published events"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950/90 py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950/90 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/25"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               Search Events
               <ArrowRight className="h-4 w-4" />
@@ -100,23 +100,23 @@ export function HomePage() {
           <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
             <Link
               to="/events"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-4 py-2 font-medium text-slate-100 transition hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
-              <Compass className="h-4 w-4 text-indigo-400" />
+              <Compass className="h-4 w-4 text-blue-700 dark:text-blue-400" />
               Browse All Events
             </Link>
             {isAuthenticated ? (
               <>
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 font-medium text-slate-200 hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   Member Dashboard
                 </Link>
                 {isAdmin ? (
                   <Link
                     to="/admin/events"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-4 py-2 font-medium text-indigo-200 hover:bg-indigo-500/25"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
                   >
                     Manage Events
                   </Link>
@@ -124,12 +124,15 @@ export function HomePage() {
               </>
             ) : (
               <>
-                <Link to="/login" className="px-2 py-1 font-medium text-slate-300 hover:text-white">
+                <Link
+                  to="/login"
+                  className="px-2 py-1 font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                >
                   Member Sign In
                 </Link>
                 <Link
                   to="/register"
-                  className="px-2 py-1 font-medium text-indigo-400 hover:text-indigo-300"
+                  className="px-2 py-1 font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                 >
                   Register Account
                 </Link>
@@ -143,12 +146,18 @@ export function HomePage() {
       <section aria-labelledby="featured-events-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-amber-400" />
-            <h2 id="featured-events-heading" className="text-xl font-bold text-white">
+            <Sparkles className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+            <h2
+              id="featured-events-heading"
+              className="text-xl font-bold text-slate-900 dark:text-white"
+            >
               Featured Events
             </h2>
           </div>
-          <Link to="/events" className="text-sm font-medium text-indigo-400 hover:text-indigo-300">
+          <Link
+            to="/events"
+            className="text-sm font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          >
             Explore all →
           </Link>
         </div>
@@ -162,9 +171,9 @@ export function HomePage() {
         ) : featuredQuery.error ? (
           <AlertBanner variant="error">Unable to load featured events.</AlertBanner>
         ) : (featuredQuery.data?.items.length ?? 0) === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 text-sm text-slate-400">
+          <div className="surface-card p-6 text-sm text-slate-600 dark:text-slate-400">
             No featured events are currently highlighted.{' '}
-            <Link to="/events" className="text-indigo-400 hover:underline">
+            <Link to="/events" className="text-blue-700 hover:underline dark:text-blue-400">
               Browse all published events
             </Link>
             .
@@ -182,14 +191,17 @@ export function HomePage() {
       <section aria-labelledby="closing-soon-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-rose-400" />
-            <h2 id="closing-soon-heading" className="text-xl font-bold text-white">
+            <Clock className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+            <h2
+              id="closing-soon-heading"
+              className="text-xl font-bold text-slate-900 dark:text-white"
+            >
               Closing Soon
             </h2>
           </div>
           <Link
             to="/events?timeline=CLOSING_SOON"
-            className="text-sm font-medium text-indigo-400 hover:text-indigo-300"
+            className="text-sm font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
           >
             View all closing soon →
           </Link>
@@ -201,7 +213,7 @@ export function HomePage() {
             <EventCardSkeleton />
           </div>
         ) : (closingSoonQuery.data?.items.length ?? 0) === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 text-sm text-slate-400">
+          <div className="surface-card p-6 text-sm text-slate-600 dark:text-slate-400">
             No registration deadlines closing within the next 7 days.
           </div>
         ) : (
@@ -217,14 +229,17 @@ export function HomePage() {
       <section aria-labelledby="upcoming-events-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-indigo-400" />
-            <h2 id="upcoming-events-heading" className="text-xl font-bold text-white">
+            <Calendar className="h-5 w-5 text-blue-700 dark:text-blue-400" />
+            <h2
+              id="upcoming-events-heading"
+              className="text-xl font-bold text-slate-900 dark:text-white"
+            >
               Upcoming Events
             </h2>
           </div>
           <Link
             to="/events?timeline=UPCOMING"
-            className="text-sm font-medium text-indigo-400 hover:text-indigo-300"
+            className="text-sm font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
           >
             See all upcoming →
           </Link>
@@ -237,7 +252,7 @@ export function HomePage() {
             <EventCardSkeleton />
           </div>
         ) : (upcomingQuery.data?.items.length ?? 0) === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 text-sm text-slate-400">
+          <div className="surface-card p-6 text-sm text-slate-600 dark:text-slate-400">
             No upcoming published events listed right now. Check back soon or explore all
             categories.
           </div>
@@ -252,14 +267,17 @@ export function HomePage() {
 
       {/* Event Categories */}
       <section aria-labelledby="categories-heading" className="space-y-4">
-        <h2 id="categories-heading" className="text-xl font-bold text-white">
+        <h2 id="categories-heading" className="text-xl font-bold text-slate-900 dark:text-white">
           Explore by Category
         </h2>
 
         {categoriesQuery.isLoading ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-20 animate-pulse rounded-xl bg-slate-900/60" />
+              <div
+                key={i}
+                className="h-20 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60"
+              />
             ))}
           </div>
         ) : (
@@ -268,10 +286,10 @@ export function HomePage() {
               <Link
                 key={cat.id}
                 to={`/events?category=${encodeURIComponent(cat.slug)}`}
-                className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 transition hover:border-indigo-500/40 hover:bg-slate-900"
+                className="surface-card p-4 transition hover:border-blue-300 dark:hover:border-blue-500/40"
               >
-                <p className="font-semibold text-white">{cat.name}</p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="font-semibold text-slate-900 dark:text-white">{cat.name}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {cat.eventCount ?? 0} published {(cat.eventCount ?? 0) === 1 ? 'event' : 'events'}
                 </p>
               </Link>

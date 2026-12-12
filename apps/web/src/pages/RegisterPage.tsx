@@ -90,10 +90,10 @@ export function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-2xl py-4">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-7 shadow-sm">
+      <div className="surface-card p-7">
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold text-white">Member Registration</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Member Registration</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Self-registered accounts require administrator approval before you can sign in.
           </p>
         </div>
@@ -195,8 +195,8 @@ export function RegisterPage() {
             </FormField>
           </div>
 
-          <div className="border-t border-slate-800 pt-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Optional Profile Information
             </p>
             <div className="space-y-4">
@@ -250,15 +250,18 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             {isSubmitting ? 'Submitting registration...' : 'Submit registration'}
           </button>
         </form>
 
-        <p className="mt-6 border-t border-slate-800 pt-4 text-center text-sm text-slate-400">
+        <p className="mt-6 border-t border-slate-200 pt-4 text-center text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
           Already approved?{' '}
-          <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
+          <Link
+            to="/login"
+            className="font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          >
             Sign in
           </Link>
         </p>
