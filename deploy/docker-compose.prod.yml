@@ -1,0 +1,65 @@
+# Reference Docker Compose stack for BIT Event Hub production deployment
+# Provide secrets via external .env or orchestrator secret store (never commit real secrets).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bit_event_hub}
+      POSTGRES_USER: ${POSTGRES_USER:-bit_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in environment}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-bit_app} -d ${POSTGRES_DB:-bit_event_hub}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      API_HOST: 0.0.0.0
+      API_PREFIX: /api/v1
+      TRUST_PROXY: 1
+      COOKIE_SECURE: 'true'
+      RATE_LIMIT_ENABLED: 'true'
+      REMINDER_SCHEDULER_ENABLED: 'true'
+      REMINDER_INTERVAL_MINUTES: 15
+      DATABASE_URL: ${DATABASE_URL:?Set production PostgreSQL DATABASE_URL}
+      CORS_ORIGIN: ${CORS_ORIGIN:?Set exact HTTPS frontend origin}
+      WEB_APP_URL: ${WEB_APP_URL:?Set exact HTTPS frontend URL}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+      args:
+        VITE_APP_NAME: ${VITE_APP_NAME:-BIT Event Hub}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '80:80'
+
+volumes:
+  pg_data:
