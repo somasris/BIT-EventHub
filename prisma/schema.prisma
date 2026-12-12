@@ -312,13 +312,16 @@ model Event {
   participationType        ParticipationType @default(INDIVIDUAL)
   minimumTeamSize          Int?
   maximumTeamSize          Int?
-  registrationStartDate    DateTime?
-  registrationDeadline     DateTime?
-  eventStartDate           DateTime?
-  eventEndDate             DateTime?
-  submissionDeadline       DateTime?
-  registrationUrl          String?
-  registrationFee          String?
+  registrationStartDate      DateTime?
+  registrationDeadline       DateTime?
+  eventStartDate             DateTime?
+  eventEndDate               DateTime?
+  submissionDeadline         DateTime?
+  resultAnnouncementDate     DateTime?
+  registrationUrl            String?
+  officialRegistrationUrl    String?
+  collegeProofSubmissionUrl  String?
+  registrationFee            String?
   registrationInstructions String?
   mode                     EventMode         @default(ONLINE)
   venue                    String?
@@ -343,6 +346,7 @@ model Event {
   deadlineReminderLogs DeadlineReminderLog[]
   achievements         Achievement[]
   experiences          Experience[]
+  rounds               EventRound[]
 
   @@index([status, featured])
   @@index([status, registrationDeadline])
@@ -386,6 +390,7 @@ model EventExtraction {
   missingFields    String[]         @default([])
   uncertainFields  Json?
   confidence       Json?
+  evidence         Json?
   notes            String?
   errorMessage     String?
   draftEventId     String?
@@ -401,6 +406,27 @@ model EventExtraction {
   @@index([status, createdAt])
   @@index([sourceId])
   @@index([draftEventId])
+}
+
+model EventRound {
+  id                 String    @id @default(uuid())
+  eventId            String
+  roundOrder         Int       @default(1)
+  name               String
+  roundType          String?
+  roundDate          DateTime?
+  roundEndDate       DateTime?
+  submissionDeadline DateTime?
+  description        String?
+  sourceExcerpt      String?
+  originalDateText   String?
+  isFinale           Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, roundOrder])
 }
 
 model SavedEvent {

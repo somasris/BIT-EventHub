@@ -58,9 +58,14 @@ import type {
   duplicateMatchDtoSchema,
   eventCategoryDtoSchema,
   eventDtoSchema,
+  eventRoundDtoSchema,
+  eventRoundInputSchema,
   extractTextRequestSchema,
   extractUrlRequestSchema,
   extractedEventDataSchema,
+  extractedRoundSchema,
+  extractionEvidenceStatusSchema,
+  extractionFieldEvidenceSchema,
   extractionHistoryQuerySchema,
   forgotPasswordSchema,
   healthPayloadSchema,
@@ -86,6 +91,7 @@ import type {
   teamDiscoverQuerySchema,
   transferLeadershipSchema,
   uncertainFieldSchema,
+  unmappedExtractionItemSchema,
   updateAchievementSchema,
   updateEventCategorySchema,
   updateEventSchema,
@@ -145,12 +151,18 @@ export type EventCategoryDto = z.infer<typeof eventCategoryDtoSchema>;
 export type CreateEventCategoryInput = z.infer<typeof createEventCategorySchema>;
 export type UpdateEventCategoryInput = z.infer<typeof updateEventCategorySchema>;
 export type EventDto = z.infer<typeof eventDtoSchema>;
+export type EventRoundDto = z.infer<typeof eventRoundDtoSchema>;
+export type EventRoundInput = z.infer<typeof eventRoundInputSchema>;
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type PublicEventListQuery = z.infer<typeof publicEventListQuerySchema>;
 export type AdminEventListQuery = z.infer<typeof adminEventListQuerySchema>;
 
 export type UncertainField = z.infer<typeof uncertainFieldSchema>;
+export type ExtractionEvidenceStatus = z.infer<typeof extractionEvidenceStatusSchema>;
+export type ExtractionFieldEvidence = z.infer<typeof extractionFieldEvidenceSchema>;
+export type ExtractedRound = z.infer<typeof extractedRoundSchema>;
+export type UnmappedExtractionItem = z.infer<typeof unmappedExtractionItemSchema>;
 export type ExtractedEventData = z.infer<typeof extractedEventDataSchema>;
 export type AiExtractionCandidate = z.infer<typeof aiExtractionCandidateSchema>;
 export type AiExtractionResponse = z.infer<typeof aiExtractionResponseSchema>;
@@ -184,6 +196,7 @@ export interface EventExtractionDto {
   identifiedFields: string[];
   missingFields: string[];
   uncertainFields: UncertainField[];
+  evidence?: ExtractionFieldEvidence[];
   confidence: Record<string, number>;
   notes: string | null;
   errorMessage: string | null;

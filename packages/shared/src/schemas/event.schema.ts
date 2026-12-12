@@ -26,11 +26,28 @@ const optionalHttpUrlSchema = z
   .optional()
   .transform((val) => (val === '' || val === undefined ? null : val));
 
+const patchHttpUrlSchema = z
+  .union([safeHttpUrlSchema, z.literal(''), z.null()])
+  .optional()
+  .transform((val) => {
+    if (val === undefined) return undefined;
+    return val === '' ? null : val;
+  });
+
 const optionalNullableString = (max: number) =>
   z
     .union([z.string().trim().max(max, `Cannot exceed ${max} characters.`), z.null()])
     .optional()
     .transform((val) => (val === '' || val === undefined ? null : val));
+
+const patchNullableString = (max: number) =>
+  z
+    .union([z.string().trim().max(max, `Cannot exceed ${max} characters.`), z.null()])
+    .optional()
+    .transform((val) => {
+      if (val === undefined) return undefined;
+      return val === '' ? null : val;
+    });
 
 const optionalIsoDateSchema = z
   .union([z.string().trim(), z.null()])
@@ -39,6 +56,23 @@ const optionalIsoDateSchema = z
     if (val === undefined || val === null || val === '') {
       return null;
     }
+    const parsed = new Date(val);
+    if (Number.isNaN(parsed.getTime())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Invalid date/time format.',
+      });
+      return z.NEVER;
+    }
+    return parsed.toISOString();
+  });
+
+const patchIsoDateSchema = z
+  .union([z.string().trim(), z.null()])
+  .optional()
+  .transform((val, ctx) => {
+    if (val === undefined) return undefined;
+    if (val === null || val === '') return null;
     const parsed = new Date(val);
     if (Number.isNaN(parsed.getTime())) {
       ctx.addIssue({
@@ -62,6 +96,72 @@ const optionalTeamSizeSchema = z
   ])
   .optional()
   .transform((val) => (val === '' || val === undefined ? null : val));
+
+const patchTeamSizeSchema = z
+  .union([
+    z.coerce
+      .number()
+      .int('Team size must be a whole number.')
+      .min(1, 'Team size must be at least 1.')
+      .max(50, 'Team size cannot exceed 50.'),
+    z.literal(''),
+    z.null(),
+  ])
+  .optional()
+  .transform((val) => {
+    if (val === undefined) return undefined;
+    return val === '' ? null : val;
+  });
+
+export const eventRoundDtoSchema = z.object({
+  id: z.string(),
+  eventId: z.string(),
+  roundOrder: z.number().int(),
+  name: z.string(),
+  roundType: z.string().nullable(),
+  roundDate: z.string().nullable(),
+  roundEndDate: z.string().nullable(),
+  submissionDeadline: z.string().nullable(),
+  description: z.string().nullable(),
+  sourceExcerpt: z.string().nullable(),
+  originalDateText: z.string().nullable(),
+  isFinale: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const eventRoundInputSchema = z
+  .strictObject({
+    id: z.string().trim().optional(),
+    roundOrder: z.coerce.number().int().min(1).max(50).default(1),
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Round name must be at least 2 characters.')
+      .max(140, 'Round name cannot exceed 140 characters.'),
+    roundType: optionalNullableString(80),
+    roundDate: optionalIsoDateSchema,
+    roundEndDate: optionalIsoDateSchema,
+    submissionDeadline: optionalIsoDateSchema,
+    description: optionalNullableString(2000),
+    sourceExcerpt: optionalNullableString(1000),
+    originalDateText: optionalNullableString(200),
+    isFinale: z.boolean().optional().default(false),
+    needsReview: z.boolean().optional(),
+  })
+  .superRefine((round, ctx) => {
+    if (
+      round.roundDate &&
+      round.roundEndDate &&
+      new Date(round.roundEndDate) < new Date(round.roundDate)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['roundEndDate'],
+        message: 'Round end date cannot be earlier than round start date.',
+      });
+    }
+  });
 
 export const eventCategoryDtoSchema = z.object({
   id: z.string(),
@@ -118,7 +218,10 @@ export const eventDtoSchema = z.object({
   eventStartDate: z.string().nullable(),
   eventEndDate: z.string().nullable(),
   submissionDeadline: z.string().nullable(),
+  resultAnnouncementDate: z.string().nullable(),
   registrationUrl: z.string().nullable(),
+  officialRegistrationUrl: z.string().nullable(),
+  collegeProofSubmissionUrl: z.string().nullable(),
   registrationFee: z.string().nullable(),
   registrationInstructions: z.string().nullable(),
   mode: eventModeSchema,
@@ -126,6 +229,7 @@ export const eventDtoSchema = z.object({
   prizeInformation: z.string().nullable(),
   certificateAvailable: z.boolean().nullable(),
   officialWebsite: z.string().nullable(),
+  rounds: z.array(eventRoundDtoSchema).default([]),
   status: eventStatusSchema,
   featured: z.boolean(),
   createdById: z.string().nullable(),
@@ -191,8 +295,11 @@ export const eventBaseObjectSchema = z.strictObject({
   eventStartDate: optionalIsoDateSchema,
   eventEndDate: optionalIsoDateSchema,
   submissionDeadline: optionalIsoDateSchema,
+  resultAnnouncementDate: optionalIsoDateSchema,
 
   registrationUrl: optionalHttpUrlSchema,
+  officialRegistrationUrl: optionalHttpUrlSchema,
+  collegeProofSubmissionUrl: optionalHttpUrlSchema,
   registrationFee: optionalNullableString(120),
   registrationInstructions: optionalNullableString(2000),
 
@@ -201,17 +308,27 @@ export const eventBaseObjectSchema = z.strictObject({
   prizeInformation: optionalNullableString(600),
   certificateAvailable: z.boolean().nullable().optional().default(null),
   officialWebsite: optionalHttpUrlSchema,
+  rounds: z.array(eventRoundInputSchema).max(25).optional().default([]),
 
   featured: z.boolean().optional().default(false),
   status: z.enum(['DRAFT', 'PUBLISHED']).optional().default('DRAFT'),
 });
 
 export function validateEventCrossFields(
-  data: z.infer<typeof eventBaseObjectSchema>,
+  data: {
+    minimumTeamSize?: number | null;
+    maximumTeamSize?: number | null;
+    registrationStartDate?: string | null;
+    registrationDeadline?: string | null;
+    eventStartDate?: string | null;
+    eventEndDate?: string | null;
+  },
   ctx: z.RefinementCtx,
 ): void {
   if (
+    data.minimumTeamSize !== undefined &&
     data.minimumTeamSize !== null &&
+    data.maximumTeamSize !== undefined &&
     data.maximumTeamSize !== null &&
     data.minimumTeamSize > data.maximumTeamSize
   ) {
@@ -249,9 +366,82 @@ export function validateEventCrossFields(
 
 export const createEventSchema = eventBaseObjectSchema.superRefine(validateEventCrossFields);
 
-export const updateEventSchema = eventBaseObjectSchema
-  .omit({ status: true })
-  .superRefine((data, ctx) => validateEventCrossFields({ ...data, status: 'DRAFT' }, ctx));
+export const updateEventSchema = z
+  .strictObject({
+    title: z
+      .string()
+      .trim()
+      .min(3, 'Event title must be at least 3 characters.')
+      .max(180, 'Event title cannot exceed 180 characters.')
+      .optional(),
+    slug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        'Slug must contain lowercase letters, numbers, and hyphens.',
+      )
+      .max(200)
+      .optional(),
+    shortDescription: z
+      .string()
+      .trim()
+      .min(10, 'Short description must be at least 10 characters.')
+      .max(400, 'Short description cannot exceed 400 characters.')
+      .optional(),
+    description: z
+      .string()
+      .trim()
+      .min(20, 'Description must be at least 20 characters.')
+      .max(10000, 'Description cannot exceed 10000 characters.')
+      .optional(),
+    organiser: z
+      .string()
+      .trim()
+      .min(2, 'Organiser must be at least 2 characters.')
+      .max(160, 'Organiser cannot exceed 160 characters.')
+      .optional(),
+    categoryId: z.string().trim().min(1, 'Please select a category.').optional(),
+
+    eligibleYears: z.array(z.coerce.number().int().min(1).max(5)).max(5).optional(),
+    eligibleDepartments: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+    eligibilityDescription: patchNullableString(600),
+    difficultyLevel: z
+      .union([difficultyLevelSchema, z.literal(''), z.null()])
+      .optional()
+      .transform((val) => {
+        if (val === undefined) return undefined;
+        return val === '' ? null : val;
+      }),
+
+    participationType: participationTypeSchema.optional(),
+    minimumTeamSize: patchTeamSizeSchema,
+    maximumTeamSize: patchTeamSizeSchema,
+
+    registrationStartDate: patchIsoDateSchema,
+    registrationDeadline: patchIsoDateSchema,
+    eventStartDate: patchIsoDateSchema,
+    eventEndDate: patchIsoDateSchema,
+    submissionDeadline: patchIsoDateSchema,
+    resultAnnouncementDate: patchIsoDateSchema,
+
+    registrationUrl: patchHttpUrlSchema,
+    officialRegistrationUrl: patchHttpUrlSchema,
+    collegeProofSubmissionUrl: patchHttpUrlSchema,
+    registrationFee: patchNullableString(120),
+    registrationInstructions: patchNullableString(2000),
+
+    mode: eventModeSchema.optional(),
+    venue: patchNullableString(250),
+    prizeInformation: patchNullableString(600),
+    certificateAvailable: z.boolean().nullable().optional(),
+    officialWebsite: patchHttpUrlSchema,
+    rounds: z.array(eventRoundInputSchema).max(25).optional(),
+
+    featured: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => validateEventCrossFields(data, ctx));
 
 export const publicEventTimelineSchema = z.enum([
   'ALL',

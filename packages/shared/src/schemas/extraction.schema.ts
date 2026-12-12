@@ -47,6 +47,38 @@ export const uncertainFieldSchema = z.object({
   reason: z.string(),
 });
 
+export const extractionEvidenceStatusSchema = z.enum(['CONFIRMED', 'UNCERTAIN', 'NEEDS_REVIEW']);
+
+export const extractionFieldEvidenceSchema = z.object({
+  field: z.string().trim().min(1).max(120),
+  extractedValue: nullableShortString(500),
+  originalText: nullableShortString(300),
+  sourceExcerpt: nullableShortString(1000),
+  status: extractionEvidenceStatusSchema.default('CONFIRMED'),
+  reason: nullableShortString(400),
+});
+
+export const extractedRoundSchema = z.object({
+  roundOrder: z.coerce.number().int().min(1).max(50).default(1),
+  name: z.string().trim().min(1).max(140),
+  roundType: nullableShortString(80),
+  roundDate: nullableIsoDate,
+  roundEndDate: nullableIsoDate,
+  submissionDeadline: nullableIsoDate,
+  description: nullableShortString(2000),
+  sourceExcerpt: nullableShortString(1000),
+  originalDateText: nullableShortString(200),
+  isFinale: z.boolean().optional().default(false),
+  needsReview: z.boolean().optional().default(false),
+});
+
+export const unmappedExtractionItemSchema = z.object({
+  kind: z.enum(['DATE', 'URL']),
+  rawValue: z.string().trim().max(500),
+  sourceExcerpt: nullableShortString(1000),
+  reason: z.string().trim().max(400),
+});
+
 export const extractedEventDataSchema = z.object({
   title: nullableShortString(180),
   shortDescription: nullableShortString(400),
@@ -81,8 +113,11 @@ export const extractedEventDataSchema = z.object({
   eventStartDate: nullableIsoDate,
   eventEndDate: nullableIsoDate,
   submissionDeadline: nullableIsoDate,
+  resultAnnouncementDate: nullableIsoDate,
 
   registrationUrl: nullableHttpUrl,
+  officialRegistrationUrl: nullableHttpUrl,
+  collegeProofSubmissionUrl: nullableHttpUrl,
   registrationFee: nullableShortString(120),
   registrationInstructions: nullableShortString(2000),
 
@@ -92,11 +127,15 @@ export const extractedEventDataSchema = z.object({
   certificateAvailable: z.union([z.boolean(), z.null()]).optional().default(null).catch(null),
   officialWebsite: nullableHttpUrl,
   contactInformation: nullableShortString(300),
+  rounds: z.array(extractedRoundSchema).default([]).catch([]),
+  evidence: z.array(extractionFieldEvidenceSchema).default([]).catch([]),
+  unmappedItems: z.array(unmappedExtractionItemSchema).default([]).catch([]),
 });
 
 export const aiExtractionCandidateSchema = z.object({
   data: extractedEventDataSchema,
   uncertainFields: z.array(uncertainFieldSchema).default([]),
+  evidence: z.array(extractionFieldEvidenceSchema).default([]),
   confidence: z.record(z.string(), z.number().min(0).max(1)).default({}),
   notes: z.string().nullable().optional().default(null),
 });
@@ -131,7 +170,7 @@ export const saveExtractionDraftSchema = eventBaseObjectSchema
   .extend({
     ignoreDuplicates: z.boolean().optional().default(false),
   })
-  .superRefine((data, ctx) => validateEventCrossFields({ ...data, status: 'DRAFT' }, ctx));
+  .superRefine((data, ctx) => validateEventCrossFields(data, ctx));
 
 export const extractionHistoryQuerySchema = paginationQuerySchema.extend({
   search: z.string().trim().max(120).optional(),
@@ -153,5 +192,6 @@ export const duplicateMatchDtoSchema = z.object({
   registrationDeadline: z.string().nullable(),
   eventStartDate: z.string().nullable(),
   registrationUrl: z.string().nullable(),
+  officialRegistrationUrl: z.string().nullable().optional(),
   matchReasons: z.array(z.string()),
 });
