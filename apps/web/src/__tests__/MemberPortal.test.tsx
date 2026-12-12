@@ -171,7 +171,7 @@ describe('Phase 4 Member Dashboard, Saved Events, Suggestions & Calendar Fronten
     });
 
     // Member & Admin navigation links are hidden for public visitors
-    expect(screen.queryByRole('link', { name: /^Saved$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Saved Events$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Calendar$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Review Suggestions/i })).not.toBeInTheDocument();
 
@@ -328,7 +328,7 @@ describe('Phase 4 Member Dashboard, Saved Events, Suggestions & Calendar Fronten
     expect(screen.queryByRole('link', { name: /Review Suggestions/i })).not.toBeInTheDocument();
 
     // Navigate to Saved Events and remove saved item
-    fireEvent.click(screen.getByRole('link', { name: /^Saved$/i }));
+    fireEvent.click(screen.getAllByRole('link', { name: /^Saved Events$/i })[0]!);
     await waitFor(() => {
       expect(screen.getByText('BIT AI Hackathon 2026')).toBeInTheDocument();
     });
