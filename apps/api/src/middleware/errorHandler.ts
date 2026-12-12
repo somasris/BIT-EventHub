@@ -39,6 +39,15 @@ export function errorHandler(
     return;
   }
 
+  if (
+    err instanceof SyntaxError &&
+    'type' in err &&
+    (err as { type?: string }).type === 'entity.parse.failed'
+  ) {
+    sendError(res, 400, 'INVALID_JSON', 'Malformed JSON request body.');
+    return;
+  }
+
   const message =
     env.NODE_ENV === 'production'
       ? 'An unexpected internal error occurred.'

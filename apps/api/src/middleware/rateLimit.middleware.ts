@@ -7,6 +7,7 @@ export interface RateLimitConfig {
   authMax?: number;
   passwordResetMax?: number;
   extractionMax?: number;
+  uploadMax?: number;
   windowMs?: number;
 }
 
@@ -21,6 +22,7 @@ export function createRateLimiters(config: RateLimitConfig = {}) {
       authLimiter: noopMiddleware,
       passwordResetLimiter: noopMiddleware,
       extractionLimiter: noopMiddleware,
+      uploadLimiter: noopMiddleware,
     };
   }
 
@@ -83,5 +85,24 @@ export function createRateLimiters(config: RateLimitConfig = {}) {
     },
   });
 
-  return { authLimiter, passwordResetLimiter, extractionLimiter };
+  const uploadLimiter = rateLimit({
+    windowMs,
+    max: config.uploadMax ?? 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, res) => {
+      res.status(429).json({
+        success: false,
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'Too many file upload attempts. Please wait before uploading another file.',
+        },
+        meta: {
+          timestamp: new Date().toISOString(),
+        },
+      });
+    },
+  });
+
+  return { authLimiter, passwordResetLimiter, extractionLimiter, uploadLimiter };
 }

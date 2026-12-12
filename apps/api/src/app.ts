@@ -61,6 +61,10 @@ export interface CreateAppOptions {
 
 export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
+  app.disable('x-powered-by');
+  if (env.TRUST_PROXY !== false) {
+    app.set('trust proxy', env.TRUST_PROXY);
+  }
   const getDb = () => options.db ?? getPrismaClient();
   const emailService = options.emailService ?? createEmailService();
   const aiProvider = options.aiProvider ?? createAiExtractionProvider();
@@ -99,7 +103,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(`${env.API_PREFIX}/events`, createPublicEventsRouter(getDb));
   app.use(`${env.API_PREFIX}/experiences`, createPublicExperiencesRouter(getDb));
   app.use(`${env.API_PREFIX}/members`, createPublicMembersShowcaseRouter(getDb));
-  app.use(`${env.API_PREFIX}/uploads`, createUploadsRouter(getDb));
+  app.use(`${env.API_PREFIX}/uploads`, createUploadsRouter(getDb, options.rateLimit));
   app.use(`${env.API_PREFIX}/admin/members`, createMembersRouter(getDb, emailService));
   app.use(`${env.API_PREFIX}/admin/events`, createAdminEventsRouter(getDb));
   app.use(`${env.API_PREFIX}/admin/event-suggestions`, createAdminSuggestionsRouter(getDb));

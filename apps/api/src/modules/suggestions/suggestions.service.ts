@@ -451,6 +451,8 @@ export async function approveAdminSuggestion(
         submissionDeadline,
         registrationUrl:
           input.registrationUrl !== undefined ? input.registrationUrl : existing.registrationUrl,
+        officialRegistrationUrl:
+          input.registrationUrl !== undefined ? input.registrationUrl : existing.registrationUrl,
         registrationFee: input.registrationFee ?? null,
         registrationInstructions: input.registrationInstructions ?? null,
         mode: input.mode ?? 'ONLINE',

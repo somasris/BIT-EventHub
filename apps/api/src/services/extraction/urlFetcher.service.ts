@@ -45,6 +45,40 @@ function inCidr4(ipInt: number, baseIp: string, prefixLen: number): boolean {
   return (ipInt & mask) === (ipv4ToInt(baseIp) & mask);
 }
 
+function parseIpv6ToGroups(rawIp: string): number[] | null {
+  let normalized = rawIp.toLowerCase();
+  const lastColon = normalized.lastIndexOf(':');
+  if (lastColon !== -1 && normalized.slice(lastColon + 1).includes('.')) {
+    const ipv4Tail = normalized.slice(lastColon + 1);
+    if (!net.isIPv4(ipv4Tail)) return null;
+    const n = ipv4ToInt(ipv4Tail);
+    const hi = ((n >>> 16) & 0xffff).toString(16);
+    const lo = (n & 0xffff).toString(16);
+    normalized = `${normalized.slice(0, lastColon)}:${hi}:${lo}`;
+  }
+
+  const doubleColonParts = normalized.split('::');
+  if (doubleColonParts.length > 2) return null;
+
+  const left = doubleColonParts[0] ? doubleColonParts[0].split(':') : [];
+  const right = doubleColonParts[1] ? doubleColonParts[1].split(':') : [];
+  const totalProvided = left.length + right.length;
+  if (doubleColonParts.length === 1 && totalProvided !== 8) return null;
+  if (doubleColonParts.length === 2 && totalProvided >= 8) return null;
+
+  const missing = 8 - totalProvided;
+  const groupsStr =
+    doubleColonParts.length === 2 ? [...left, ...Array<string>(missing).fill('0'), ...right] : left;
+  if (groupsStr.length !== 8) return null;
+
+  const groups: number[] = [];
+  for (const part of groupsStr) {
+    if (!/^[0-9a-f]{1,4}$/i.test(part)) return null;
+    groups.push(parseInt(part, 16));
+  }
+  return groups;
+}
+
 export function isBlockedIpAddress(rawIp: string): boolean {
   const ip = rawIp.split('%')[0]?.trim().toLowerCase() ?? '';
   const version = net.isIP(ip);
@@ -68,36 +102,32 @@ export function isBlockedIpAddress(rawIp: string): boolean {
     );
   }
 
-  // IPv6 checks
-  if (ip === '::' || ip === '::1') return true;
-  if (ip.startsWith('fc') || ip.startsWith('fd')) return true; // ULA fc00::/7
-  if (
-    ip.startsWith('fe8') ||
-    ip.startsWith('fe9') ||
-    ip.startsWith('fea') ||
-    ip.startsWith('feb')
-  ) {
-    return true; // Link-local fe80::/10
-  }
-  if (ip.startsWith('ff')) return true; // Multicast
+  const groups = parseIpv6ToGroups(ip);
+  if (!groups) return true;
 
-  // IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1 or ::ffff:7f00:1)
-  if (ip.startsWith('::ffff:')) {
-    const tail = ip.slice('::ffff:'.length);
-    if (net.isIPv4(tail)) {
-      return isBlockedIpAddress(tail);
+  const allZeroUpper6 = groups.slice(0, 6).every((g) => g === 0);
+  // :: (unspecified), ::1 (loopback), and ::/96 (IPv4-compatible IPv6)
+  if (allZeroUpper6) {
+    if (groups[6] === 0 && (groups[7] === 0 || groups[7] === 1)) {
+      return true;
     }
-    const hexParts = tail.split(':');
-    if (hexParts.length === 2) {
-      const hi = parseInt(hexParts[0]!, 16);
-      const lo = parseInt(hexParts[1]!, 16);
-      if (!Number.isNaN(hi) && !Number.isNaN(lo)) {
-        const mappedV4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
-        return isBlockedIpAddress(mappedV4);
-      }
-    }
-    return true;
+    const embeddedV4 = `${(groups[6]! >> 8) & 0xff}.${groups[6]! & 0xff}.${(groups[7]! >> 8) & 0xff}.${groups[7]! & 0xff}`;
+    return isBlockedIpAddress(embeddedV4);
   }
+
+  // IPv4-mapped IPv6 ::ffff:0:0/96
+  if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) {
+    const embeddedV4 = `${(groups[6]! >> 8) & 0xff}.${groups[6]! & 0xff}.${(groups[7]! >> 8) & 0xff}.${groups[7]! & 0xff}`;
+    return isBlockedIpAddress(embeddedV4);
+  }
+
+  // Unique Local fc00::/7, Link-local fe80::/10, Multicast ff00::/8
+  if ((groups[0]! & 0xfe00) === 0xfc00) return true;
+  if ((groups[0]! & 0xffc0) === 0xfe80) return true;
+  if ((groups[0]! & 0xff00) === 0xff00) return true;
+  // Teredo 2001:0000::/32, 6to4 2002::/16, Documentation 2001:db8::/32
+  if (groups[0] === 0x2001 && (groups[1] === 0x0000 || groups[1] === 0x0db8)) return true;
+  if (groups[0] === 0x2002) return true;
 
   return false;
 }

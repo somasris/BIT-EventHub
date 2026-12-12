@@ -43,6 +43,7 @@ export function createAuthRouter(
   router.post(
     '/change-password',
     requireAuth,
+    authLimiter,
     validateBody(changePasswordSchema),
     controller.changePassword,
   );

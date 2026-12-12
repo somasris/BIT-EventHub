@@ -41,6 +41,8 @@ export function createUploadsController(getDb: () => AppDbClient) {
       res.setHeader('Content-Type', asset.mimeType);
       res.setHeader('Content-Length', String(asset.sizeBytes));
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none';");
       res.setHeader('Content-Disposition', `inline; filename="${asset.originalFilename}"`);
       res.setHeader(
         'Cache-Control',

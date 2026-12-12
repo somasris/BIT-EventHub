@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts",
-    "seed:categories": "tsx src/scripts/seedCategories.ts"
+    "seed:categories": "tsx src/scripts/seedCategories.ts",
+    "reminders:run": "tsx src/scripts/runReminders.ts"
   },
   "dependencies": {
     "@bit-event-hub/shared": "workspace:*",

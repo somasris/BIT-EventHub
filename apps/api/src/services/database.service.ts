@@ -29,10 +29,13 @@ export async function checkDatabaseHealth(): Promise<DatabaseHealthCheckResult> 
     await client.query('SELECT 1');
     return { status: 'connected' };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to reach PostgreSQL';
+    const rawMessage = error instanceof Error ? error.message : 'Unable to reach PostgreSQL';
+    if (env.NODE_ENV === 'production') {
+      console.error('[DB Health] PostgreSQL connectivity check failed:', rawMessage);
+    }
     return {
       status: 'unreachable',
-      message,
+      message: env.NODE_ENV === 'production' ? 'Database connectivity check failed.' : rawMessage,
     };
   } finally {
     await client.end().catch(() => undefined);

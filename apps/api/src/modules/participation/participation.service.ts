@@ -459,18 +459,32 @@ export async function listAdminParticipations(
 export async function getAdminParticipationSummary(
   db: AppDbClient,
 ): Promise<AdminParticipationSummaryDto> {
-  const all = await db.participation.findMany({
-    include: PARTICIPATION_INCLUDE,
-  });
+  const [statusRows, eventRows] = await Promise.all([
+    db.participation.groupBy({
+      by: ['status'],
+      _count: { _all: true },
+    }),
+    db.participation.groupBy({
+      by: ['eventId', 'eventTitleSnapshot', 'categoryNameSnapshot'],
+      where: { status: { not: 'WITHDRAWN' } },
+      _count: { _all: true },
+    }),
+  ]);
 
   const counts = {
-    total: all.length,
+    total: 0,
     INTERESTED: 0,
     REGISTERED: 0,
     PARTICIPATING: 0,
     COMPLETED: 0,
     WITHDRAWN: 0,
   };
+
+  for (const row of statusRows) {
+    const count = row._count._all;
+    counts.total += count;
+    counts[row.status] += count;
+  }
 
   const eventMap = new Map<
     string,
@@ -482,22 +496,18 @@ export async function getAdminParticipationSummary(
     }
   >();
 
-  for (const row of all) {
-    counts[row.status] += 1;
-
-    if (row.status !== 'WITHDRAWN') {
-      const key = row.eventId ?? `snapshot:${row.eventTitleSnapshot}`;
-      const existing = eventMap.get(key);
-      if (existing) {
-        existing.participantCount += 1;
-      } else {
-        eventMap.set(key, {
-          eventId: row.eventId ?? null,
-          eventTitle: row.event?.title ?? row.eventTitleSnapshot,
-          categoryName: row.event?.category.name ?? row.categoryNameSnapshot ?? null,
-          participantCount: 1,
-        });
-      }
+  for (const row of eventRows) {
+    const key = row.eventId ?? `snapshot:${row.eventTitleSnapshot}`;
+    const existing = eventMap.get(key);
+    if (existing) {
+      existing.participantCount += row._count._all;
+    } else {
+      eventMap.set(key, {
+        eventId: row.eventId ?? null,
+        eventTitle: row.eventTitleSnapshot,
+        categoryName: row.categoryNameSnapshot ?? null,
+        participantCount: row._count._all,
+      });
     }
   }
 
