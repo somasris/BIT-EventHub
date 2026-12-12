@@ -293,7 +293,7 @@ export function EventForm({
             type="checkbox"
             checked={featured}
             onChange={(e) => setFeatured(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 bg-white text-blue-600 dark:border-slate-600 dark:bg-slate-900"
+            className="h-4 w-4 rounded border-slate-300 bg-white accent-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:accent-slate-100"
           />
           Highlight as Featured Event on the public landing page
         </label>
@@ -317,7 +317,7 @@ export function EventForm({
                   type="checkbox"
                   checked={eligibleYears.includes(yr)}
                   onChange={() => toggleYear(yr)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 bg-white text-blue-600 dark:border-slate-600 dark:bg-slate-900"
+                  className="h-3.5 w-3.5 rounded border-slate-300 bg-white accent-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:accent-slate-100"
                 />
                 {formatYearLabel(yr)}
               </label>
@@ -637,7 +637,7 @@ export function EventForm({
               type="button"
               disabled={isSubmitting}
               onClick={() => submitForm('PUBLISHED')}
-              className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+              className="rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
             >
               {isSubmitting ? 'Publishing...' : 'Publish Event'}
             </button>
@@ -646,7 +646,7 @@ export function EventForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             {isSubmitting ? 'Saving draft...' : 'Save as Draft'}
           </button>
@@ -654,7 +654,7 @@ export function EventForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             {isSubmitting ? 'Saving changes...' : 'Save Changes'}
           </button>

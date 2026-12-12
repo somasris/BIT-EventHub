@@ -49,15 +49,11 @@ export function BookmarkButton({ eventId, eventTitle, variant = 'default' }: Boo
           variant === 'compact' ? 'px-2.5 py-2 text-xs' : 'px-4 py-2.5 text-sm'
         } ${
           saved
-            ? 'border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-blue-500/50 dark:bg-blue-500/20 dark:text-blue-200 dark:hover:bg-blue-500/30'
-            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+            ? 'border-slate-950 bg-slate-950 text-white hover:bg-slate-800 dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white'
+            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
         }`}
       >
-        <Bookmark
-          className={`h-4 w-4 ${
-            saved ? 'fill-blue-600 text-blue-700 dark:fill-blue-400 dark:text-blue-300' : ''
-          }`}
-        />
+        <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
         <span>{busy ? 'Saving...' : saved ? 'Saved' : 'Save'}</span>
       </button>
 
@@ -72,7 +68,7 @@ export function BookmarkButton({ eventId, eventTitle, variant = 'default' }: Boo
           </p>
           <Link
             to="/login"
-            className="mt-2 inline-block rounded-md bg-blue-700 px-2.5 py-1 font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="mt-2 inline-block rounded-md bg-slate-950 px-2.5 py-1 font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             Sign in to save
           </Link>

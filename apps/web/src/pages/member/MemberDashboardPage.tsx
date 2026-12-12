@@ -64,7 +64,7 @@ export function MemberDashboardPage() {
       label: 'Upcoming Events',
       value: counts?.upcomingEventsCount ?? '—',
       icon: Calendar,
-      accent: 'text-blue-700 dark:text-blue-300',
+      accent: 'text-slate-700 dark:text-slate-200',
       to: '/events?timeline=UPCOMING',
     },
     {
@@ -99,7 +99,7 @@ export function MemberDashboardPage() {
       <section className="surface-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Member Portal • Personal Workspace
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
@@ -121,7 +121,7 @@ export function MemberDashboardPage() {
         <div className="mt-5 flex flex-wrap gap-3">
           <Link
             to="/saved-events"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             <Bookmark className="h-4 w-4" />
             Saved Events
@@ -130,7 +130,7 @@ export function MemberDashboardPage() {
             to="/calendar"
             className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <Calendar className="h-4 w-4 text-blue-700 dark:text-blue-300" />
+            <Calendar className="h-4 w-4 text-slate-700 dark:text-slate-200" />
             Event Calendar
           </Link>
           <Link
@@ -172,7 +172,7 @@ export function MemberDashboardPage() {
             to="/experiences/mine"
             className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <BookOpen className="h-4 w-4 text-blue-700 dark:text-blue-300" />
+            <BookOpen className="h-4 w-4 text-slate-700 dark:text-slate-200" />
             My Experiences
           </Link>
           <Link
@@ -194,7 +194,7 @@ export function MemberDashboardPage() {
           {user.role === 'ADMIN' ? (
             <Link
               to="/admin"
-              className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-200/80 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               Open Admin Console
             </Link>
@@ -218,7 +218,7 @@ export function MemberDashboardPage() {
             <Link
               key={card.label}
               to={card.to}
-              className="surface-card p-5 transition hover:border-blue-300 dark:hover:border-blue-500/40"
+              className="surface-card p-5 transition hover:border-slate-400 dark:hover:border-slate-600"
             >
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                 <span className="text-xs font-medium uppercase tracking-wider">{card.label}</span>
@@ -242,7 +242,7 @@ export function MemberDashboardPage() {
             </h2>
             <Link
               to="/events?timeline=CLOSING_SOON"
-              className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+              className="text-xs font-medium text-slate-700 hover:underline dark:text-slate-300"
             >
               Explore closing soon →
             </Link>
@@ -266,7 +266,7 @@ export function MemberDashboardPage() {
                   <div className="min-w-0">
                     <Link
                       to={`/events/${ev.slug}`}
-                      className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                      className="block truncate text-sm font-medium text-slate-900 hover:text-slate-700 dark:text-white dark:hover:text-white"
                     >
                       {ev.title}
                     </Link>
@@ -284,12 +284,12 @@ export function MemberDashboardPage() {
         <section className="surface-card p-5">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <Sparkles className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+              <Sparkles className="h-4 w-4 text-slate-700 dark:text-slate-300" />
               Happening Soon
             </h2>
             <Link
               to="/calendar"
-              className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+              className="text-xs font-medium text-slate-700 hover:underline dark:text-slate-300"
             >
               Open calendar →
             </Link>
@@ -313,7 +313,7 @@ export function MemberDashboardPage() {
                   <div className="min-w-0">
                     <Link
                       to={`/events/${ev.slug}`}
-                      className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                      className="block truncate text-sm font-medium text-slate-900 hover:text-slate-700 dark:text-white dark:hover:text-white"
                     >
                       {ev.title}
                     </Link>
@@ -340,7 +340,7 @@ export function MemberDashboardPage() {
           </h2>
           <Link
             to="/events?timeline=UPCOMING"
-            className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+            className="text-xs font-medium text-slate-700 hover:underline dark:text-slate-300"
           >
             View all upcoming →
           </Link>
@@ -376,7 +376,7 @@ export function MemberDashboardPage() {
           </h2>
           <Link
             to="/events?sortBy=publishedAt&sortOrder=desc"
-            className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+            className="text-xs font-medium text-slate-700 hover:underline dark:text-slate-300"
           >
             Browse recently published →
           </Link>
@@ -422,7 +422,7 @@ export function MemberDashboardPage() {
               </h3>
               <Link
                 to="/saved-events"
-                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+                className="text-xs text-slate-700 hover:underline dark:text-slate-300"
               >
                 View all →
               </Link>
@@ -439,7 +439,7 @@ export function MemberDashboardPage() {
                     {saved.isAvailable ? (
                       <Link
                         to={`/events/${saved.event.slug}`}
-                        className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                        className="block truncate text-sm font-medium text-slate-900 hover:text-slate-700 dark:text-white dark:hover:text-white"
                       >
                         {saved.event.title}
                       </Link>
@@ -465,7 +465,7 @@ export function MemberDashboardPage() {
               </h3>
               <Link
                 to="/suggestions"
-                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+                className="text-xs text-slate-700 hover:underline dark:text-slate-300"
               >
                 View all →
               </Link>
@@ -475,7 +475,7 @@ export function MemberDashboardPage() {
                 Know an event missing from the hub?{' '}
                 <Link
                   to="/suggestions/new"
-                  className="text-blue-700 hover:underline dark:text-blue-400"
+                  className="text-slate-700 hover:underline dark:text-slate-300"
                 >
                   Suggest an event
                 </Link>
@@ -511,7 +511,7 @@ export function MemberDashboardPage() {
               </h3>
               <Link
                 to="/participation"
-                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+                className="text-xs text-slate-700 hover:underline dark:text-slate-300"
               >
                 View all →
               </Link>
@@ -521,7 +521,7 @@ export function MemberDashboardPage() {
                 No participation records recorded yet.{' '}
                 <Link
                   to="/participation/new"
-                  className="text-blue-700 hover:underline dark:text-blue-400"
+                  className="text-slate-700 hover:underline dark:text-slate-300"
                 >
                   Add a participation record
                 </Link>
@@ -535,7 +535,7 @@ export function MemberDashboardPage() {
                     className="surface-subtle flex items-center justify-between gap-2 p-3 text-sm text-slate-800 dark:text-slate-200"
                   >
                     <span className="truncate">{rec.eventTitle}</span>
-                    <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-slate-800 dark:text-blue-300">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-200">
                       {rec.status}
                     </span>
                   </li>
@@ -566,7 +566,7 @@ export function MemberDashboardPage() {
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-slate-600 dark:text-slate-400">Completed Events</dt>
-                <dd className="font-bold text-blue-700 dark:text-blue-300">
+                <dd className="font-bold text-slate-700 dark:text-slate-200">
                   {data?.phase6Summary?.completedParticipations ?? 0} /{' '}
                   {data?.phase6Summary?.totalParticipations ?? 0}
                 </dd>
@@ -575,13 +575,13 @@ export function MemberDashboardPage() {
             <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3 text-xs dark:border-slate-800">
               <Link
                 to="/achievements/new"
-                className="font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                className="font-semibold text-slate-700 hover:underline dark:text-slate-300"
               >
                 + Add Achievement
               </Link>
               <Link
                 to="/experiences/new"
-                className="font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                className="font-semibold text-slate-700 hover:underline dark:text-slate-300"
               >
                 + Share Experience
               </Link>
@@ -595,7 +595,7 @@ export function MemberDashboardPage() {
               </h3>
               <Link
                 to="/achievements"
-                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+                className="text-xs text-slate-700 hover:underline dark:text-slate-300"
               >
                 Manage →
               </Link>
@@ -605,7 +605,7 @@ export function MemberDashboardPage() {
                 No achievements logged yet.{' '}
                 <Link
                   to="/achievements/new"
-                  className="text-blue-700 hover:underline dark:text-blue-400"
+                  className="text-slate-700 hover:underline dark:text-slate-300"
                 >
                   Add one now
                 </Link>
@@ -640,7 +640,7 @@ export function MemberDashboardPage() {
               </h3>
               <Link
                 to="/experiences/mine"
-                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+                className="text-xs text-slate-700 hover:underline dark:text-slate-300"
               >
                 Manage →
               </Link>
@@ -650,7 +650,7 @@ export function MemberDashboardPage() {
                 No experience posts yet.{' '}
                 <Link
                   to="/experiences/new"
-                  className="text-blue-700 hover:underline dark:text-blue-400"
+                  className="text-slate-700 hover:underline dark:text-slate-300"
                 >
                   Write your story
                 </Link>
@@ -666,7 +666,7 @@ export function MemberDashboardPage() {
                     <div className="min-w-0">
                       <Link
                         to={`/experiences/${exp.id}`}
-                        className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                        className="block truncate text-sm font-medium text-slate-900 hover:text-slate-700 dark:text-white dark:hover:text-white"
                       >
                         {exp.title}
                       </Link>

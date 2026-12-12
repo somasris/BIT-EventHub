@@ -145,7 +145,7 @@ export function EventCalendarPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Published Events Schedule
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">Event Calendar</h1>
@@ -299,7 +299,7 @@ export function EventCalendarPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="surface-card p-5 lg:col-span-2">
           <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-            <CalendarIcon className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+            <CalendarIcon className="h-4 w-4 text-slate-600 dark:text-slate-300" />
             Upcoming Events &amp; Deadlines
           </h2>
           {upcomingEvents.length === 0 ? (
@@ -318,7 +318,7 @@ export function EventCalendarPage() {
                     <div className="min-w-0">
                       <Link
                         to={`/events/${ev.slug}`}
-                        className="block truncate text-sm font-semibold text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                        className="block truncate text-sm font-semibold text-slate-900 hover:text-slate-600 dark:text-white dark:hover:text-slate-300"
                       >
                         {ev.title}
                       </Link>

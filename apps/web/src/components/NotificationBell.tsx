@@ -99,7 +99,7 @@ export function NotificationBell() {
                 type="button"
                 disabled={markAllMutation.isPending}
                 onClick={() => markAllMutation.mutate()}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline disabled:opacity-50 dark:text-blue-400"
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-slate-950 hover:underline disabled:opacity-50 dark:text-slate-300 dark:hover:text-white"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
                 Mark all read
@@ -124,14 +124,14 @@ export function NotificationBell() {
                   className={`rounded-lg border p-3 text-xs transition ${
                     item.isRead
                       ? 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300'
-                      : 'border-blue-200 bg-blue-50/70 text-slate-900 dark:border-blue-500/40 dark:bg-blue-950/25 dark:text-white'
+                      : 'border-slate-300 bg-slate-100/80 text-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => void handleNavigate(item)}
-                      className="text-left hover:text-blue-700 dark:hover:text-blue-300"
+                      className="text-left hover:text-slate-950 dark:hover:text-white"
                     >
                       <p className="font-semibold">{item.title}</p>
                       <p className="mt-0.5 text-slate-600 dark:text-slate-300">{item.message}</p>
@@ -146,7 +146,7 @@ export function NotificationBell() {
                           type="button"
                           onClick={() => markReadMutation.mutate(item.id)}
                           aria-label={`Mark "${item.title}" as read`}
-                          className="rounded p-1 text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-slate-800"
+                          className="rounded p-1 text-slate-700 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700"
                         >
                           <Check className="h-3.5 w-3.5" />
                         </button>
@@ -170,7 +170,7 @@ export function NotificationBell() {
             <Link
               to="/notifications"
               onClick={() => setOpen(false)}
-              className="text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
+              className="text-xs font-semibold text-slate-800 hover:underline dark:text-slate-200"
             >
               Open Notification Center →
             </Link>

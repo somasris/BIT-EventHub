@@ -34,7 +34,7 @@ export function MySuggestionsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Member Submissions
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
@@ -47,7 +47,7 @@ export function MySuggestionsPage() {
 
         <Link
           to="/suggestions/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
         >
           <MessageSquarePlus className="h-4 w-4" />
           Suggest an Event
@@ -113,7 +113,7 @@ export function MySuggestionsPage() {
           </p>
           <Link
             to="/suggestions/new"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             <MessageSquarePlus className="h-4 w-4" />
             Submit Your First Suggestion
@@ -131,7 +131,7 @@ export function MySuggestionsPage() {
                     </h2>
                     <SuggestionStatusBadge status={sug.status} />
                     {sug.category ? (
-                      <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+                      <span className="rounded-md border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         {sug.category.name}
                       </span>
                     ) : null}
@@ -157,7 +157,7 @@ export function MySuggestionsPage() {
                     href={sug.officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-blue-700 hover:underline dark:text-blue-400"
+                    className="inline-flex items-center gap-1 text-slate-700 hover:underline dark:text-slate-300"
                   >
                     Official URL
                     <ExternalLink className="h-3 w-3" />
@@ -168,7 +168,7 @@ export function MySuggestionsPage() {
                     href={sug.registrationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-blue-700 hover:underline dark:text-blue-400"
+                    className="inline-flex items-center gap-1 text-slate-700 hover:underline dark:text-slate-300"
                   >
                     Registration URL
                     <ExternalLink className="h-3 w-3" />

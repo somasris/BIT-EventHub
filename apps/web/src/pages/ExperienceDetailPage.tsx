@@ -36,7 +36,7 @@ export function ExperienceDetailPage() {
       <div className="space-y-4">
         <Link
           to="/experiences"
-          className="inline-flex items-center gap-1.5 text-sm text-blue-700 dark:text-blue-400"
+          className="inline-flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-300"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Experiences
@@ -57,7 +57,7 @@ export function ExperienceDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/experiences"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Experiences
@@ -80,7 +80,7 @@ export function ExperienceDetailPage() {
             {exp.event?.status === 'PUBLISHED' ? (
               <Link
                 to={`/events/${exp.event.slug}`}
-                className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-800 hover:bg-slate-200/80 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 <Calendar className="h-3.5 w-3.5" />
                 {exp.eventTitle}
@@ -110,7 +110,7 @@ export function ExperienceDetailPage() {
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
             <Link
               to={`/members/${exp.author.id}`}
-              className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-700 hover:underline dark:text-slate-200 dark:hover:text-blue-300"
+              className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-slate-700 hover:underline dark:text-slate-200 dark:hover:text-white"
             >
               <User className="h-3.5 w-3.5" />
               {exp.author.name}
@@ -181,7 +181,7 @@ export function ExperienceDetailPage() {
                   href={resolveAssetUrl(img.url)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 transition hover:border-blue-400 dark:border-slate-800 dark:bg-slate-950"
+                  className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 transition hover:border-slate-400 dark:border-slate-800 dark:bg-slate-950"
                 >
                   <img
                     src={resolveAssetUrl(img.url)}

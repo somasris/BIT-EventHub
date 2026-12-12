@@ -32,7 +32,7 @@ export function ThemeToggle() {
             title={label}
             className={`inline-flex items-center justify-center rounded-md p-1.5 transition ${
               active
-                ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-900 dark:text-blue-400 dark:shadow-none'
+                ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-900 dark:text-white dark:shadow-none'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >

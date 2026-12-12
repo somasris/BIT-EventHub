@@ -54,11 +54,11 @@ export function AdminAnalyticsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Database-Driven Insights
           </p>
           <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
-            <BarChart3 className="h-6 w-6 text-blue-700 dark:text-blue-400" />
+            <BarChart3 className="h-6 w-6 text-slate-700 dark:text-slate-300" />
             Admin Analytics Dashboard
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -113,7 +113,7 @@ export function AdminAnalyticsPage() {
         </div>
         <button
           type="submit"
-          className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
         >
           Apply Range
         </button>
@@ -151,7 +151,7 @@ export function AdminAnalyticsPage() {
             <div className="surface-card p-5">
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                 <span className="text-xs font-medium uppercase tracking-wider">Members</span>
-                <Users className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <Users className="h-4 w-4 accent-slate-900 text-slate-700 dark:text-slate-300" />
               </div>
               <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
                 {analytics.members.active}{' '}
@@ -232,7 +232,7 @@ export function AdminAnalyticsPage() {
                 value: c.total,
                 sublabel: `${c.published} published`,
               }))}
-              barClassName="bg-blue-600 dark:bg-blue-500"
+              barClassName="bg-slate-900 dark:bg-slate-200"
             />
 
             <HorizontalBarChart
@@ -269,7 +269,7 @@ export function AdminAnalyticsPage() {
           {/* Experience Moderation Stats */}
           <section className="surface-card p-5">
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <BookOpen className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+              <BookOpen className="h-4 w-4 text-slate-700 dark:text-slate-300" />
               Experience Submission &amp; Moderation Summary
             </h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -380,7 +380,7 @@ export function AdminAnalyticsPage() {
                           <td className="py-2 pr-2">
                             <Link
                               to={`/members/${m.userId}`}
-                              className="font-semibold text-slate-900 hover:text-blue-700 hover:underline dark:text-white dark:hover:text-blue-300"
+                              className="font-semibold text-slate-900 hover:text-slate-700 hover:underline dark:text-white dark:hover:text-white"
                             >
                               {m.name}
                             </Link>
@@ -401,7 +401,7 @@ export function AdminAnalyticsPage() {
                           <td className="py-2 px-1 text-right text-slate-700 dark:text-slate-300">
                             {m.publishedExperiencesCount}
                           </td>
-                          <td className="py-2 pl-2 text-right font-bold text-blue-700 dark:text-blue-300">
+                          <td className="py-2 pl-2 text-right font-bold text-slate-700 dark:text-slate-200">
                             {m.activityScore}
                           </td>
                         </tr>
@@ -416,7 +416,7 @@ export function AdminAnalyticsPage() {
           {/* Transparency Notes */}
           <section className="surface-subtle space-y-2 p-4 text-xs text-slate-600 dark:text-slate-300">
             <p className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
-              <Info className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+              <Info className="h-4 w-4 text-slate-700 dark:text-slate-300" />
               Metric Methodology &amp; Data Limitations
             </p>
             <ul className="list-disc space-y-1 pl-5">

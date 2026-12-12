@@ -69,7 +69,7 @@ export function AdminSuggestionsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Admin Governance
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
@@ -123,7 +123,7 @@ export function AdminSuggestionsPage() {
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             Search
           </button>
@@ -205,7 +205,7 @@ export function AdminSuggestionsPage() {
                       {sug.approvedEvent ? (
                         <Link
                           to={`/admin/events/${sug.approvedEvent.id}/edit`}
-                          className="inline-flex items-center gap-1 text-[11px] text-blue-700 hover:underline dark:text-blue-400"
+                          className="inline-flex items-center gap-1 text-[11px] text-slate-700 hover:underline dark:text-slate-300"
                         >
                           Draft: <EventStatusBadge status={sug.approvedEvent.status} />
                         </Link>
@@ -218,7 +218,7 @@ export function AdminSuggestionsPage() {
                   <td className="px-4 py-3 text-right">
                     <Link
                       to={`/admin/suggestions/${sug.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-700 hover:bg-blue-700 hover:text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-blue-600 dark:hover:bg-blue-600 dark:hover:text-white"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-950 hover:bg-slate-950 hover:text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-100 dark:hover:bg-slate-100 dark:hover:text-slate-950"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       Review

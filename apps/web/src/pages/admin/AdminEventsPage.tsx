@@ -188,7 +188,7 @@ export function AdminEventsPage() {
           </button>
           <Link
             to="/admin/events/new"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             <Plus className="h-4 w-4" />
             Create Event
@@ -222,7 +222,7 @@ export function AdminEventsPage() {
             <button
               type="submit"
               disabled={createCategoryMutation.isPending}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+              className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
             >
               Add Category
             </button>
@@ -261,7 +261,7 @@ export function AdminEventsPage() {
               onClick={() => updateFilters({ status: null })}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                 !statusParam
-                  ? 'bg-blue-700 text-white dark:bg-blue-600'
+                  ? 'bg-slate-950 text-white dark:bg-slate-100 dark:text-slate-950'
                   : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
               }`}
             >
@@ -274,7 +274,7 @@ export function AdminEventsPage() {
                 onClick={() => updateFilters({ status: st })}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                   statusParam === st
-                    ? 'bg-blue-700 text-white dark:bg-blue-600'
+                    ? 'bg-slate-950 text-white dark:bg-slate-100 dark:text-slate-950'
                     : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
@@ -426,7 +426,7 @@ export function AdminEventsPage() {
                           <button
                             type="button"
                             onClick={() => lifecycleMutation.mutate({ type: 'restore', id: ev.id })}
-                            className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-200/80 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                           >
                             <RotateCcw className="h-3 w-3" />
                             Restore

@@ -96,7 +96,7 @@ export function AdminExtractionHistoryPage() {
 
         <Link
           to="/admin/extractions"
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
         >
           <Plus className="h-4 w-4" />
           New Extraction
@@ -203,7 +203,7 @@ export function AdminExtractionHistoryPage() {
                       {item.draftEvent ? (
                         <Link
                           to={`/admin/events/${item.draftEvent.id}/edit`}
-                          className="text-blue-700 hover:underline dark:text-blue-400"
+                          className="text-slate-700 hover:underline dark:text-slate-300"
                         >
                           {item.draftEvent.title} ({item.draftEvent.status})
                         </Link>
@@ -224,7 +224,7 @@ export function AdminExtractionHistoryPage() {
                             type="button"
                             disabled={retryMutation.isPending}
                             onClick={() => retryMutation.mutate(item.id)}
-                            className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-200/80 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                           >
                             <RefreshCw className="h-3 w-3" />
                             Retry

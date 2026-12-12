@@ -73,7 +73,7 @@ export function MyParticipationPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Personal Tracker
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
@@ -87,7 +87,7 @@ export function MyParticipationPage() {
 
         <Link
           to="/participation/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
         >
           <Plus className="h-4 w-4" />
           Add Participation Record
@@ -112,7 +112,7 @@ export function MyParticipationPage() {
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="rounded-lg bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             Search
           </button>
@@ -179,7 +179,7 @@ export function MyParticipationPage() {
           </p>
           <Link
             to="/participation/new"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             <Plus className="h-4 w-4" />
             Add Participation Record
@@ -196,7 +196,7 @@ export function MyParticipationPage() {
                       {rec.event && rec.event.status === 'PUBLISHED' ? (
                         <Link
                           to={`/events/${rec.event.slug}`}
-                          className="hover:text-blue-700 dark:hover:text-blue-300"
+                          className="hover:text-slate-600 dark:hover:text-slate-300"
                         >
                           {rec.eventTitle}
                         </Link>
@@ -247,7 +247,7 @@ export function MyParticipationPage() {
               ) : null}
 
               {rec.proofReference ? (
-                <p className="text-xs text-blue-700 dark:text-blue-300">
+                <p className="text-xs text-slate-700 dark:text-slate-200">
                   Proof / Reference: {rec.proofReference}
                 </p>
               ) : null}

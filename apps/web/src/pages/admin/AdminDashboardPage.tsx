@@ -100,7 +100,7 @@ export function AdminDashboardPage() {
     <div className="space-y-8">
       <section className="surface-card flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Administration • Phase 2
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">Admin Console</h1>
@@ -112,14 +112,14 @@ export function AdminDashboardPage() {
         <div className="flex flex-wrap gap-3">
           <Link
             to="/admin/events/new"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             <Plus className="h-4 w-4" />
             Create Event
           </Link>
           <Link
             to="/admin/extractions"
-            className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-200/80 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
           >
             Smart Extraction
           </Link>
@@ -143,7 +143,7 @@ export function AdminDashboardPage() {
           </Link>
           <Link
             to="/admin/analytics"
-            className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-200/80 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
           >
             Platform Analytics
           </Link>
@@ -171,7 +171,7 @@ export function AdminDashboardPage() {
           </h2>
           <Link
             to="/admin/events"
-            className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+            className="text-xs font-medium text-slate-700 hover:underline dark:text-slate-300"
           >
             View all events →
           </Link>
@@ -213,7 +213,7 @@ export function AdminDashboardPage() {
                     <div className="min-w-0">
                       <Link
                         to={`/admin/events/${ev.id}/edit`}
-                        className="block truncate font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                        className="block truncate font-medium text-slate-900 hover:text-slate-700 dark:text-white dark:hover:text-white"
                       >
                         {ev.title}
                       </Link>
@@ -246,7 +246,7 @@ export function AdminDashboardPage() {
                     <div className="min-w-0">
                       <Link
                         to={`/admin/events/${ev.id}/edit`}
-                        className="block truncate font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                        className="block truncate font-medium text-slate-900 hover:text-slate-700 dark:text-white dark:hover:text-white"
                       >
                         {ev.title}
                       </Link>

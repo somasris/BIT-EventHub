@@ -21,7 +21,7 @@ export function MyTeamsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Team Formation
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">My Teams</h1>
@@ -35,7 +35,7 @@ export function MyTeamsPage() {
             to="/teams/discover"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <Compass className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+            <Compass className="h-4 w-4 text-slate-700 dark:text-slate-300" />
             Discover Teams
           </Link>
           <Link
@@ -46,7 +46,7 @@ export function MyTeamsPage() {
           </Link>
           <Link
             to="/teams/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
           >
             <Plus className="h-4 w-4" />
             Create Team
@@ -83,7 +83,7 @@ export function MyTeamsPage() {
             </Link>
             <Link
               to="/teams/new"
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+              className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
             >
               Create Team
             </Link>
@@ -99,10 +99,10 @@ export function MyTeamsPage() {
                     <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
                       {team.name}
                     </h2>
-                    <p className="text-xs text-blue-700 dark:text-blue-300">{team.event.title}</p>
+                    <p className="text-xs text-slate-700 dark:text-slate-200">{team.event.title}</p>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-200">
+                    <span className="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                       {team.isLeader ? 'LEADER' : 'MEMBER'}
                     </span>
                     <TeamStatusBadge status={team.status} />
@@ -121,7 +121,7 @@ export function MyTeamsPage() {
               <div className="mt-4 border-t border-slate-200 pt-3 text-right dark:border-slate-800">
                 <Link
                   to={`/teams/${team.id}`}
-                  className="inline-flex rounded-lg bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+                  className="inline-flex rounded-lg bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
                 >
                   {team.isLeader ? 'Manage Team' : 'View Team'}
                 </Link>

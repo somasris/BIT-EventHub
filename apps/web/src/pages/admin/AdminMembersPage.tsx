@@ -195,7 +195,7 @@ export function AdminMembersPage() {
             setShowCreateForm((prev) => !prev);
             setCreatedNotice(null);
           }}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
         >
           <Plus className="h-4 w-4" />
           {showCreateForm ? 'Close Create Form' : 'Create Member'}
@@ -232,7 +232,7 @@ export function AdminMembersPage() {
       ) : null}
 
       {showCreateForm ? (
-        <section className="rounded-xl border border-blue-200 bg-white p-6 shadow-xs dark:border-blue-500/30 dark:bg-slate-900/80 dark:shadow-none">
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-700 dark:bg-slate-900/80 dark:shadow-none">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
             Create Member Account
           </h2>
@@ -363,7 +363,7 @@ export function AdminMembersPage() {
                 type="checkbox"
                 checked={activateImmediately}
                 onChange={(e) => setActivateImmediately(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 bg-white text-blue-600 dark:border-slate-600 dark:bg-slate-900"
+                className="h-4 w-4 rounded border-slate-300 bg-white accent-slate-900 text-slate-700 dark:border-slate-600 dark:bg-slate-900"
               />
               Activate account immediately (uncheck to leave as Pending Approval)
             </label>
@@ -379,7 +379,7 @@ export function AdminMembersPage() {
               <button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
+                className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
               >
                 {createMutation.isPending ? 'Creating...' : 'Create Account'}
               </button>
@@ -506,7 +506,7 @@ export function AdminMembersPage() {
               onClick={() => updateFilters({ status: null })}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                 !statusParam
-                  ? 'bg-blue-700 text-white dark:bg-blue-600'
+                  ? 'bg-slate-950 text-white dark:bg-slate-100 dark:text-slate-950'
                   : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
               }`}
             >
@@ -519,7 +519,7 @@ export function AdminMembersPage() {
                 onClick={() => updateFilters({ status: st })}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                   statusParam === st
-                    ? 'bg-blue-700 text-white dark:bg-blue-600'
+                    ? 'bg-slate-950 text-white dark:bg-slate-100 dark:text-slate-950'
                     : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
@@ -537,7 +537,7 @@ export function AdminMembersPage() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search name or email..."
                 aria-label="Search members by name or email"
-                className="rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
+                className="rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-300"
               />
             </div>
 
