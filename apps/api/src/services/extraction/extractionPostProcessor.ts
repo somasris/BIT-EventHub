@@ -2,10 +2,15 @@ import type {
   AiExtractionCandidate,
   ExtractedEventData,
   ExtractedRound,
+  ExtractedScheduleRow,
   ExtractionFieldEvidence,
   UncertainField,
   UnmappedExtractionItem,
 } from '@bit-event-hub/shared';
+import {
+  classifySchedulePeriodType,
+  extractScheduleTablesFromText,
+} from './scheduleTableParser.js';
 
 const PROOF_FORM_CONTEXT_PATTERNS = [
   /registration\s*proof/i,
@@ -402,10 +407,124 @@ export function postProcessExtractionCandidate(
     });
   }
 
+  // Extract deterministic plain-text schedule tables (Gmail / Outlook / tabs / multi-space / wrapped lines)
+  const parsedTableRows = extractScheduleTablesFromText(rawText);
+  const aiScheduleRows: ExtractedScheduleRow[] = (candidate.data.scheduleRows ?? []).map(
+    (row, idx) => {
+      const startParsed =
+        !row.startDate && row.beginsText ? parseFlexibleDate(row.beginsText) : null;
+      const endParsed = !row.endDate && row.endsText ? parseFlexibleDate(row.endsText) : null;
+      return {
+        ...row,
+        order: row.order || idx + 1,
+        startDate: row.startDate ?? startParsed?.iso ?? null,
+        endDate: row.endDate ?? endParsed?.iso ?? null,
+        scheduleType:
+          row.scheduleType ??
+          classifySchedulePeriodType(
+            row.period,
+            row.beginsText,
+            row.startDate ?? startParsed?.iso ?? null,
+            row.endDate ?? endParsed?.iso ?? null,
+          ),
+      };
+    },
+  );
+
+  // Prefer faithful deterministic plain-text table rows whenever a schedule table is present in rawText
+  const scheduleRows: ExtractedScheduleRow[] = (
+    parsedTableRows.length > 0 ? parsedTableRows : aiScheduleRows
+  ).map((row, idx) => ({
+    ...row,
+    order: idx + 1,
+  }));
+
+  let registrationStartDate = candidate.data.registrationStartDate ?? null;
+  let registrationDeadline = candidate.data.registrationDeadline ?? null;
+  let resultAnnouncementDate = candidate.data.resultAnnouncementDate ?? null;
+  const eventStartDate = candidate.data.eventStartDate ?? null;
+  const eventEndDate = candidate.data.eventEndDate ?? null;
+
+  // Map explicit Registration / Result table rows safely without conflating Round deadlines
+  const regTableRow = scheduleRows.find((r) => r.scheduleType === 'REGISTRATION');
+  if (regTableRow) {
+    if (regTableRow.startDate) {
+      registrationStartDate = regTableRow.startDate;
+    } else if (regTableRow.beginsText && !regTableRow.startDate && registrationStartDate) {
+      // Do not overwrite textual "Opens" into registrationStartDate if it was forced from Ends
+      if (sameCalendarDay(registrationStartDate, regTableRow.endDate)) {
+        registrationStartDate = null;
+      }
+    }
+    if (regTableRow.endDate) {
+      registrationDeadline = regTableRow.endDate;
+    }
+    evidence.push({
+      field: 'registrationDeadline',
+      extractedValue: regTableRow.endDate ?? null,
+      originalText: regTableRow.endsText ?? null,
+      sourceExcerpt: regTableRow.sourceExcerpt ?? null,
+      status: regTableRow.needsReview ? 'NEEDS_REVIEW' : 'CONFIRMED',
+      reason: regTableRow.reviewReason ?? null,
+    });
+  }
+
+  const resultTableRow = scheduleRows.find((r) => r.scheduleType === 'RESULT');
+  if (resultTableRow && (resultTableRow.endDate || resultTableRow.startDate)) {
+    resultAnnouncementDate = resultTableRow.endDate ?? resultTableRow.startDate;
+    evidence.push({
+      field: 'resultAnnouncementDate',
+      extractedValue: resultAnnouncementDate,
+      originalText: resultTableRow.endsText ?? resultTableRow.beginsText ?? null,
+      sourceExcerpt: resultTableRow.sourceExcerpt ?? null,
+      status: resultTableRow.needsReview ? 'NEEDS_REVIEW' : 'CONFIRMED',
+      reason: resultTableRow.reviewReason ?? null,
+    });
+  }
+
+  // Flag schedule rows that need manual review
+  for (const row of scheduleRows) {
+    if (row.needsReview) {
+      uncertainFields.push({
+        field: `scheduleRow:${row.period}`,
+        reason: row.reviewReason ?? 'Schedule row requires admin review.',
+      });
+    }
+  }
+
+  // Build dynamic rounds from schedule rows (excluding standalone Registration / Result rows)
+  // or keep AI-extracted rounds if no schedule table rows map to rounds
+  const tableDerivedRounds: ExtractedRound[] = scheduleRows
+    .filter((r) => r.scheduleType !== 'REGISTRATION' && r.scheduleType !== 'RESULT')
+    .map((r, idx) => {
+      const hasRange = Boolean(r.startDate && r.endDate);
+      const hasOnlyEnd = !r.startDate && Boolean(r.endDate);
+      const originalDateText = [r.beginsText, r.endsText].filter(Boolean).join(' — ') || null;
+      return {
+        roundOrder: idx + 1,
+        name: r.period,
+        roundType: r.scheduleType ?? 'ROUND',
+        beginsText: r.beginsText ?? null,
+        endsText: r.endsText ?? null,
+        roundDate: r.startDate ?? null,
+        roundEndDate: hasRange ? (r.endDate ?? null) : null,
+        submissionDeadline: hasOnlyEnd ? (r.endDate ?? null) : null,
+        description: null,
+        sourceExcerpt: r.sourceExcerpt ?? null,
+        originalDateText,
+        isFinale: r.scheduleType === 'FINALE',
+        needsReview: Boolean(r.needsReview),
+      };
+    });
+
   // Normalize & order rounds
-  const rounds: ExtractedRound[] = (candidate.data.rounds ?? [])
+  const baseRounds =
+    tableDerivedRounds.length > 0 ? tableDerivedRounds : (candidate.data.rounds ?? []);
+  const rounds: ExtractedRound[] = baseRounds
     .map((round, index) => ({
       ...round,
+      beginsText: round.beginsText ?? null,
+      endsText: round.endsText ?? null,
       roundOrder: round.roundOrder || index + 1,
     }))
     .sort((a, b) => a.roundOrder - b.roundOrder)
@@ -414,12 +533,11 @@ export function postProcessExtractionCandidate(
       roundOrder: idx + 1,
     }));
 
-  // Safeguard: flag if registrationDeadline shares same day as a Finale / Round 2+ date without explicit wording
-  if (candidate.data.registrationDeadline && rounds.length > 0) {
+  // Safeguard: flag if registrationDeadline shares same day as a Finale / Round 2+ date without an explicit Registration row
+  if (registrationDeadline && !regTableRow && rounds.length > 0) {
     const conflictingRound = rounds.find(
       (r) =>
-        (r.isFinale || r.roundOrder >= 2) &&
-        sameCalendarDay(r.roundDate, candidate.data.registrationDeadline),
+        (r.isFinale || r.roundOrder >= 2) && sameCalendarDay(r.roundDate, registrationDeadline),
     );
     if (conflictingRound) {
       uncertainFields.push({
@@ -433,12 +551,13 @@ export function postProcessExtractionCandidate(
   const rawDates = extractRawDatesForUnmappedCheck(rawText);
   const knownDateDays = new Set<string>();
   for (const iso of [
-    candidate.data.registrationStartDate,
-    candidate.data.registrationDeadline,
-    candidate.data.eventStartDate,
-    candidate.data.eventEndDate,
+    registrationStartDate,
+    registrationDeadline,
+    eventStartDate,
+    eventEndDate,
     candidate.data.submissionDeadline,
-    candidate.data.resultAnnouncementDate,
+    resultAnnouncementDate,
+    ...scheduleRows.flatMap((r) => [r.startDate, r.endDate]),
     ...rounds.flatMap((r) => [r.roundDate, r.roundEndDate, r.submissionDeadline]),
   ]) {
     if (iso) knownDateDays.add(iso.slice(0, 10));
@@ -486,11 +605,16 @@ export function postProcessExtractionCandidate(
 
   const normalizedData: ExtractedEventData = {
     ...candidate.data,
+    registrationStartDate,
+    registrationDeadline,
+    eventStartDate,
+    eventEndDate,
+    resultAnnouncementDate,
     registrationUrl: officialRegistrationUrl,
     officialRegistrationUrl,
     collegeProofSubmissionUrl,
-    resultAnnouncementDate: candidate.data.resultAnnouncementDate ?? null,
     rounds,
+    scheduleRows,
     evidence: finalEvidence,
     unmappedItems,
   };

@@ -304,6 +304,7 @@ function mapSpreadsheetRow(
     officialWebsite,
     contactInformation: pickField(normalized, ['contact_information', 'contact']),
     rounds: [],
+    scheduleRows: [],
     evidence: [],
     unmappedItems: [],
   };

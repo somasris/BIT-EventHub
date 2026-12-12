@@ -44,6 +44,7 @@ const TRACKED_EXTRACTION_FIELDS: Array<keyof ExtractedEventData> = [
   'officialWebsite',
   'contactInformation',
   'rounds',
+  'scheduleRows',
 ];
 
 export function summarizeExtractedFields(data: ExtractedEventData): {
@@ -120,6 +121,7 @@ export function toEventExtractionDto(record: ExtractionWithRelations): EventExtr
           rawExtracted.officialRegistrationUrl ?? rawExtracted.registrationUrl ?? null,
         collegeProofSubmissionUrl: rawExtracted.collegeProofSubmissionUrl ?? null,
         rounds: Array.isArray(rawExtracted.rounds) ? rawExtracted.rounds : [],
+        scheduleRows: Array.isArray(rawExtracted.scheduleRows) ? rawExtracted.scheduleRows : [],
         evidence: Array.isArray(rawExtracted.evidence) ? rawExtracted.evidence : [],
         unmappedItems: Array.isArray(rawExtracted.unmappedItems) ? rawExtracted.unmappedItems : [],
       }

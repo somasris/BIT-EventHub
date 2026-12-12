@@ -31,6 +31,8 @@ export function toEventRoundDto(round: EventRound): EventRoundDto {
     roundOrder: round.roundOrder,
     name: round.name,
     roundType: round.roundType ?? null,
+    beginsText: round.beginsText ?? null,
+    endsText: round.endsText ?? null,
     roundDate: round.roundDate ? round.roundDate.toISOString() : null,
     roundEndDate: round.roundEndDate ? round.roundEndDate.toISOString() : null,
     submissionDeadline: round.submissionDeadline ? round.submissionDeadline.toISOString() : null,
