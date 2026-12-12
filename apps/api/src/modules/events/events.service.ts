@@ -27,7 +27,10 @@ export const EVENT_INCLUDE = {
       name: true,
     },
   },
-} as const;
+  rounds: {
+    orderBy: [{ roundOrder: 'asc' }, { createdAt: 'asc' }],
+  },
+} satisfies Prisma.EventInclude;
 
 export interface EventListResult {
   items: EventDto[];
@@ -371,6 +374,23 @@ export async function createEvent(
   const slug = await resolveEventSlug(db, input.slug, input.title);
   const now = new Date();
   const initialStatus = input.status ?? 'DRAFT';
+  const resolvedOfficialUrl = input.officialRegistrationUrl ?? input.registrationUrl ?? null;
+  const resolvedLegacyUrl = input.registrationUrl ?? input.officialRegistrationUrl ?? null;
+  const normalizedRounds = (input.rounds ?? [])
+    .slice()
+    .sort((a, b) => a.roundOrder - b.roundOrder)
+    .map((r, index) => ({
+      roundOrder: index + 1,
+      name: r.name,
+      roundType: r.roundType ?? null,
+      roundDate: toNullableDate(r.roundDate),
+      roundEndDate: toNullableDate(r.roundEndDate),
+      submissionDeadline: toNullableDate(r.submissionDeadline),
+      description: r.description ?? null,
+      sourceExcerpt: r.sourceExcerpt ?? null,
+      originalDateText: r.originalDateText ?? null,
+      isFinale: r.isFinale ?? false,
+    }));
 
   const created = await db.$transaction(async (tx) => {
     const event = await tx.event.create({
@@ -393,7 +413,10 @@ export async function createEvent(
         eventStartDate: toNullableDate(input.eventStartDate),
         eventEndDate: toNullableDate(input.eventEndDate),
         submissionDeadline: toNullableDate(input.submissionDeadline),
-        registrationUrl: input.registrationUrl,
+        resultAnnouncementDate: toNullableDate(input.resultAnnouncementDate),
+        registrationUrl: resolvedLegacyUrl,
+        officialRegistrationUrl: resolvedOfficialUrl,
+        collegeProofSubmissionUrl: input.collegeProofSubmissionUrl ?? null,
         registrationFee: input.registrationFee,
         registrationInstructions: input.registrationInstructions,
         mode: input.mode,
@@ -406,6 +429,7 @@ export async function createEvent(
         createdById: actorId,
         publishedAt: initialStatus === 'PUBLISHED' ? now : null,
         archivedAt: null,
+        ...(normalizedRounds.length > 0 ? { rounds: { create: normalizedRounds } } : {}),
       },
       include: EVENT_INCLUDE,
     });
@@ -437,51 +461,163 @@ export async function updateEvent(
   input: UpdateEventInput,
   meta: RequestMeta,
 ): Promise<EventDto> {
-  const existing = await db.event.findUnique({ where: { id: eventId } });
+  const existing = await db.event.findUnique({ where: { id: eventId }, include: EVENT_INCLUDE });
   if (!existing) {
     throw new HttpError(404, 'EVENT_NOT_FOUND', 'Event was not found.');
   }
 
-  const category = await db.eventCategory.findUnique({ where: { id: input.categoryId } });
-  if (!category) {
-    throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'Selected event category does not exist.');
+  const nextCategoryId = input.categoryId ?? existing.categoryId;
+  if (input.categoryId !== undefined) {
+    const category = await db.eventCategory.findUnique({ where: { id: input.categoryId } });
+    if (!category) {
+      throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'Selected event category does not exist.');
+    }
   }
 
+  const nextTitle = input.title ?? existing.title;
   const nextSlug = input.slug
-    ? await resolveEventSlug(db, input.slug, input.title, eventId)
+    ? await resolveEventSlug(db, input.slug, nextTitle, eventId)
     : existing.slug;
 
+  const nextMinTeam =
+    input.minimumTeamSize !== undefined ? input.minimumTeamSize : existing.minimumTeamSize;
+  const nextMaxTeam =
+    input.maximumTeamSize !== undefined ? input.maximumTeamSize : existing.maximumTeamSize;
+  if (nextMinTeam !== null && nextMaxTeam !== null && nextMinTeam > nextMaxTeam) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Maximum team size must be greater than or equal to minimum team size.',
+    );
+  }
+
+  const nextRegStart =
+    input.registrationStartDate !== undefined
+      ? toNullableDate(input.registrationStartDate)
+      : existing.registrationStartDate;
+  const nextRegDeadline =
+    input.registrationDeadline !== undefined
+      ? toNullableDate(input.registrationDeadline)
+      : existing.registrationDeadline;
+  if (nextRegStart && nextRegDeadline && nextRegDeadline < nextRegStart) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Registration deadline cannot be earlier than registration start date.',
+    );
+  }
+
+  const nextStart =
+    input.eventStartDate !== undefined
+      ? toNullableDate(input.eventStartDate)
+      : existing.eventStartDate;
+  const nextEnd =
+    input.eventEndDate !== undefined ? toNullableDate(input.eventEndDate) : existing.eventEndDate;
+  if (nextStart && nextEnd && nextEnd < nextStart) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Event end date cannot be earlier than event start date.',
+    );
+  }
+
+  const nextOfficialRegUrl =
+    input.officialRegistrationUrl !== undefined
+      ? input.officialRegistrationUrl
+      : input.registrationUrl !== undefined
+        ? input.registrationUrl
+        : existing.officialRegistrationUrl;
+  const nextLegacyRegUrl =
+    input.registrationUrl !== undefined
+      ? input.registrationUrl
+      : input.officialRegistrationUrl !== undefined
+        ? input.officialRegistrationUrl
+        : existing.registrationUrl;
+
+  const normalizedRounds =
+    input.rounds !== undefined
+      ? input.rounds
+          .slice()
+          .sort((a, b) => a.roundOrder - b.roundOrder)
+          .map((r, index) => ({
+            roundOrder: index + 1,
+            name: r.name,
+            roundType: r.roundType ?? null,
+            roundDate: toNullableDate(r.roundDate),
+            roundEndDate: toNullableDate(r.roundEndDate),
+            submissionDeadline: toNullableDate(r.submissionDeadline),
+            description: r.description ?? null,
+            sourceExcerpt: r.sourceExcerpt ?? null,
+            originalDateText: r.originalDateText ?? null,
+            isFinale: r.isFinale ?? false,
+          }))
+      : null;
+
   const updated = await db.$transaction(async (tx) => {
+    if (normalizedRounds !== null) {
+      await tx.eventRound.deleteMany({ where: { eventId } });
+      if (normalizedRounds.length > 0) {
+        await tx.eventRound.createMany({
+          data: normalizedRounds.map((r) => ({ ...r, eventId })),
+        });
+      }
+    }
+
     const event = await tx.event.update({
       where: { id: eventId },
       data: {
-        title: input.title,
+        title: nextTitle,
         slug: nextSlug,
-        shortDescription: input.shortDescription,
-        description: input.description,
-        organiser: input.organiser,
-        categoryId: input.categoryId,
-        eligibleYears: input.eligibleYears,
-        eligibleDepartments: input.eligibleDepartments,
-        eligibilityDescription: input.eligibilityDescription,
-        difficultyLevel: input.difficultyLevel,
-        participationType: input.participationType,
-        minimumTeamSize: input.minimumTeamSize,
-        maximumTeamSize: input.maximumTeamSize,
-        registrationStartDate: toNullableDate(input.registrationStartDate),
-        registrationDeadline: toNullableDate(input.registrationDeadline),
-        eventStartDate: toNullableDate(input.eventStartDate),
-        eventEndDate: toNullableDate(input.eventEndDate),
-        submissionDeadline: toNullableDate(input.submissionDeadline),
-        registrationUrl: input.registrationUrl,
-        registrationFee: input.registrationFee,
-        registrationInstructions: input.registrationInstructions,
-        mode: input.mode,
-        venue: input.venue,
-        prizeInformation: input.prizeInformation,
-        certificateAvailable: input.certificateAvailable ?? null,
-        officialWebsite: input.officialWebsite,
-        featured: input.featured ?? false,
+        shortDescription: input.shortDescription ?? existing.shortDescription,
+        description: input.description ?? existing.description,
+        organiser: input.organiser ?? existing.organiser,
+        categoryId: nextCategoryId,
+        eligibleYears: input.eligibleYears ?? existing.eligibleYears,
+        eligibleDepartments: input.eligibleDepartments ?? existing.eligibleDepartments,
+        eligibilityDescription:
+          input.eligibilityDescription !== undefined
+            ? input.eligibilityDescription
+            : existing.eligibilityDescription,
+        difficultyLevel:
+          input.difficultyLevel !== undefined ? input.difficultyLevel : existing.difficultyLevel,
+        participationType: input.participationType ?? existing.participationType,
+        minimumTeamSize: nextMinTeam,
+        maximumTeamSize: nextMaxTeam,
+        registrationStartDate: nextRegStart,
+        registrationDeadline: nextRegDeadline,
+        eventStartDate: nextStart,
+        eventEndDate: nextEnd,
+        submissionDeadline:
+          input.submissionDeadline !== undefined
+            ? toNullableDate(input.submissionDeadline)
+            : existing.submissionDeadline,
+        resultAnnouncementDate:
+          input.resultAnnouncementDate !== undefined
+            ? toNullableDate(input.resultAnnouncementDate)
+            : existing.resultAnnouncementDate,
+        registrationUrl: nextLegacyRegUrl,
+        officialRegistrationUrl: nextOfficialRegUrl,
+        collegeProofSubmissionUrl:
+          input.collegeProofSubmissionUrl !== undefined
+            ? input.collegeProofSubmissionUrl
+            : existing.collegeProofSubmissionUrl,
+        registrationFee:
+          input.registrationFee !== undefined ? input.registrationFee : existing.registrationFee,
+        registrationInstructions:
+          input.registrationInstructions !== undefined
+            ? input.registrationInstructions
+            : existing.registrationInstructions,
+        mode: input.mode ?? existing.mode,
+        venue: input.venue !== undefined ? input.venue : existing.venue,
+        prizeInformation:
+          input.prizeInformation !== undefined ? input.prizeInformation : existing.prizeInformation,
+        certificateAvailable:
+          input.certificateAvailable !== undefined
+            ? input.certificateAvailable
+            : existing.certificateAvailable,
+        officialWebsite:
+          input.officialWebsite !== undefined ? input.officialWebsite : existing.officialWebsite,
+        featured: input.featured !== undefined ? input.featured : existing.featured,
       },
       include: EVENT_INCLUDE,
     });

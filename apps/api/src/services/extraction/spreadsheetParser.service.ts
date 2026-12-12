@@ -8,6 +8,7 @@ import type {
 import { parse as parseCsvSync } from 'csv-parse/sync';
 import ExcelJS from 'exceljs';
 import { HttpError } from '../../middleware/errorHandler.js';
+import { parseFlexibleDate } from './extractionPostProcessor.js';
 
 export interface SpreadsheetParseResult {
   validRows: Array<{
@@ -51,6 +52,9 @@ function pickField(row: Record<string, string>, aliases: string[]): string | nul
 
 function parseIsoOrNull(raw: string | null): string | null {
   if (!raw) return null;
+  const flexible = parseFlexibleDate(raw);
+  if (flexible?.iso) return flexible.iso;
+  if (flexible?.ambiguous) return null;
   const d = new Date(raw);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
@@ -177,15 +181,40 @@ function mapSpreadsheetRow(
       )
     : undefined;
 
-  const regUrlRaw = pickField(normalized, ['registration_url', 'register_url', 'reg_url', 'link']);
-  const regUrl = validateSafeUrl(regUrlRaw);
+  const officialRegUrlRaw = pickField(normalized, [
+    'official_registration_url',
+    'registration_url',
+    'register_url',
+    'reg_url',
+    'link',
+  ]);
+  const regUrl = validateSafeUrl(officialRegUrlRaw);
+  const collegeProofRaw = pickField(normalized, [
+    'college_proof_submission_url',
+    'college_proof_url',
+    'proof_submission_url',
+    'proof_form_url',
+  ]);
+  const collegeProofUrl = validateSafeUrl(collegeProofRaw);
   const websiteRaw = pickField(normalized, ['official_website', 'website', 'url']);
   const officialWebsite = validateSafeUrl(websiteRaw);
 
-  if (regUrlRaw && !regUrl) {
+  if (officialRegUrlRaw && !regUrl) {
     return {
       ok: false,
-      error: { rowNumber, message: `Row "${title}": invalid registration_url "${regUrlRaw}".` },
+      error: {
+        rowNumber,
+        message: `Row "${title}": invalid registration_url "${officialRegUrlRaw}".`,
+      },
+    };
+  }
+  if (collegeProofRaw && !collegeProofUrl) {
+    return {
+      ok: false,
+      error: {
+        rowNumber,
+        message: `Row "${title}": invalid college_proof_submission_url "${collegeProofRaw}".`,
+      },
     };
   }
 
@@ -258,7 +287,12 @@ function mapSpreadsheetRow(
     eventStartDate: startDate,
     eventEndDate: endDate,
     submissionDeadline: parseIsoOrNull(pickField(normalized, ['submission_deadline'])),
+    resultAnnouncementDate: parseIsoOrNull(
+      pickField(normalized, ['result_announcement_date', 'result_date']),
+    ),
     registrationUrl: regUrl,
+    officialRegistrationUrl: regUrl,
+    collegeProofSubmissionUrl: collegeProofUrl,
     registrationFee: pickField(normalized, ['registration_fee', 'fee']),
     registrationInstructions: pickField(normalized, ['registration_instructions', 'instructions']),
     mode: parseMode(pickField(normalized, ['mode', 'event_mode'])),
@@ -269,6 +303,9 @@ function mapSpreadsheetRow(
     ),
     officialWebsite,
     contactInformation: pickField(normalized, ['contact_information', 'contact']),
+    rounds: [],
+    evidence: [],
+    unmappedItems: [],
   };
 
   return {

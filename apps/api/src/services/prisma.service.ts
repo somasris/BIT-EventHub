@@ -11,6 +11,7 @@ export type AppDbClient = Pick<
   | 'passwordResetToken'
   | 'auditLog'
   | 'event'
+  | 'eventRound'
   | 'eventCategory'
   | 'eventSource'
   | 'eventExtraction'

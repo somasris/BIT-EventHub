@@ -1,9 +1,10 @@
-import type { EventCategoryDto, EventDto } from '@bit-event-hub/shared';
-import type { Event, EventCategory } from '../generated/prisma/client.js';
+import type { EventCategoryDto, EventDto, EventRoundDto } from '@bit-event-hub/shared';
+import type { Event, EventCategory, EventRound } from '../generated/prisma/client.js';
 
 export type EventWithRelations = Event & {
   category: EventCategory;
   createdBy: { id: string; name: string } | null;
+  rounds?: EventRound[];
 };
 
 export type CategoryWithCount = EventCategory & {
@@ -23,7 +24,32 @@ export function toEventCategoryDto(category: CategoryWithCount): EventCategoryDt
   };
 }
 
+export function toEventRoundDto(round: EventRound): EventRoundDto {
+  return {
+    id: round.id,
+    eventId: round.eventId,
+    roundOrder: round.roundOrder,
+    name: round.name,
+    roundType: round.roundType ?? null,
+    roundDate: round.roundDate ? round.roundDate.toISOString() : null,
+    roundEndDate: round.roundEndDate ? round.roundEndDate.toISOString() : null,
+    submissionDeadline: round.submissionDeadline ? round.submissionDeadline.toISOString() : null,
+    description: round.description ?? null,
+    sourceExcerpt: round.sourceExcerpt ?? null,
+    originalDateText: round.originalDateText ?? null,
+    isFinale: round.isFinale,
+    createdAt: round.createdAt.toISOString(),
+    updatedAt: round.updatedAt.toISOString(),
+  };
+}
+
 export function toEventDto(event: EventWithRelations): EventDto {
+  const officialUrl = event.officialRegistrationUrl ?? event.registrationUrl ?? null;
+  const rounds = (event.rounds ?? [])
+    .slice()
+    .sort((a, b) => a.roundOrder - b.roundOrder)
+    .map(toEventRoundDto);
+
   return {
     id: event.id,
     title: event.title,
@@ -53,7 +79,12 @@ export function toEventDto(event: EventWithRelations): EventDto {
     eventStartDate: event.eventStartDate ? event.eventStartDate.toISOString() : null,
     eventEndDate: event.eventEndDate ? event.eventEndDate.toISOString() : null,
     submissionDeadline: event.submissionDeadline ? event.submissionDeadline.toISOString() : null,
-    registrationUrl: event.registrationUrl ?? null,
+    resultAnnouncementDate: event.resultAnnouncementDate
+      ? event.resultAnnouncementDate.toISOString()
+      : null,
+    registrationUrl: event.registrationUrl ?? officialUrl,
+    officialRegistrationUrl: officialUrl,
+    collegeProofSubmissionUrl: event.collegeProofSubmissionUrl ?? null,
     registrationFee: event.registrationFee ?? null,
     registrationInstructions: event.registrationInstructions ?? null,
     mode: event.mode,
@@ -61,6 +92,7 @@ export function toEventDto(event: EventWithRelations): EventDto {
     prizeInformation: event.prizeInformation ?? null,
     certificateAvailable: event.certificateAvailable ?? null,
     officialWebsite: event.officialWebsite ?? null,
+    rounds,
     status: event.status,
     featured: event.featured,
     createdById: event.createdById ?? null,

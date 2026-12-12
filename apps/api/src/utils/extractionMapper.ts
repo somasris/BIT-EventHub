@@ -2,6 +2,7 @@ import type {
   EventExtractionDto,
   EventSourceDto,
   ExtractedEventData,
+  ExtractionFieldEvidence,
   RowValidationError,
   UncertainField,
 } from '@bit-event-hub/shared';
@@ -30,6 +31,9 @@ const TRACKED_EXTRACTION_FIELDS: Array<keyof ExtractedEventData> = [
   'eventStartDate',
   'eventEndDate',
   'submissionDeadline',
+  'resultAnnouncementDate',
+  'officialRegistrationUrl',
+  'collegeProofSubmissionUrl',
   'registrationUrl',
   'registrationFee',
   'registrationInstructions',
@@ -39,6 +43,7 @@ const TRACKED_EXTRACTION_FIELDS: Array<keyof ExtractedEventData> = [
   'certificateAvailable',
   'officialWebsite',
   'contactInformation',
+  'rounds',
 ];
 
 export function summarizeExtractedFields(data: ExtractedEventData): {
@@ -106,18 +111,37 @@ export function toEventSourceDto(source: EventSource): EventSourceDto {
 }
 
 export function toEventExtractionDto(record: ExtractionWithRelations): EventExtractionDto {
+  const rawExtracted = (record.extractedData as unknown as ExtractedEventData | null) ?? null;
+  const extractedData = rawExtracted
+    ? {
+        ...rawExtracted,
+        resultAnnouncementDate: rawExtracted.resultAnnouncementDate ?? null,
+        officialRegistrationUrl:
+          rawExtracted.officialRegistrationUrl ?? rawExtracted.registrationUrl ?? null,
+        collegeProofSubmissionUrl: rawExtracted.collegeProofSubmissionUrl ?? null,
+        rounds: Array.isArray(rawExtracted.rounds) ? rawExtracted.rounds : [],
+        evidence: Array.isArray(rawExtracted.evidence) ? rawExtracted.evidence : [],
+        unmappedItems: Array.isArray(rawExtracted.unmappedItems) ? rawExtracted.unmappedItems : [],
+      }
+    : null;
+
+  const evidence = Array.isArray(record.evidence)
+    ? (record.evidence as unknown as ExtractionFieldEvidence[])
+    : (extractedData?.evidence ?? []);
+
   return {
     id: record.id,
     sourceId: record.sourceId,
     candidateIndex: record.candidateIndex,
     status: record.status,
     providerName: record.providerName ?? null,
-    extractedData: (record.extractedData as unknown as ExtractedEventData | null) ?? null,
+    extractedData,
     identifiedFields: record.identifiedFields,
     missingFields: record.missingFields,
     uncertainFields: Array.isArray(record.uncertainFields)
       ? (record.uncertainFields as unknown as UncertainField[])
       : [],
+    evidence,
     confidence:
       record.confidence &&
       typeof record.confidence === 'object' &&

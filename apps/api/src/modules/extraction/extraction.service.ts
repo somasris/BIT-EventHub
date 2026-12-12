@@ -15,6 +15,7 @@ import { HttpError } from '../../middleware/errorHandler.js';
 import type { AiExtractionProvider } from '../../services/ai/aiExtraction.service.js';
 import { recordAuditLog } from '../../services/audit.service.js';
 import type { OcrProvider } from '../../services/extraction/ocrParser.service.js';
+import { postProcessExtractionCandidate } from '../../services/extraction/extractionPostProcessor.js';
 import { extractPdfContent } from '../../services/extraction/pdfParser.service.js';
 import { parseSpreadsheetEvents } from '../../services/extraction/spreadsheetParser.service.js';
 import {
@@ -116,6 +117,7 @@ export async function findDuplicateEvents(
     registrationDeadline?: string | null;
     eventStartDate?: string | null;
     registrationUrl?: string | null;
+    officialRegistrationUrl?: string | null;
   },
 ): Promise<DuplicateMatchDto[]> {
   const events = await db.event.findMany({
@@ -123,14 +125,18 @@ export async function findDuplicateEvents(
     take: 250,
   });
 
-  const targetUrl = normalizeUrlForMatch(candidate.registrationUrl);
+  const targetUrl = normalizeUrlForMatch(
+    candidate.officialRegistrationUrl ?? candidate.registrationUrl,
+  );
   const targetTitle = candidate.title?.trim() ?? '';
   const targetOrganiser = candidate.organiser?.trim().toLowerCase() ?? '';
   const matches: DuplicateMatchDto[] = [];
 
   for (const existing of events) {
     const reasons: string[] = [];
-    const existingUrl = normalizeUrlForMatch(existing.registrationUrl);
+    const existingUrl = normalizeUrlForMatch(
+      existing.officialRegistrationUrl ?? existing.registrationUrl,
+    );
 
     if (targetUrl && existingUrl && targetUrl === existingUrl) {
       reasons.push('Same registration URL');
@@ -163,7 +169,9 @@ export async function findDuplicateEvents(
           ? existing.registrationDeadline.toISOString()
           : null,
         eventStartDate: existing.eventStartDate ? existing.eventStartDate.toISOString() : null,
-        registrationUrl: existing.registrationUrl ?? null,
+        registrationUrl: existing.registrationUrl ?? existing.officialRegistrationUrl ?? null,
+        officialRegistrationUrl:
+          existing.officialRegistrationUrl ?? existing.registrationUrl ?? null,
         matchReasons: reasons,
       });
     }
@@ -227,7 +235,8 @@ async function runTextAiExtraction(
     if (aiResponse && aiResponse.events.length > 0) {
       for (let i = 0; i < aiResponse.events.length; i += 1) {
         const candidate = aiResponse.events[i]!;
-        const resolvedData = resolveCategoryForExtraction(candidate.data, catOptions);
+        const postProcessed = postProcessExtractionCandidate(candidate, sourceParams.rawText);
+        const resolvedData = resolveCategoryForExtraction(postProcessed.data, catOptions);
         const { identifiedFields, missingFields } = summarizeExtractedFields(resolvedData);
 
         const record = await tx.eventExtraction.create({
@@ -239,7 +248,8 @@ async function runTextAiExtraction(
             extractedData: resolvedData as unknown as Prisma.InputJsonValue,
             identifiedFields,
             missingFields,
-            uncertainFields: candidate.uncertainFields as unknown as Prisma.InputJsonValue,
+            uncertainFields: postProcessed.uncertainFields as unknown as Prisma.InputJsonValue,
+            evidence: postProcessed.evidence as unknown as Prisma.InputJsonValue,
             confidence: candidate.confidence as unknown as Prisma.InputJsonValue,
             notes: candidate.notes ?? null,
           },
@@ -649,6 +659,7 @@ export async function getExtractionDetail(
         registrationDeadline: dto.extractedData.registrationDeadline,
         eventStartDate: dto.extractedData.eventStartDate,
         registrationUrl: dto.extractedData.registrationUrl,
+        officialRegistrationUrl: dto.extractedData.officialRegistrationUrl,
       })
     : [];
 
@@ -695,6 +706,7 @@ export async function saveExtractionAsDraft(
       registrationDeadline: eventFields.registrationDeadline,
       eventStartDate: eventFields.eventStartDate,
       registrationUrl: eventFields.registrationUrl,
+      officialRegistrationUrl: eventFields.officialRegistrationUrl,
     });
 
     if (duplicates.length > 0) {
@@ -850,7 +862,8 @@ export async function retryExtraction(
   const updated = await db.$transaction(async (tx) => {
     if (aiResponse && aiResponse.events[0]) {
       const candidate = aiResponse.events[0];
-      const resolvedData = resolveCategoryForExtraction(candidate.data, catOptions);
+      const postProcessed = postProcessExtractionCandidate(candidate, rawText);
+      const resolvedData = resolveCategoryForExtraction(postProcessed.data, catOptions);
       const { identifiedFields, missingFields } = summarizeExtractedFields(resolvedData);
 
       const rec = await tx.eventExtraction.update({
@@ -861,7 +874,8 @@ export async function retryExtraction(
           extractedData: resolvedData as unknown as Prisma.InputJsonValue,
           identifiedFields,
           missingFields,
-          uncertainFields: candidate.uncertainFields as unknown as Prisma.InputJsonValue,
+          uncertainFields: postProcessed.uncertainFields as unknown as Prisma.InputJsonValue,
+          evidence: postProcessed.evidence as unknown as Prisma.InputJsonValue,
           confidence: candidate.confidence as unknown as Prisma.InputJsonValue,
           notes: candidate.notes ?? null,
           errorMessage: null,
