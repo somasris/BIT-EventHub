@@ -62,6 +62,8 @@ export const extractedRoundSchema = z.object({
   roundOrder: z.coerce.number().int().min(1).max(50).default(1),
   name: z.string().trim().min(1).max(140),
   roundType: nullableShortString(80),
+  beginsText: nullableShortString(120),
+  endsText: nullableShortString(120),
   roundDate: nullableIsoDate,
   roundEndDate: nullableIsoDate,
   submissionDeadline: nullableIsoDate,
@@ -70,6 +72,19 @@ export const extractedRoundSchema = z.object({
   originalDateText: nullableShortString(200),
   isFinale: z.boolean().optional().default(false),
   needsReview: z.boolean().optional().default(false),
+});
+
+export const extractedScheduleRowSchema = z.object({
+  order: z.coerce.number().int().min(1).max(100).default(1),
+  period: z.string().trim().min(1).max(180),
+  beginsText: nullableShortString(120),
+  endsText: nullableShortString(120),
+  startDate: nullableIsoDate,
+  endDate: nullableIsoDate,
+  scheduleType: nullableShortString(60),
+  sourceExcerpt: nullableShortString(1000),
+  needsReview: z.boolean().optional().default(false),
+  reviewReason: nullableShortString(300),
 });
 
 export const unmappedExtractionItemSchema = z.object({
@@ -128,6 +143,7 @@ export const extractedEventDataSchema = z.object({
   officialWebsite: nullableHttpUrl,
   contactInformation: nullableShortString(300),
   rounds: z.array(extractedRoundSchema).default([]).catch([]),
+  scheduleRows: z.array(extractedScheduleRowSchema).default([]).catch([]),
   evidence: z.array(extractionFieldEvidenceSchema).default([]).catch([]),
   unmappedItems: z.array(unmappedExtractionItemSchema).default([]).catch([]),
 });

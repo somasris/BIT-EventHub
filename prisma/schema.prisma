@@ -414,6 +414,8 @@ model EventRound {
   roundOrder         Int       @default(1)
   name               String
   roundType          String?
+  beginsText         String?
+  endsText           String?
   roundDate          DateTime?
   roundEndDate       DateTime?
   submissionDeadline DateTime?

@@ -119,6 +119,8 @@ export const eventRoundDtoSchema = z.object({
   roundOrder: z.number().int(),
   name: z.string(),
   roundType: z.string().nullable(),
+  beginsText: z.string().nullable().optional(),
+  endsText: z.string().nullable().optional(),
   roundDate: z.string().nullable(),
   roundEndDate: z.string().nullable(),
   submissionDeadline: z.string().nullable(),
@@ -140,6 +142,8 @@ export const eventRoundInputSchema = z
       .min(2, 'Round name must be at least 2 characters.')
       .max(140, 'Round name cannot exceed 140 characters.'),
     roundType: optionalNullableString(80),
+    beginsText: optionalNullableString(120),
+    endsText: optionalNullableString(120),
     roundDate: optionalIsoDateSchema,
     roundEndDate: optionalIsoDateSchema,
     submissionDeadline: optionalIsoDateSchema,

@@ -64,6 +64,7 @@ import type {
   extractUrlRequestSchema,
   extractedEventDataSchema,
   extractedRoundSchema,
+  extractedScheduleRowSchema,
   extractionEvidenceStatusSchema,
   extractionFieldEvidenceSchema,
   extractionHistoryQuerySchema,
@@ -162,6 +163,7 @@ export type UncertainField = z.infer<typeof uncertainFieldSchema>;
 export type ExtractionEvidenceStatus = z.infer<typeof extractionEvidenceStatusSchema>;
 export type ExtractionFieldEvidence = z.infer<typeof extractionFieldEvidenceSchema>;
 export type ExtractedRound = z.infer<typeof extractedRoundSchema>;
+export type ExtractedScheduleRow = z.infer<typeof extractedScheduleRowSchema>;
 export type UnmappedExtractionItem = z.infer<typeof unmappedExtractionItemSchema>;
 export type ExtractedEventData = z.infer<typeof extractedEventDataSchema>;
 export type AiExtractionCandidate = z.infer<typeof aiExtractionCandidateSchema>;
