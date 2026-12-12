@@ -69,4 +69,39 @@ All checks passed with zero errors and zero warnings after the final code edit:
 - `ed720db` — `feat(api): upgrade extraction pipeline for multi-round dates, proof links, and partial event updates`
 - `5c26143` — `feat(web): enhance extraction review and event details with rounds, proof links, and verification evidence`
 - `0a96d25` — `test: add multi-round, ambiguous date, dual-URL, and UI extraction accuracy tests`
-- _(This completion report is committed immediately after in `docs(reports): add Smart Extraction accuracy and registration enhancement report`.)_
+- `e1404d9` — `docs(reports): add Smart Extraction accuracy and registration enhancement report`
+
+---
+
+## 6. Follow-Up Update: Text-Based Schedule Table Recognition
+
+### Implemented Features
+
+- **Plain-Text Schedule Table Parser (`apps/api/src/services/extraction/scheduleTableParser.ts`):**
+  - Extracts multi-column `Period | Begins | Ends` tables copied as plain text from Gmail/Outlook announcements, handling irregular whitespace, tabs, multi-line wrapped period names (such as `Round 2 - 72-Hour Full` + `Software Clone Finale`), and multiple schedule tables per email.
+  - Preserves textual values such as `"Opens"` in `beginsText` with `startDate: null` instead of forcing text into dates, while keeping exact source dates/years without year rewriting.
+  - Flags incomplete, missing-column, or ambiguous numeric rows (`needsReview: true`, `reviewReason`) instead of silently merging or discarding rows.
+- **Schedule Row & Round Reconciliation (`extractionPostProcessor.ts` & `aiExtraction.service.ts`):**
+  - Maps `Registration` row `Ends` dates to `registrationDeadline` (and explicit non-textual `Begins` dates to `registrationStartDate`), `Result` rows to `resultAnnouncementDate`, and dynamic round rows (`Round 1`, `Round 2`, `Idea Submission`, `Screening`, `Prototype`, `Finale`, custom stages) to ordered `EventRound` entries preserving `beginsText` and `endsText`.
+  - Prevents round submission deadlines from overriding the overall event registration deadline.
+- **Database, Shared & Editable Schedule Table UI:**
+  - Applied additive migration `prisma/migrations/20261212150638_schedule_begins_ends_text/migration.sql` adding `beginsText` and `endsText` columns on `EventRound` (`prisma/schema.prisma`), plus `extractedScheduleRowSchema` (`scheduleRows`) in `@bit-event-hub/shared`.
+  - Updated `EventForm` (`apps/web/src/components/admin/EventForm.tsx`) with an **Extracted Schedule Table** (`Period`, `Begins`, `Ends`, `Start Date`, `End Date`, `Role / Deadline`) supporting inline editing of text and dates, row reordering (Up/Down), adding/deleting rows, review flags, and automatic syncing into `EventRound` drafts; updated `EventDetailPage` to display textual `beginsText`/`endsText` cleanly when dates are unspecified.
+
+### Latest Verification Results
+
+- **Prisma (`prisma validate` & `pnpm.cmd run db:status`):** Valid schema; PostgreSQL `bit_event_hub` up to date across all `8` migrations.
+- **Format (`pnpm.cmd run format:check`), Lint (`pnpm.cmd run lint`), Typecheck (`pnpm.cmd run typecheck`):** Passed with `0` errors and `0` warnings.
+- **Full Test Suite (`pnpm.cmd run test`) — `83/83` tests passed across `20` test files:**
+  - `@bit-event-hub/shared`: `1` file, `10/10` passed.
+  - `@bit-event-hub/api`: `10` files, `49/49` passed (including all `5` tests in `extractionAccuracy.test.ts` covering the exact `Period | Begins | Ends` sample schedule, wrapped multi-line periods, tabs, missing columns, multiple schedule tables, and ambiguous dates).
+  - `@bit-event-hub/web`: `9` files, `24/24` passed (including `4/4` tests in `ExtractionAdmin.test.tsx` verifying the editable schedule table UI and draft payload sync).
+- **Production Builds (`pnpm.cmd run build`):** Passed across `shared`, `api`, and `web` (`dist/index.html` `1.05 kB`, `dist/assets/index-BSGjiGF2.css` `71.53 kB`, `dist/assets/index-BNMFyoS_.js` `1,317.31 kB` built in `1.59s`).
+
+### Git Commits Created (Text-Based Schedule Table Recognition)
+
+- `8c50ee9` — `feat(db,shared): add schedule beginsText/endsText fields and scheduleRows schemas`
+- `775c5b1` — `feat(api): add plain-text schedule table parser and AI schedule reconciliation`
+- `2109e18` — `feat(web): add editable Period/Begins/Ends schedule table UI to Extraction Review`
+- `80d3369` — `test: add plain-text schedule table parser, API, and UI tests`
+- _(Updated report committed in `docs(reports): update report with schedule table recognition details`.)_
