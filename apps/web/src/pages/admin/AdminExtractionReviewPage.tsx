@@ -126,7 +126,9 @@ export function AdminExtractionReviewPage() {
 
   if (detailQuery.isLoading || categoriesQuery.isLoading) {
     return (
-      <p className="py-10 text-center text-sm text-slate-400">Loading extraction details...</p>
+      <p className="py-10 text-center text-sm text-slate-600 dark:text-slate-400">
+        Loading extraction details...
+      </p>
     );
   }
 
@@ -135,7 +137,7 @@ export function AdminExtractionReviewPage() {
       <div className="space-y-4">
         <Link
           to="/admin/extractions/history"
-          className="inline-flex items-center gap-1 text-sm text-indigo-400"
+          className="inline-flex items-center gap-1 text-sm text-blue-700 dark:text-blue-400"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Extraction History
         </Link>
@@ -152,13 +154,15 @@ export function AdminExtractionReviewPage() {
         <div>
           <Link
             to="/admin/extractions/history"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Extraction History
           </Link>
-          <h1 className="mt-2 text-2xl font-bold text-white">Review Extracted Event</h1>
-          <p className="mt-1 text-xs text-slate-400">
+          <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+            Review Extracted Event
+          </h1>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Source: {extraction.source.sourceType}
             {extraction.source.originalFilename ? ` • ${extraction.source.originalFilename}` : ''}
             {extraction.source.submittedUrl ? ` • ${extraction.source.submittedUrl}` : ''} •
@@ -173,7 +177,7 @@ export function AdminExtractionReviewPage() {
               type="button"
               disabled={retryMutation.isPending}
               onClick={() => retryMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-400"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {retryMutation.isPending ? 'Retrying...' : 'Retry Extraction'}
@@ -184,7 +188,7 @@ export function AdminExtractionReviewPage() {
             <button
               type="button"
               onClick={() => setShowDiscardConfirm(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Discard Extraction
@@ -244,7 +248,7 @@ export function AdminExtractionReviewPage() {
               <button
                 type="button"
                 onClick={() => setDuplicateWarning(null)}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Cancel
               </button>
@@ -255,38 +259,38 @@ export function AdminExtractionReviewPage() {
 
       {/* Extraction Diagnostics + Original Source */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <section className="surface-card space-y-4 p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Field Analysis
           </h2>
 
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Identified ({extraction.identifiedFields.length})
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
               {extraction.identifiedFields.join(', ') || 'None'}
             </p>
           </div>
 
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-medium text-amber-300">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
               <HelpCircle className="h-3.5 w-3.5" />
               Missing — displays as &ldquo;Not specified&rdquo; ({extraction.missingFields.length})
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
               {extraction.missingFields.join(', ') || 'None'}
             </p>
           </div>
 
           {extraction.uncertainFields.length > 0 ? (
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Uncertain / Ambiguous ({extraction.uncertainFields.length})
               </p>
-              <ul className="mt-1 space-y-1 text-xs text-slate-300">
+              <ul className="mt-1 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                 {extraction.uncertainFields.map((u) => (
                   <li key={`${u.field}-${u.reason}`}>
                     <strong>{u.field}:</strong> {u.reason}
@@ -298,12 +302,14 @@ export function AdminExtractionReviewPage() {
 
           {Object.keys(extraction.confidence).length > 0 ? (
             <div>
-              <p className="text-xs font-medium text-slate-300">Confidence Indicators</p>
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Confidence Indicators
+              </p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {Object.entries(extraction.confidence).map(([field, score]) => (
                   <span
                     key={field}
-                    className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] text-slate-300"
+                    className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
                   >
                     {field}: {Math.round(score * 100)}%
                   </span>
@@ -313,18 +319,22 @@ export function AdminExtractionReviewPage() {
           ) : null}
 
           {extraction.extractedData?.contactInformation ? (
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
-              <p className="font-semibold text-slate-200">Extracted Contact Info</p>
-              <p className="mt-0.5 text-slate-400">{extraction.extractedData.contactInformation}</p>
+            <div className="surface-subtle p-3 text-xs">
+              <p className="font-semibold text-slate-800 dark:text-slate-200">
+                Extracted Contact Info
+              </p>
+              <p className="mt-0.5 text-slate-600 dark:text-slate-400">
+                {extraction.extractedData.contactInformation}
+              </p>
             </div>
           ) : null}
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <section className="surface-card space-y-3 p-5 lg:col-span-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Original Source Reference
           </h2>
-          <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-300">
+          <pre className="surface-subtle max-h-72 overflow-auto whitespace-pre-wrap p-4 text-xs text-slate-700 dark:text-slate-300">
             {extraction.source.rawTextPreview || 'No source text preview captured.'}
           </pre>
         </section>

@@ -155,14 +155,14 @@ export function AdminExtractionPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
             Admin Only • AI Ingestion
           </p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-white">
-            <Sparkles className="h-6 w-6 text-indigo-400" />
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-white">
+            <Sparkles className="h-6 w-6 text-blue-700 dark:text-blue-400" />
             Smart Event Extraction
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Ingest emails, PDFs, posters, URLs, or spreadsheets into editable event drafts. All
             drafts require explicit admin review before publishing.
           </p>
@@ -170,7 +170,7 @@ export function AdminExtractionPage() {
 
         <Link
           to="/admin/extractions/history"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           <History className="h-4 w-4" />
           Extraction History
@@ -191,7 +191,10 @@ export function AdminExtractionPage() {
       ) : null}
 
       {/* Method Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3" role="tablist">
+      <div
+        className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800"
+        role="tablist"
+      >
         {INPUT_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -204,8 +207,8 @@ export function AdminExtractionPage() {
               onClick={() => switchTab(tab.id)}
               className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
                 active
-                  ? 'bg-indigo-500 text-white'
-                  : 'border border-slate-800 bg-slate-900/60 text-slate-300 hover:bg-slate-800'
+                  ? 'bg-blue-700 text-white dark:bg-blue-600'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -215,7 +218,7 @@ export function AdminExtractionPage() {
         })}
       </div>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <section className="surface-card p-6">
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {formError ? <AlertBanner variant="error">{formError}</AlertBanner> : null}
 
@@ -327,7 +330,7 @@ export function AdminExtractionPage() {
             <button
               type="submit"
               disabled={isProcessing}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               <Sparkles className="h-4 w-4" />
               {isProcessing ? 'Processing source...' : 'Extract Event Information'}
@@ -337,8 +340,10 @@ export function AdminExtractionPage() {
       </section>
 
       {submissionResult ? (
-        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-          <h2 className="text-lg font-semibold text-white">Extraction Results</h2>
+        <section className="surface-card space-y-4 p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            Extraction Results
+          </h2>
 
           {submissionResult.rowErrors.length > 0 ? (
             <AlertBanner variant="warning" title="Row Validation Warnings">
@@ -356,13 +361,13 @@ export function AdminExtractionPage() {
             {submissionResult.extractions.map((ext, idx) => (
               <div
                 key={ext.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4"
+                className="surface-subtle flex flex-wrap items-center justify-between gap-4 p-4"
               >
                 <div>
-                  <p className="font-semibold text-white">
+                  <p className="font-semibold text-slate-900 dark:text-white">
                     {ext.extractedData?.title ?? `Candidate #${idx + 1}`}
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Status: {ext.status} • Identified {ext.identifiedFields.length} field(s)
                     {ext.errorMessage ? ` • ${ext.errorMessage}` : ''}
                   </p>
@@ -370,7 +375,7 @@ export function AdminExtractionPage() {
 
                 <Link
                   to={`/admin/extractions/${ext.id}`}
-                  className="rounded-lg bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-400"
+                  className="rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
                 >
                   Review &amp; Save Draft
                 </Link>

@@ -52,28 +52,28 @@ export function MemberDashboardPage() {
       label: 'Published Events',
       value: counts?.totalPublishedEvents ?? '—',
       icon: Compass,
-      accent: 'text-white',
+      accent: 'text-slate-900 dark:text-white',
       to: '/events',
     },
     {
       label: 'Upcoming Events',
       value: counts?.upcomingEventsCount ?? '—',
       icon: Calendar,
-      accent: 'text-indigo-300',
+      accent: 'text-blue-700 dark:text-blue-300',
       to: '/events?timeline=UPCOMING',
     },
     {
       label: 'Saved Events',
       value: counts?.savedEventsCount ?? '—',
       icon: Bookmark,
-      accent: 'text-emerald-300',
+      accent: 'text-emerald-700 dark:text-emerald-300',
       to: '/saved-events',
     },
     {
       label: 'Closing Soon',
       value: counts?.closingSoonCount ?? '—',
       icon: Clock,
-      accent: 'text-rose-300',
+      accent: 'text-rose-700 dark:text-rose-300',
       to: '/events?timeline=CLOSING_SOON',
     },
   ];
@@ -91,14 +91,16 @@ export function MemberDashboardPage() {
       ) : null}
 
       {/* Hero Welcome + Quick Access */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <section className="surface-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
               Member Portal • Personal Workspace
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white">Welcome back, {user.name}</h1>
-            <p className="mt-1 text-sm text-slate-400">
+            <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+              Welcome back, {user.name}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               {user.profile
                 ? `${user.profile.department} • ${formatYearLabel(user.profile.yearOfStudy)}`
                 : user.email}
@@ -114,49 +116,49 @@ export function MemberDashboardPage() {
         <div className="mt-5 flex flex-wrap gap-3">
           <Link
             to="/saved-events"
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-400"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             <Bookmark className="h-4 w-4" />
             Saved Events
           </Link>
           <Link
             to="/calendar"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <Calendar className="h-4 w-4 text-indigo-300" />
+            <Calendar className="h-4 w-4 text-blue-700 dark:text-blue-300" />
             Event Calendar
           </Link>
           <Link
             to="/suggestions/new"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <MessageSquarePlus className="h-4 w-4 text-emerald-300" />
+            <MessageSquarePlus className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
             Suggest an Event
           </Link>
           <Link
             to="/suggestions"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <FilePlus2 className="h-4 w-4 text-amber-300" />
+            <FilePlus2 className="h-4 w-4 text-amber-600 dark:text-amber-300" />
             My Suggestions ({counts?.mySuggestionsCount ?? 0})
           </Link>
           <Link
             to="/teams/discover"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <Users className="h-4 w-4 text-sky-300" />
+            <Users className="h-4 w-4 text-sky-600 dark:text-sky-300" />
             Find a Team
           </Link>
           <Link
             to="/participation"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            <Award className="h-4 w-4 text-emerald-300" />
+            <Award className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
             My Participation
           </Link>
           <Link
             to="/profile"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <UserCheck className="h-4 w-4" />
             Profile
@@ -164,7 +166,7 @@ export function MemberDashboardPage() {
           {user.mustChangePassword ? (
             <Link
               to="/profile#security"
-              className="inline-flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-sm font-medium text-amber-200 hover:bg-amber-500/25"
+              className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
             >
               <KeyRound className="h-4 w-4" />
               Change Temporary Password
@@ -173,7 +175,7 @@ export function MemberDashboardPage() {
           {user.role === 'ADMIN' ? (
             <Link
               to="/admin"
-              className="inline-flex items-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-4 py-2 text-sm font-medium text-indigo-200 hover:bg-indigo-500/25"
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
             >
               Open Admin Console
             </Link>
@@ -197,9 +199,9 @@ export function MemberDashboardPage() {
             <Link
               key={card.label}
               to={card.to}
-              className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-indigo-500/40 hover:bg-slate-900"
+              className="surface-card p-5 transition hover:border-blue-300 dark:hover:border-blue-500/40"
             >
-              <div className="flex items-center justify-between text-slate-400">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                 <span className="text-xs font-medium uppercase tracking-wider">{card.label}</span>
                 <Icon className="h-4 w-4" />
               </div>
@@ -213,26 +215,26 @@ export function MemberDashboardPage() {
 
       {/* Closing Soon & Happening Soon */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+        <section className="surface-card p-5">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-              <Clock className="h-4 w-4 text-rose-400" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+              <Clock className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               Closing Soon
             </h2>
             <Link
               to="/events?timeline=CLOSING_SOON"
-              className="text-xs font-medium text-indigo-400 hover:underline"
+              className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
             >
               Explore closing soon →
             </Link>
           </div>
           {dashboardQuery.isLoading ? (
             <div className="mt-4 space-y-2.5">
-              <div className="h-14 animate-pulse rounded-lg bg-slate-800" />
-              <div className="h-14 animate-pulse rounded-lg bg-slate-800" />
+              <div className="h-14 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
+              <div className="h-14 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
             </div>
           ) : (data?.closingSoon.length ?? 0) === 0 ? (
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
               No published events have registration deadlines closing in the next 7 days.
             </p>
           ) : (
@@ -240,16 +242,16 @@ export function MemberDashboardPage() {
               {data!.closingSoon.map((ev) => (
                 <li
                   key={ev.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3"
+                  className="surface-subtle flex items-center justify-between gap-3 p-3"
                 >
                   <div className="min-w-0">
                     <Link
                       to={`/events/${ev.slug}`}
-                      className="block truncate text-sm font-medium text-white hover:text-indigo-300"
+                      className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
                     >
                       {ev.title}
                     </Link>
-                    <p className="text-xs text-rose-300">
+                    <p className="text-xs text-rose-700 dark:text-rose-300">
                       Deadline: {formatDateTimeDisplay(ev.registrationDeadline)}
                     </p>
                   </div>
@@ -260,23 +262,26 @@ export function MemberDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+        <section className="surface-card p-5">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-              <Sparkles className="h-4 w-4 text-indigo-400" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+              <Sparkles className="h-4 w-4 text-blue-700 dark:text-blue-400" />
               Happening Soon
             </h2>
-            <Link to="/calendar" className="text-xs font-medium text-indigo-400 hover:underline">
+            <Link
+              to="/calendar"
+              className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+            >
               Open calendar →
             </Link>
           </div>
           {dashboardQuery.isLoading ? (
             <div className="mt-4 space-y-2.5">
-              <div className="h-14 animate-pulse rounded-lg bg-slate-800" />
-              <div className="h-14 animate-pulse rounded-lg bg-slate-800" />
+              <div className="h-14 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
+              <div className="h-14 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
             </div>
           ) : (data?.happeningSoon.length ?? 0) === 0 ? (
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
               No events starting within the next 14 days.
             </p>
           ) : (
@@ -284,16 +289,16 @@ export function MemberDashboardPage() {
               {data!.happeningSoon.map((ev) => (
                 <li
                   key={ev.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3"
+                  className="surface-subtle flex items-center justify-between gap-3 p-3"
                 >
                   <div className="min-w-0">
                     <Link
                       to={`/events/${ev.slug}`}
-                      className="block truncate text-sm font-medium text-white hover:text-indigo-300"
+                      className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
                     >
                       {ev.title}
                     </Link>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Starts: {formatDateTimeDisplay(ev.eventStartDate)}
                     </p>
                   </div>
@@ -308,12 +313,15 @@ export function MemberDashboardPage() {
       {/* Upcoming Opportunities */}
       <section aria-labelledby="upcoming-opps-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <h2 id="upcoming-opps-heading" className="text-lg font-semibold text-white">
+          <h2
+            id="upcoming-opps-heading"
+            className="text-lg font-semibold text-slate-900 dark:text-white"
+          >
             Upcoming Opportunities
           </h2>
           <Link
             to="/events?timeline=UPCOMING"
-            className="text-xs font-medium text-indigo-400 hover:underline"
+            className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
           >
             View all upcoming →
           </Link>
@@ -326,7 +334,7 @@ export function MemberDashboardPage() {
             <EventCardSkeleton />
           </div>
         ) : (data?.upcomingOpportunities.length ?? 0) === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 text-sm text-slate-400">
+          <div className="surface-card p-6 text-sm text-slate-600 dark:text-slate-400">
             No upcoming published events with scheduled dates right now.
           </div>
         ) : (
@@ -341,12 +349,15 @@ export function MemberDashboardPage() {
       {/* Recently Added */}
       <section aria-labelledby="recently-added-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <h2 id="recently-added-heading" className="text-lg font-semibold text-white">
+          <h2
+            id="recently-added-heading"
+            className="text-lg font-semibold text-slate-900 dark:text-white"
+          >
             Recently Added
           </h2>
           <Link
             to="/events?sortBy=publishedAt&sortOrder=desc"
-            className="text-xs font-medium text-indigo-400 hover:underline"
+            className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
           >
             Browse recently published →
           </Link>
@@ -359,7 +370,7 @@ export function MemberDashboardPage() {
             <EventCardSkeleton />
           </div>
         ) : (data?.recentlyAdded.length ?? 0) === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 text-sm text-slate-400">
+          <div className="surface-card p-6 text-sm text-slate-600 dark:text-slate-400">
             No published events yet.
           </div>
         ) : (
@@ -374,48 +385,51 @@ export function MemberDashboardPage() {
       {/* My Activity */}
       <section aria-labelledby="my-activity-heading" className="space-y-4">
         <div className="flex items-center gap-2">
-          <Activity className="h-5 w-5 text-emerald-400" />
-          <h2 id="my-activity-heading" className="text-lg font-semibold text-white">
+          <Activity className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+          <h2
+            id="my-activity-heading"
+            className="text-lg font-semibold text-slate-900 dark:text-white"
+          >
             My Activity
           </h2>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Saved Events */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+          <div className="surface-card p-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Saved Events
               </h3>
-              <Link to="/saved-events" className="text-xs text-indigo-400 hover:underline">
+              <Link
+                to="/saved-events"
+                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+              >
                 View all →
               </Link>
             </div>
             {(data?.myActivity.recentSavedEvents.length ?? 0) === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">
+              <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
                 You have not saved any events yet. Bookmark events while browsing to track them
                 here.
               </p>
             ) : (
               <ul className="mt-3 space-y-2.5">
                 {data!.myActivity.recentSavedEvents.map((saved) => (
-                  <li
-                    key={saved.id}
-                    className="rounded-lg border border-slate-800 bg-slate-950/60 p-3"
-                  >
+                  <li key={saved.id} className="surface-subtle p-3">
                     {saved.isAvailable ? (
                       <Link
                         to={`/events/${saved.event.slug}`}
-                        className="block truncate text-sm font-medium text-white hover:text-indigo-300"
+                        className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
                       >
                         {saved.event.title}
                       </Link>
                     ) : (
-                      <p className="truncate text-sm font-medium text-slate-300">
+                      <p className="truncate text-sm font-medium text-slate-700 dark:text-slate-300">
                         {saved.event.title} ({saved.event.status})
                       </p>
                     )}
-                    <p className="mt-0.5 text-xs text-slate-400">
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                       Reg deadline: {formatShortDate(saved.event.registrationDeadline)}
                     </p>
                   </li>
@@ -425,19 +439,25 @@ export function MemberDashboardPage() {
           </div>
 
           {/* Submitted Suggestions */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+          <div className="surface-card p-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Submitted Suggestions
               </h3>
-              <Link to="/suggestions" className="text-xs text-indigo-400 hover:underline">
+              <Link
+                to="/suggestions"
+                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+              >
                 View all →
               </Link>
             </div>
             {(data?.myActivity.recentSuggestions.length ?? 0) === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">
+              <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
                 Know an event missing from the hub?{' '}
-                <Link to="/suggestions/new" className="text-indigo-400 hover:underline">
+                <Link
+                  to="/suggestions/new"
+                  className="text-blue-700 hover:underline dark:text-blue-400"
+                >
                   Suggest an event
                 </Link>
                 .
@@ -447,11 +467,13 @@ export function MemberDashboardPage() {
                 {data!.myActivity.recentSuggestions.map((sug) => (
                   <li
                     key={sug.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3"
+                    className="surface-subtle flex items-center justify-between gap-2 p-3"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-white">{sug.title}</p>
-                      <p className="text-xs text-slate-400">
+                      <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                        {sug.title}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Submitted {formatShortDate(sug.createdAt)}
                       </p>
                     </div>
@@ -463,19 +485,25 @@ export function MemberDashboardPage() {
           </div>
 
           {/* Participation Records */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+          <div className="surface-card p-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Participation Records
               </h3>
-              <Link to="/participation" className="text-xs text-indigo-400 hover:underline">
+              <Link
+                to="/participation"
+                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+              >
                 View all →
               </Link>
             </div>
             {(data?.myActivity.participationRecords.length ?? 0) === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">
+              <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
                 No participation records recorded yet.{' '}
-                <Link to="/participation/new" className="text-indigo-400 hover:underline">
+                <Link
+                  to="/participation/new"
+                  className="text-blue-700 hover:underline dark:text-blue-400"
+                >
                   Add a participation record
                 </Link>
                 .
@@ -485,10 +513,10 @@ export function MemberDashboardPage() {
                 {data!.myActivity.participationRecords.map((rec) => (
                   <li
                     key={rec.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-sm text-slate-200"
+                    className="surface-subtle flex items-center justify-between gap-2 p-3 text-sm text-slate-800 dark:text-slate-200"
                   >
                     <span className="truncate">{rec.eventTitle}</span>
-                    <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-indigo-300">
+                    <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-slate-800 dark:text-blue-300">
                       {rec.status}
                     </span>
                   </li>

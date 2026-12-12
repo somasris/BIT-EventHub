@@ -39,24 +39,29 @@ export function AdminSuggestionsPage() {
   const counts = data?.counts;
 
   const statCards = [
-    { label: 'Total Suggestions', value: counts?.total ?? '—', icon: Clock, accent: 'text-white' },
+    {
+      label: 'Total Suggestions',
+      value: counts?.total ?? '—',
+      icon: Clock,
+      accent: 'text-slate-900 dark:text-white',
+    },
     {
       label: 'Pending Review',
       value: counts?.PENDING ?? '—',
       icon: Clock,
-      accent: 'text-amber-300',
+      accent: 'text-amber-700 dark:text-amber-300',
     },
     {
       label: 'Approved to Draft',
       value: counts?.APPROVED ?? '—',
       icon: CheckCircle2,
-      accent: 'text-emerald-300',
+      accent: 'text-emerald-700 dark:text-emerald-300',
     },
     {
       label: 'Rejected',
       value: counts?.REJECTED ?? '—',
       icon: XCircle,
-      accent: 'text-rose-300',
+      accent: 'text-rose-700 dark:text-rose-300',
     },
   ];
 
@@ -64,11 +69,13 @@ export function AdminSuggestionsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
             Admin Governance
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-white">Event Suggestions Management</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+            Event Suggestions Management
+          </h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Review member-submitted event suggestions, verify details, and convert approved
             suggestions into unpublished event drafts.
           </p>
@@ -76,7 +83,7 @@ export function AdminSuggestionsPage() {
 
         <Link
           to="/admin/events"
-          className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           Manage Events
         </Link>
@@ -87,11 +94,8 @@ export function AdminSuggestionsPage() {
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
-            <div
-              key={card.label}
-              className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
-            >
-              <div className="flex items-center justify-between text-slate-400">
+            <div key={card.label} className="surface-card p-4">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                 <span className="text-xs font-medium uppercase tracking-wider">{card.label}</span>
                 <Icon className="h-4 w-4" />
               </div>
@@ -104,29 +108,29 @@ export function AdminSuggestionsPage() {
       </div>
 
       {/* Filters */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:flex-row sm:items-center">
+      <section className="surface-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <form onSubmit={handleSearch} className="flex flex-1 gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by title, organiser, or submitter..."
               aria-label="Search suggestions"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400"
+            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             Search
           </button>
         </form>
 
         <div className="flex items-center gap-2">
-          <label htmlFor="admin-sug-status" className="text-xs text-slate-400">
+          <label htmlFor="admin-sug-status" className="text-xs text-slate-600 dark:text-slate-400">
             Status:
           </label>
           <select
@@ -136,7 +140,7 @@ export function AdminSuggestionsPage() {
               setStatusFilter((e.target.value as EventSuggestionStatus) || '');
               setPage(1);
             }}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           >
             <option value="">All statuses</option>
             <option value="PENDING">PENDING</option>
@@ -149,8 +153,8 @@ export function AdminSuggestionsPage() {
       {/* List */}
       {listQuery.isLoading ? (
         <div className="space-y-3">
-          <div className="h-20 animate-pulse rounded-xl bg-slate-900/60" />
-          <div className="h-20 animate-pulse rounded-xl bg-slate-900/60" />
+          <div className="h-20 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60" />
+          <div className="h-20 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60" />
         </div>
       ) : listQuery.error ? (
         <AlertBanner variant="error" title="Unable to load suggestions">
@@ -159,13 +163,13 @@ export function AdminSuggestionsPage() {
             : 'Failed to load event suggestions.'}
         </AlertBanner>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+        <div className="surface-card p-10 text-center text-sm text-slate-600 dark:text-slate-400">
           No event suggestions match the current filter.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
-          <table className="min-w-full divide-y divide-slate-800 text-left text-sm">
-            <thead className="bg-slate-900 text-xs uppercase tracking-wider text-slate-400">
+        <div className="surface-card overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-900 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3">Suggestion</th>
                 <th className="px-4 py-3">Submitted By</th>
@@ -175,20 +179,24 @@ export function AdminSuggestionsPage() {
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80">
               {data.items.map((sug) => (
-                <tr key={sug.id} className="hover:bg-slate-900/80">
+                <tr key={sug.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/80">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-white">{sug.title}</p>
-                    <p className="text-xs text-slate-400">{sug.organiser ?? 'Organiser TBD'}</p>
+                    <p className="font-semibold text-slate-900 dark:text-white">{sug.title}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {sug.organiser ?? 'Organiser TBD'}
+                    </p>
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-300">
-                    <p className="font-medium text-slate-200">{sug.submittedBy.name}</p>
+                  <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                    <p className="font-medium text-slate-800 dark:text-slate-200">
+                      {sug.submittedBy.name}
+                    </p>
                     {sug.submittedBy.email ? (
-                      <p className="text-slate-400">{sug.submittedBy.email}</p>
+                      <p className="text-slate-500 dark:text-slate-400">{sug.submittedBy.email}</p>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-300">
+                  <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
                     {sug.category?.name ?? 'Unspecified'}
                   </td>
                   <td className="px-4 py-3">
@@ -197,20 +205,20 @@ export function AdminSuggestionsPage() {
                       {sug.approvedEvent ? (
                         <Link
                           to={`/admin/events/${sug.approvedEvent.id}/edit`}
-                          className="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] text-blue-700 hover:underline dark:text-blue-400"
                         >
                           Draft: <EventStatusBadge status={sug.approvedEvent.status} />
                         </Link>
                       ) : null}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-400">
+                  <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                     {formatShortDate(sug.createdAt)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link
                       to={`/admin/suggestions/${sug.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-100 hover:border-indigo-500 hover:bg-indigo-500 hover:text-white"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-700 hover:bg-blue-700 hover:text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-blue-600 dark:hover:bg-blue-600 dark:hover:text-white"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       Review
@@ -224,7 +232,7 @@ export function AdminSuggestionsPage() {
       )}
 
       {data && data.pagination.totalPages > 1 ? (
-        <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-xs text-slate-400">
+        <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
           <span>
             Page {data.pagination.page} of {data.pagination.totalPages}
           </span>
@@ -233,7 +241,7 @@ export function AdminSuggestionsPage() {
               type="button"
               disabled={data.pagination.page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-slate-200 disabled:opacity-40"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Previous
             </button>
@@ -241,7 +249,7 @@ export function AdminSuggestionsPage() {
               type="button"
               disabled={data.pagination.page >= data.pagination.totalPages}
               onClick={() => setPage((p) => p + 1)}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-slate-200 disabled:opacity-40"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Next
             </button>

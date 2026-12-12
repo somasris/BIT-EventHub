@@ -183,8 +183,8 @@ export function AdminMembersPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Member Management</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Member Management</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Approve registrations, create accounts, manage statuses, and assign administrator roles.
           </p>
         </div>
@@ -195,7 +195,7 @@ export function AdminMembersPage() {
             setShowCreateForm((prev) => !prev);
             setCreatedNotice(null);
           }}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400"
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
           <Plus className="h-4 w-4" />
           {showCreateForm ? 'Close Create Form' : 'Create Member'}
@@ -214,7 +214,7 @@ export function AdminMembersPage() {
             <strong>{createdNotice.member.role}</strong>
           </p>
           {createdNotice.temporaryPassword ? (
-            <p className="mt-2 rounded bg-slate-950/70 px-3 py-2 font-mono text-xs text-emerald-200">
+            <p className="mt-2 rounded bg-emerald-50 px-3 py-2 font-mono text-xs text-emerald-800 dark:bg-slate-950/70 dark:text-emerald-200">
               One-time temporary password (copy now, shown once):{' '}
               <strong>{createdNotice.temporaryPassword}</strong>
             </p>
@@ -232,9 +232,11 @@ export function AdminMembersPage() {
       ) : null}
 
       {showCreateForm ? (
-        <section className="rounded-2xl border border-indigo-500/30 bg-slate-900/80 p-6">
-          <h2 className="text-lg font-semibold text-white">Create Member Account</h2>
-          <p className="mt-1 text-xs text-slate-400">
+        <section className="rounded-xl border border-blue-200 bg-white p-6 shadow-xs dark:border-blue-500/30 dark:bg-slate-900/80 dark:shadow-none">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            Create Member Account
+          </h2>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
             Admin-created accounts enforce mandatory password update on first sign-in.
           </p>
 
@@ -356,12 +358,12 @@ export function AdminMembersPage() {
               />
             </FormField>
 
-            <label className="flex items-center gap-2 text-sm text-slate-200">
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={activateImmediately}
                 onChange={(e) => setActivateImmediately(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-600 bg-slate-900"
+                className="h-4 w-4 rounded border-slate-300 bg-white text-blue-600 dark:border-slate-600 dark:bg-slate-900"
               />
               Activate account immediately (uncheck to leave as Pending Approval)
             </label>
@@ -370,14 +372,14 @@ export function AdminMembersPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateForm(false)}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400 disabled:opacity-60"
+                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 {createMutation.isPending ? 'Creating...' : 'Create Account'}
               </button>
@@ -387,8 +389,8 @@ export function AdminMembersPage() {
       ) : null}
 
       {counts && counts.PENDING_APPROVAL > 0 && statusParam !== 'PENDING_APPROVAL' ? (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-3.5">
-          <div className="flex items-center gap-2.5 text-sm text-amber-200">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3.5 dark:border-amber-500/30 dark:bg-amber-500/10">
+          <div className="flex items-center gap-2.5 text-sm text-amber-800 dark:text-amber-200">
             <Clock className="h-4 w-4 shrink-0" />
             <span>
               <strong>{counts.PENDING_APPROVAL}</strong> registration(s) awaiting admin approval.
@@ -397,7 +399,7 @@ export function AdminMembersPage() {
           <button
             type="button"
             onClick={() => updateFilters({ status: 'PENDING_APPROVAL' })}
-            className="rounded-lg border border-amber-500/40 bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-500/30"
+            className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-100 dark:hover:bg-amber-500/30"
           >
             Review Pending Queue
           </button>
@@ -405,19 +407,19 @@ export function AdminMembersPage() {
       ) : null}
 
       {statusParam === 'PENDING_APPROVAL' && pendingMembers.length > 0 ? (
-        <section className="rounded-xl border border-amber-500/30 bg-slate-900/70 p-5 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-amber-300">
+        <section className="space-y-3 rounded-xl border border-amber-300 bg-white p-5 shadow-xs dark:border-amber-500/30 dark:bg-slate-900/70 dark:shadow-none">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
             Pending Approval Queue
           </h2>
           <div className="space-y-3">
             {pendingMembers.map((member) => (
               <div
                 key={member.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-800 bg-slate-950/60 p-4"
+                className="surface-subtle flex flex-wrap items-center justify-between gap-4 p-4"
               >
                 <div>
-                  <p className="font-semibold text-white">{member.name}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="font-semibold text-slate-900 dark:text-white">{member.name}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {member.email} •{' '}
                     {member.profile
                       ? `${member.profile.department} (${formatYearLabel(member.profile.yearOfStudy)})`
@@ -438,14 +440,14 @@ export function AdminMembersPage() {
                   <button
                     type="button"
                     onClick={() => setRejectTargetId(member.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
                   >
                     <X className="h-3.5 w-3.5" />
                     Reject
                   </button>
                   <Link
                     to={`/admin/members/${member.id}`}
-                    className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     Inspect
                   </Link>
@@ -457,8 +459,10 @@ export function AdminMembersPage() {
       ) : null}
 
       {rejectTargetId ? (
-        <section className="rounded-xl border border-rose-500/30 bg-slate-900 p-4 space-y-3">
-          <p className="text-sm font-semibold text-rose-200">Reject Pending Registration</p>
+        <section className="space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-slate-900">
+          <p className="text-sm font-semibold text-rose-800 dark:text-rose-200">
+            Reject Pending Registration
+          </p>
           <input
             type="text"
             value={rejectReason}
@@ -473,7 +477,7 @@ export function AdminMembersPage() {
                 setRejectTargetId(null);
                 setRejectReason('');
               }}
-              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300"
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Cancel
             </button>
@@ -494,7 +498,7 @@ export function AdminMembersPage() {
         </section>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
+      <section className="surface-card space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             <button
@@ -502,8 +506,8 @@ export function AdminMembersPage() {
               onClick={() => updateFilters({ status: null })}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                 !statusParam
-                  ? 'bg-indigo-500 text-white'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-blue-700 text-white dark:bg-blue-600'
+                  : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
               }`}
             >
               All ({counts?.total ?? 0})
@@ -515,8 +519,8 @@ export function AdminMembersPage() {
                 onClick={() => updateFilters({ status: st })}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                   statusParam === st
-                    ? 'bg-indigo-500 text-white'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    ? 'bg-blue-700 text-white dark:bg-blue-600'
+                    : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
                 {st.replace('_', ' ')} ({counts?.[st] ?? 0})
@@ -526,14 +530,14 @@ export function AdminMembersPage() {
 
           <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
               <input
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search name or email..."
                 aria-label="Search members by name or email"
-                className="rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+                className="rounded-lg border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
               />
             </div>
 
@@ -541,7 +545,7 @@ export function AdminMembersPage() {
               aria-label="Filter by role"
               value={roleParam ?? ''}
               onChange={(e) => updateFilters({ role: e.target.value || null })}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="">All roles</option>
               {AUTH_ROLES.map((r) => (
@@ -553,7 +557,7 @@ export function AdminMembersPage() {
 
             <button
               type="submit"
-              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-700"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Filter
             </button>
@@ -561,7 +565,9 @@ export function AdminMembersPage() {
         </div>
 
         {membersQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-slate-400">Loading members...</p>
+          <p className="py-8 text-center text-sm text-slate-600 dark:text-slate-400">
+            Loading members...
+          </p>
         ) : membersQuery.error ? (
           <AlertBanner variant="error">
             {membersQuery.error instanceof Error
@@ -569,13 +575,13 @@ export function AdminMembersPage() {
               : 'Unable to load members.'}
           </AlertBanner>
         ) : !data || data.items.length === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-950/50 py-10 text-center text-sm text-slate-400">
+          <div className="surface-subtle py-10 text-center text-sm text-slate-600 dark:text-slate-400">
             No member accounts match the selected filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
+              <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800 dark:text-slate-400">
                 <tr>
                   <th className="py-3 pr-4">Member</th>
                   <th className="py-3 pr-4">Department &amp; Year</th>
@@ -584,14 +590,14 @@ export function AdminMembersPage() {
                   <th className="py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80">
                 {data.items.map((member) => (
-                  <tr key={member.id} className="hover:bg-slate-800/30">
+                  <tr key={member.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30">
                     <td className="py-3 pr-4">
-                      <p className="font-medium text-white">{member.name}</p>
-                      <p className="text-xs text-slate-400">{member.email}</p>
+                      <p className="font-medium text-slate-900 dark:text-white">{member.name}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{member.email}</p>
                     </td>
-                    <td className="py-3 pr-4 text-slate-300">
+                    <td className="py-3 pr-4 text-slate-600 dark:text-slate-300">
                       {member.profile
                         ? `${member.profile.department} • ${formatYearLabel(member.profile.yearOfStudy)}`
                         : '—'}
@@ -615,7 +621,7 @@ export function AdminMembersPage() {
                         ) : null}
                         <Link
                           to={`/admin/members/${member.id}`}
-                          className="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                          className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           Details
                         </Link>
@@ -629,7 +635,7 @@ export function AdminMembersPage() {
         )}
 
         {data && data.pagination.totalPages > 1 ? (
-          <div className="flex items-center justify-between border-t border-slate-800 pt-3 text-xs text-slate-400">
+          <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
             <span>
               Page {data.pagination.page} of {data.pagination.totalPages} (
               {data.pagination.totalItems} total)
@@ -639,7 +645,7 @@ export function AdminMembersPage() {
                 type="button"
                 disabled={data.pagination.page <= 1}
                 onClick={() => updateFilters({ page: String(data.pagination.page - 1) })}
-                className="rounded border border-slate-700 px-2.5 py-1 text-slate-200 disabled:opacity-40"
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Previous
               </button>
@@ -647,7 +653,7 @@ export function AdminMembersPage() {
                 type="button"
                 disabled={data.pagination.page >= data.pagination.totalPages}
                 onClick={() => updateFilters({ page: String(data.pagination.page + 1) })}
-                className="rounded border border-slate-700 px-2.5 py-1 text-slate-200 disabled:opacity-40"
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Next
               </button>

@@ -124,13 +124,15 @@ export function AdminParticipationRecordsPage() {
         <div>
           <Link
             to="/admin/participation"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Participation Overview
           </Link>
-          <h1 className="mt-2 text-2xl font-bold text-white">Participation Records</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+            Participation Records
+          </h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Inspect member participation records across events. Personal notes remain private. Any
             administrative correction is logged to the audit trail and notifies the member.
           </p>
@@ -140,22 +142,22 @@ export function AdminParticipationRecordsPage() {
       {banner ? <AlertBanner variant={banner.type}>{banner.message}</AlertBanner> : null}
 
       {/* Filters */}
-      <section className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="surface-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search member or event..."
               aria-label="Search participation records"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-indigo-500 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-400"
+            className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             Go
           </button>
@@ -168,7 +170,7 @@ export function AdminParticipationRecordsPage() {
             setEventId(e.target.value);
             setPage(1);
           }}
-          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All events</option>
           {(eventsQuery.data?.items ?? []).map((ev) => (
@@ -185,7 +187,7 @@ export function AdminParticipationRecordsPage() {
             setCategoryId(e.target.value);
             setPage(1);
           }}
-          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All categories</option>
           {(categoriesQuery.data?.items ?? []).map((cat) => (
@@ -202,7 +204,7 @@ export function AdminParticipationRecordsPage() {
             setStatusFilter((e.target.value as ParticipationStatus) || '');
             setPage(1);
           }}
-          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All statuses</option>
           {PARTICIPATION_STATUSES.map((st) => (
@@ -216,17 +218,17 @@ export function AdminParticipationRecordsPage() {
       {editingRecord ? (
         <form
           onSubmit={handleSaveCorrection}
-          className="space-y-4 rounded-2xl border border-amber-500/40 bg-amber-950/15 p-5"
+          className="space-y-4 rounded-xl border border-amber-300 bg-amber-50/70 p-5 dark:border-amber-500/40 dark:bg-amber-950/15"
         >
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-amber-200">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-amber-800 dark:text-amber-200">
               <ShieldCheck className="h-4 w-4" />
               Audited Correction: {editingRecord.user?.name} — {editingRecord.eventTitle}
             </h2>
             <button
               type="button"
               onClick={() => setEditingRecord(null)}
-              className="text-xs text-slate-400 hover:text-white"
+              className="text-xs text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             >
               Cancel
             </button>
@@ -277,7 +279,7 @@ export function AdminParticipationRecordsPage() {
       ) : null}
 
       {recordsQuery.isLoading ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-slate-900/60" />
+        <div className="h-40 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60" />
       ) : recordsQuery.error ? (
         <AlertBanner variant="error">
           {recordsQuery.error instanceof Error
@@ -285,13 +287,13 @@ export function AdminParticipationRecordsPage() {
             : 'Unable to load records.'}
         </AlertBanner>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+        <div className="surface-card p-10 text-center text-sm text-slate-600 dark:text-slate-400">
           No participation records match the current filters.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
-          <table className="min-w-full divide-y divide-slate-800 text-left text-sm">
-            <thead className="bg-slate-900 text-xs uppercase tracking-wider text-slate-400">
+        <div className="surface-card overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-900 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3">Member</th>
                 <th className="px-4 py-3">Event</th>
@@ -302,33 +304,41 @@ export function AdminParticipationRecordsPage() {
                 <th className="px-4 py-3 text-right">Audit Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80">
               {data.items.map((rec) => (
-                <tr key={rec.id} className="hover:bg-slate-900/80">
+                <tr key={rec.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/80">
                   <td className="px-4 py-3 text-xs">
-                    <p className="font-semibold text-white">{rec.user?.name ?? 'Member'}</p>
-                    {rec.user?.email ? <p className="text-slate-400">{rec.user.email}</p> : null}
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {rec.user?.name ?? 'Member'}
+                    </p>
+                    {rec.user?.email ? (
+                      <p className="text-slate-500 dark:text-slate-400">{rec.user.email}</p>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-xs">
-                    <p className="font-medium text-white">{rec.eventTitle}</p>
-                    <p className="text-slate-400">{rec.categoryName ?? 'Uncategorized'}</p>
+                    <p className="font-medium text-slate-900 dark:text-white">{rec.eventTitle}</p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      {rec.categoryName ?? 'Uncategorized'}
+                    </p>
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-300">
+                  <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
                     {rec.participationType}
                     {rec.team ? ` (${rec.team.name})` : ''}
                   </td>
                   <td className="px-4 py-3">
                     <ParticipationStatusBadge status={rec.status} />
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-300">{rec.outcome ?? '—'}</td>
-                  <td className="px-4 py-3 text-xs text-slate-400">
+                  <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                    {rec.outcome ?? '—'}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                     {formatShortDate(rec.updatedAt)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"
                       onClick={() => openCorrection(rec)}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       Correct
                     </button>

@@ -50,19 +50,19 @@ export function AdminCreateEventPage() {
       <div>
         <Link
           to="/admin/events"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Manage Events
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-white">Create Event</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Create Event</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Save as a draft for further review or publish immediately to public discovery.
         </p>
       </div>
 
       {categoriesQuery.isLoading ? (
-        <p className="text-sm text-slate-400">Loading event categories...</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Loading event categories...</p>
       ) : categoriesQuery.error ? (
         <AlertBanner variant="error">Unable to load event categories.</AlertBanner>
       ) : (

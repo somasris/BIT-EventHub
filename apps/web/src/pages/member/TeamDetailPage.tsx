@@ -151,31 +151,32 @@ function TeamManagementPanel({
   return (
     <div className="space-y-6">
       {/* Incoming Join Requests */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
+      <section className="surface-card space-y-4 p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
             Incoming Join Requests ({pendingRequests.length} pending)
           </h2>
         </div>
 
         {requestsQuery.isLoading ? (
-          <div className="h-20 animate-pulse rounded-xl bg-slate-800" />
+          <div className="h-20 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
         ) : requests.length === 0 ? (
-          <p className="text-sm text-slate-400">No join requests received yet.</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            No join requests received yet.
+          </p>
         ) : (
           <div className="space-y-3">
             {requests.map((req) => (
-              <div
-                key={req.id}
-                className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-2"
-              >
+              <div key={req.id} className="surface-subtle space-y-2 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <p className="font-semibold text-white">{req.applicant.name}</p>
+                      <p className="font-semibold text-slate-900 dark:text-white">
+                        {req.applicant.name}
+                      </p>
                       <JoinRequestStatusBadge status={req.status} />
                     </div>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {req.applicant.department ?? 'Department N/A'}
                       {req.applicant.yearOfStudy
                         ? ` • ${formatYearLabel(req.applicant.yearOfStudy)}`
@@ -185,7 +186,9 @@ function TeamManagementPanel({
                         : ''}
                     </p>
                     {req.message ? (
-                      <p className="mt-1.5 text-sm text-slate-300">“{req.message}”</p>
+                      <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-300">
+                        “{req.message}”
+                      </p>
                     ) : null}
                   </div>
 
@@ -203,7 +206,7 @@ function TeamManagementPanel({
                       <button
                         type="button"
                         onClick={() => setRejectTargetId(req.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         Reject
@@ -213,13 +216,13 @@ function TeamManagementPanel({
                 </div>
 
                 {rejectTargetId === req.id ? (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-2">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-2 dark:border-slate-800">
                     <input
                       type="text"
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
                       placeholder="Optional note for applicant..."
-                      className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100"
+                      className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                     <button
                       type="button"
@@ -227,7 +230,7 @@ function TeamManagementPanel({
                         setRejectTargetId(null);
                         setRejectReason('');
                       }}
-                      className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+                      className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                     >
                       Cancel
                     </button>
@@ -251,17 +254,19 @@ function TeamManagementPanel({
 
       {/* Leader Member Controls */}
       {otherMembers.length > 0 ? (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-3">
-          <h2 className="text-base font-semibold text-white">Manage Teammates</h2>
+        <section className="surface-card space-y-3 p-6">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            Manage Teammates
+          </h2>
           <div className="space-y-2">
             {otherMembers.map((m) => (
               <div
                 key={m.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-2.5 text-sm"
+                className="surface-subtle flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
               >
                 <div>
-                  <span className="font-medium text-white">{m.name}</span>
-                  <span className="ml-2 text-xs text-slate-400">
+                  <span className="font-medium text-slate-900 dark:text-white">{m.name}</span>
+                  <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
                     {m.department ?? ''}{' '}
                     {m.yearOfStudy ? `• ${formatYearLabel(m.yearOfStudy)}` : ''}
                   </span>
@@ -270,7 +275,7 @@ function TeamManagementPanel({
                   <button
                     type="button"
                     onClick={() => setTransferTarget({ userId: m.userId, name: m.name })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-200 hover:bg-amber-500/20"
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20"
                   >
                     <Crown className="h-3.5 w-3.5" />
                     Make Leader
@@ -278,7 +283,7 @@ function TeamManagementPanel({
                   <button
                     type="button"
                     onClick={() => setRemoveTarget({ userId: m.userId, name: m.name })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs text-rose-200 hover:bg-rose-500/20"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200 dark:hover:bg-rose-500/20"
                   >
                     <UserMinus className="h-3.5 w-3.5" />
                     Remove
@@ -292,11 +297,10 @@ function TeamManagementPanel({
 
       {/* Invite & Edit Team */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <form
-          onSubmit={handleSaveTeam}
-          className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6"
-        >
-          <h2 className="text-base font-semibold text-white">Edit Team &amp; Recruitment</h2>
+        <form onSubmit={handleSaveTeam} className="surface-card space-y-4 p-6">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            Edit Team &amp; Recruitment
+          </h2>
 
           <FormField id="edit-team-name" label="Team Name" required>
             <input
@@ -366,7 +370,7 @@ function TeamManagementPanel({
           <button
             type="submit"
             disabled={updateMutation.isPending}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-400"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             <Save className="h-3.5 w-3.5" />
             {updateMutation.isPending ? 'Saving...' : 'Save Team Changes'}
@@ -379,13 +383,13 @@ function TeamManagementPanel({
               e.preventDefault();
               if (inviteEmail.trim()) inviteMutation.mutate(inviteEmail.trim());
             }}
-            className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-6"
+            className="surface-card space-y-3 p-6"
           >
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-              <MailPlus className="h-4 w-4 text-indigo-400" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+              <MailPlus className="h-4 w-4 text-blue-700 dark:text-blue-400" />
               Invite a BIT Member
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Send an in-app team invitation notification by institutional email.
             </p>
             <div className="flex gap-2">
@@ -400,16 +404,18 @@ function TeamManagementPanel({
               <button
                 type="submit"
                 disabled={inviteMutation.isPending}
-                className="shrink-0 rounded-lg bg-indigo-500 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-400"
+                className="shrink-0 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 Invite
               </button>
             </div>
           </form>
 
-          <section className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-950/15 p-6">
-            <h2 className="text-base font-semibold text-rose-200">Danger Zone</h2>
-            <p className="text-xs text-slate-300">
+          <section className="space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-6 dark:border-rose-500/30 dark:bg-rose-950/15">
+            <h2 className="text-base font-semibold text-rose-800 dark:text-rose-200">
+              Danger Zone
+            </h2>
+            <p className="text-xs text-rose-700 dark:text-slate-300">
               Disbanding permanently closes this team and notifies current members.
             </p>
             <button
@@ -517,7 +523,7 @@ export function TeamDetailPage() {
   });
 
   if (detailQuery.isLoading) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-slate-900/60" />;
+    return <div className="h-64 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60" />;
   }
 
   if (detailQuery.error || !team) {
@@ -525,7 +531,7 @@ export function TeamDetailPage() {
       <div className="space-y-4">
         <Link
           to="/teams/discover"
-          className="inline-flex items-center gap-1.5 text-sm text-indigo-400"
+          className="inline-flex items-center gap-1.5 text-sm text-blue-700 dark:text-blue-400"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Team Discovery
@@ -542,7 +548,7 @@ export function TeamDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/teams/discover"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Team Discovery
@@ -552,7 +558,7 @@ export function TeamDetailPage() {
           <button
             type="button"
             onClick={() => setConfirmLeave(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/20"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200 dark:hover:bg-rose-500/20"
           >
             <LogOut className="h-3.5 w-3.5" />
             Leave Team
@@ -563,36 +569,38 @@ export function TeamDetailPage() {
       {banner ? <AlertBanner variant={banner.type}>{banner.message}</AlertBanner> : null}
 
       {/* Header */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4">
+      <section className="surface-card space-y-4 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold text-white">{team.name}</h1>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{team.name}</h1>
               <TeamStatusBadge status={team.status} />
             </div>
-            <p className="mt-1 text-sm text-indigo-300">
+            <p className="mt-1 text-sm text-blue-700 dark:text-blue-300">
               Event:{' '}
               <Link to={`/events/${team.event.slug}`} className="hover:underline">
                 {team.event.title}
               </Link>
             </p>
           </div>
-          <div className="text-right text-xs text-slate-300">
-            <p className="font-semibold text-white">
+          <div className="text-right text-xs text-slate-600 dark:text-slate-300">
+            <p className="font-semibold text-slate-900 dark:text-white">
               {team.currentMemberCount} / {team.maxMembers} Members
             </p>
-            <p className="text-emerald-300">{team.availablePositions} open positions</p>
+            <p className="text-emerald-700 dark:text-emerald-300">
+              {team.availablePositions} open positions
+            </p>
           </div>
         </div>
 
-        <p className="text-sm text-slate-300">{team.description}</p>
+        <p className="text-sm text-slate-600 dark:text-slate-300">{team.description}</p>
 
         {team.requiredSkills.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {team.requiredSkills.map((sk) => (
               <span
                 key={sk}
-                className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs text-slate-200"
+                className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 {sk}
               </span>
@@ -601,40 +609,37 @@ export function TeamDetailPage() {
         ) : null}
 
         {team.isMember && team.collaborationNote ? (
-          <div className="rounded-xl border border-indigo-500/30 bg-indigo-950/25 p-4 text-sm">
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-sm dark:border-blue-500/30 dark:bg-blue-950/25">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-800 dark:text-blue-300">
               <Lock className="h-3.5 w-3.5" />
               Team Collaboration Note (Members Only)
             </p>
-            <p className="mt-1 text-slate-200">{team.collaborationNote}</p>
+            <p className="mt-1 text-slate-700 dark:text-slate-200">{team.collaborationNote}</p>
           </div>
         ) : null}
       </section>
 
       {/* Roster */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-3">
-        <h2 className="text-lg font-semibold text-white">Team Roster</h2>
+      <section className="surface-card space-y-3 p-6">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Team Roster</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {(team.members ?? []).map((m) => (
-            <div
-              key={m.id}
-              className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 p-3.5"
-            >
+            <div key={m.id} className="surface-subtle flex items-center justify-between p-3.5">
               <div>
-                <p className="font-medium text-white">{m.name}</p>
-                <p className="text-xs text-slate-400">
+                <p className="font-medium text-slate-900 dark:text-white">{m.name}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {m.department ?? 'Department N/A'}
                   {m.yearOfStudy ? ` • ${formatYearLabel(m.yearOfStudy)}` : ''}
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-500">
                   Joined {formatDateTimeDisplay(m.joinedAt)}
                 </p>
               </div>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                   m.role === 'LEADER'
-                    ? 'border-amber-500/30 bg-amber-500/15 text-amber-300'
-                    : 'border-slate-700 bg-slate-800 text-slate-300'
+                    ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300'
+                    : 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
                 {m.role}
@@ -646,14 +651,16 @@ export function TeamDetailPage() {
 
       {/* Non-member Join Request box */}
       {!team.isMember ? (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-3">
-          <h2 className="text-base font-semibold text-white">Interested in Joining?</h2>
+        <section className="surface-card space-y-3 p-6">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            Interested in Joining?
+          </h2>
           {team.myJoinRequestStatus === 'PENDING' ? (
             <AlertBanner variant="info">
               Your join request is currently <strong>PENDING</strong> review by the team leader.
             </AlertBanner>
           ) : team.status !== 'OPEN' || team.availablePositions <= 0 ? (
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               This team is not currently accepting new join requests.
             </p>
           ) : (
@@ -672,7 +679,7 @@ export function TeamDetailPage() {
                 type="button"
                 disabled={joinMutation.isPending}
                 onClick={() => joinMutation.mutate()}
-                className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400 disabled:opacity-50"
+                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 {joinMutation.isPending ? 'Sending...' : 'Request to Join Team'}
               </button>

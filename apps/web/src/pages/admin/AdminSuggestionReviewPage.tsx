@@ -197,8 +197,10 @@ function SuggestionReviewEditor({
             published.
           </AlertBanner>
 
-          <section className="space-y-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-            <h2 className="text-lg font-semibold text-white">Review &amp; Prepare Event Draft</h2>
+          <section className="surface-card space-y-5 p-6">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Review &amp; Prepare Event Draft
+            </h2>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -390,12 +392,12 @@ function SuggestionReviewEditor({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800 pt-4">
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
               <button
                 type="button"
                 disabled={busy}
                 onClick={handleSaveEdits}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <Save className="h-4 w-4" />
                 {updateMutation.isPending ? 'Saving...' : 'Save Suggestion Edits'}
@@ -413,8 +415,8 @@ function SuggestionReviewEditor({
           </section>
 
           {/* Reject Panel */}
-          <section className="space-y-4 rounded-2xl border border-rose-500/30 bg-rose-950/15 p-6">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-rose-200">
+          <section className="space-y-4 rounded-xl border border-rose-200 bg-rose-50 p-6 dark:border-rose-500/30 dark:bg-rose-950/15">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-rose-800 dark:text-rose-200">
               <ShieldAlert className="h-4 w-4" />
               Reject Suggestion
             </h2>
@@ -443,44 +445,54 @@ function SuggestionReviewEditor({
           </section>
         </>
       ) : (
-        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-          <h2 className="text-lg font-semibold text-white">Review Outcome</h2>
+        <section className="surface-card space-y-4 p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Review Outcome</h2>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs uppercase tracking-wider text-slate-400">Status</dt>
+              <dt className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Status
+              </dt>
               <dd className="mt-1">
                 <SuggestionStatusBadge status={suggestion.status} />
               </dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wider text-slate-400">Reviewed At</dt>
-              <dd className="mt-1 text-slate-200">
+              <dt className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Reviewed At
+              </dt>
+              <dd className="mt-1 text-slate-800 dark:text-slate-200">
                 {formatDateTimeDisplay(suggestion.reviewedAt)}
                 {suggestion.reviewedBy ? ` by ${suggestion.reviewedBy.name}` : ''}
               </dd>
             </div>
             {suggestion.adminReason ? (
               <div className="sm:col-span-2">
-                <dt className="text-xs uppercase tracking-wider text-slate-400">Admin Note</dt>
-                <dd className="mt-1 text-slate-200">{suggestion.adminReason}</dd>
+                <dt className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Admin Note
+                </dt>
+                <dd className="mt-1 text-slate-800 dark:text-slate-200">
+                  {suggestion.adminReason}
+                </dd>
               </div>
             ) : null}
           </dl>
 
           {suggestion.approvedEvent ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-950/20">
               <div>
-                <p className="text-xs uppercase tracking-wider text-emerald-300">
+                <p className="text-xs uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                   Created Event Record
                 </p>
-                <p className="mt-1 font-semibold text-white">{suggestion.approvedEvent.title}</p>
+                <p className="mt-1 font-semibold text-slate-900 dark:text-white">
+                  {suggestion.approvedEvent.title}
+                </p>
                 <div className="mt-1">
                   <EventStatusBadge status={suggestion.approvedEvent.status} />
                 </div>
               </div>
               <Link
                 to={`/admin/events/${suggestion.approvedEvent.id}/edit`}
-                className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400"
+                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 Open Event Draft / Editor →
               </Link>
@@ -520,7 +532,7 @@ export function AdminSuggestionReviewPage() {
   };
 
   if (detailQuery.isLoading || categoriesQuery.isLoading) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-slate-900/60" />;
+    return <div className="h-64 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60" />;
   }
 
   if (detailQuery.error || !suggestion) {
@@ -528,7 +540,7 @@ export function AdminSuggestionReviewPage() {
       <div className="space-y-4">
         <Link
           to="/admin/suggestions"
-          className="inline-flex items-center gap-1.5 text-sm text-indigo-400 hover:text-indigo-300"
+          className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Event Suggestions
@@ -548,16 +560,18 @@ export function AdminSuggestionReviewPage() {
         <div>
           <Link
             to="/admin/suggestions"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Event Suggestions
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-white">{suggestion.title}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              {suggestion.title}
+            </h1>
             <SuggestionStatusBadge status={suggestion.status} />
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Suggested by {suggestion.submittedBy.name}
             {suggestion.submittedBy.email ? ` (${suggestion.submittedBy.email})` : ''} on{' '}
             {formatDateTimeDisplay(suggestion.createdAt)}
@@ -570,7 +584,7 @@ export function AdminSuggestionReviewPage() {
               href={suggestion.officialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Official URL
               <ExternalLink className="h-3 w-3" />
@@ -581,7 +595,7 @@ export function AdminSuggestionReviewPage() {
               href={suggestion.registrationUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Registration URL
               <ExternalLink className="h-3 w-3" />

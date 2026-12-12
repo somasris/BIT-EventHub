@@ -99,11 +99,11 @@ export function TeamDiscoverPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
             Team Formation
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-white">Discover Teams</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">Discover Teams</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Find teammates for published hackathons, ideathons, and team competitions.
           </p>
         </div>
@@ -111,19 +111,19 @@ export function TeamDiscoverPage() {
         <div className="flex flex-wrap gap-2">
           <Link
             to="/teams"
-            className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             My Teams
           </Link>
           <Link
             to="/teams/requests"
-            className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             Join Requests
           </Link>
           <Link
             to="/teams/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-400"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             <Plus className="h-4 w-4" />
             Create Team
@@ -134,17 +134,17 @@ export function TeamDiscoverPage() {
       {banner ? <AlertBanner variant={banner.type}>{banner.message}</AlertBanner> : null}
 
       {/* Filters */}
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+      <section className="surface-card space-y-4 p-5">
         <form onSubmit={handleSearchSubmit} className="grid gap-3 sm:grid-cols-3">
           <div className="relative sm:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search teams or events..."
               aria-label="Search teams"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500"
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
           <div className="flex gap-2">
@@ -154,11 +154,11 @@ export function TeamDiscoverPage() {
               onChange={(e) => setSkillInput(e.target.value)}
               placeholder="Required skill (e.g. React)"
               aria-label="Filter by required skill"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <button
               type="submit"
-              className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400"
+              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               Filter
             </button>
@@ -167,14 +167,17 @@ export function TeamDiscoverPage() {
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="team-filter-event" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="team-filter-event"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Event
             </label>
             <select
               id="team-filter-event"
               value={eventId}
               onChange={(e) => updateParams({ eventId: e.target.value || null })}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="">All team events</option>
               {teamEligibleEvents.map((ev) => (
@@ -186,14 +189,17 @@ export function TeamDiscoverPage() {
           </div>
 
           <div>
-            <label htmlFor="team-filter-status" className="mb-1 block text-xs text-slate-400">
+            <label
+              htmlFor="team-filter-status"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Team Status
             </label>
             <select
               id="team-filter-status"
               value={status}
               onChange={(e) => updateParams({ status: e.target.value || null })}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             >
               <option value="">All active teams</option>
               <option value="OPEN">OPEN (Recruiting)</option>
@@ -202,14 +208,14 @@ export function TeamDiscoverPage() {
           </div>
 
           <div className="flex items-end pb-2">
-            <label className="inline-flex items-center gap-2 text-sm text-slate-300">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
               <input
                 type="checkbox"
                 checked={hasOpenPositions}
                 onChange={(e) =>
                   updateParams({ hasOpenPositions: e.target.checked ? 'true' : null })
                 }
-                className="rounded border-slate-600 bg-slate-950"
+                className="rounded border-slate-300 bg-white text-blue-600 dark:border-slate-600 dark:bg-slate-950"
               />
               Only teams with open positions
             </label>
@@ -220,23 +226,25 @@ export function TeamDiscoverPage() {
       {/* Results */}
       {teamsQuery.isLoading ? (
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="h-48 animate-pulse rounded-2xl bg-slate-900/60" />
-          <div className="h-48 animate-pulse rounded-2xl bg-slate-900/60" />
+          <div className="h-48 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60" />
+          <div className="h-48 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60" />
         </div>
       ) : teamsQuery.error ? (
         <AlertBanner variant="error">
           {teamsQuery.error instanceof Error ? teamsQuery.error.message : 'Unable to load teams.'}
         </AlertBanner>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center">
-          <Users className="mx-auto h-8 w-8 text-slate-500" />
-          <p className="mt-3 text-base font-medium text-white">No matching teams found</p>
-          <p className="mt-1 text-sm text-slate-400">
+        <div className="surface-card p-10 text-center">
+          <Users className="mx-auto h-8 w-8 text-slate-400 dark:text-slate-500" />
+          <p className="mt-3 text-base font-medium text-slate-900 dark:text-white">
+            No matching teams found
+          </p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Adjust your filters or start a new team for a published team event.
           </p>
           <Link
             to="/teams/new"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             <Plus className="h-4 w-4" />
             Create Team
@@ -256,31 +264,35 @@ export function TeamDiscoverPage() {
               team.myJoinRequestStatus !== 'PENDING';
 
             return (
-              <article
-                key={team.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
-              >
+              <article key={team.id} className="surface-card flex flex-col justify-between p-5">
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <h2 className="text-lg font-semibold text-white">
-                        <Link to={`/teams/${team.id}`} className="hover:text-indigo-300">
+                      <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                        <Link
+                          to={`/teams/${team.id}`}
+                          className="hover:text-blue-700 dark:hover:text-blue-300"
+                        >
                           {team.name}
                         </Link>
                       </h2>
-                      <p className="mt-0.5 text-xs text-indigo-300">{team.event.title}</p>
+                      <p className="mt-0.5 text-xs text-blue-700 dark:text-blue-300">
+                        {team.event.title}
+                      </p>
                     </div>
                     <TeamStatusBadge status={team.status} />
                   </div>
 
-                  <p className="mt-2.5 text-sm text-slate-300 line-clamp-3">{team.description}</p>
+                  <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-300 line-clamp-3">
+                    {team.description}
+                  </p>
 
                   {team.requiredSkills.length > 0 ? (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {team.requiredSkills.map((sk) => (
                         <span
                           key={sk}
-                          className="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs text-slate-200"
+                          className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >
                           {sk}
                         </span>
@@ -288,24 +300,25 @@ export function TeamDiscoverPage() {
                     </div>
                   ) : null}
 
-                  <div className="mt-4 space-y-1.5 text-xs text-slate-400">
+                  <div className="mt-4 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
                     <div className="flex items-center justify-between">
                       <span>
                         Members: {team.currentMemberCount} / {team.maxMembers}
                       </span>
-                      <span className="font-medium text-emerald-300">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-300">
                         {team.availablePositions} open{' '}
                         {team.availablePositions === 1 ? 'position' : 'positions'}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div
-                        className="h-full rounded-full bg-indigo-500"
+                        className="h-full rounded-full bg-blue-600 dark:bg-blue-500"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
                     <p className="pt-1">
-                      Leader: <span className="text-slate-200">{team.leader.name}</span>
+                      Leader:{' '}
+                      <span className="text-slate-800 dark:text-slate-200">{team.leader.name}</span>
                       {team.leader.department ? ` • ${team.leader.department}` : ''}
                       {team.leader.yearOfStudy
                         ? ` • ${formatYearLabel(team.leader.yearOfStudy)}`
@@ -314,12 +327,12 @@ export function TeamDiscoverPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 space-y-3 border-t border-slate-800 pt-4">
+                <div className="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
                   {requestTeamId === team.id ? (
-                    <div className="space-y-2 rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+                    <div className="surface-subtle space-y-2 p-3">
                       <label
                         htmlFor={`join-msg-${team.id}`}
-                        className="block text-xs font-medium text-slate-300"
+                        className="block text-xs font-medium text-slate-700 dark:text-slate-300"
                       >
                         Introduction message (optional)
                       </label>
@@ -329,7 +342,7 @@ export function TeamDiscoverPage() {
                         value={requestMessage}
                         onChange={(e) => setRequestMessage(e.target.value)}
                         placeholder="Share your skills, role preference, or relevant experience..."
-                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                       />
                       <div className="flex justify-end gap-2">
                         <button
@@ -338,7 +351,7 @@ export function TeamDiscoverPage() {
                             setRequestTeamId(null);
                             setRequestMessage('');
                           }}
-                          className="rounded-lg border border-slate-700 px-3 py-1 text-xs text-slate-300"
+                          className="rounded-lg border border-slate-300 px-3 py-1 text-xs text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                         >
                           Cancel
                         </button>
@@ -348,7 +361,7 @@ export function TeamDiscoverPage() {
                           onClick={() =>
                             joinMutation.mutate({ teamId: team.id, message: requestMessage })
                           }
-                          className="rounded-lg bg-indigo-500 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-400 disabled:opacity-50"
+                          className="rounded-lg bg-blue-700 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
                         >
                           {joinMutation.isPending ? 'Sending...' : 'Send Request'}
                         </button>
@@ -359,24 +372,24 @@ export function TeamDiscoverPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                       to={`/teams/${team.id}`}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                     >
                       View Team Details
                     </Link>
 
                     {team.isMember ? (
-                      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
                         {team.isLeader ? 'Team Leader' : 'Member'}
                       </span>
                     ) : team.myJoinRequestStatus === 'PENDING' ? (
-                      <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+                      <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
                         Request Pending
                       </span>
                     ) : canRequest ? (
                       <button
                         type="button"
                         onClick={() => setRequestTeamId(team.id)}
-                        className="rounded-lg bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-400"
+                        className="rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
                       >
                         Request to Join
                       </button>

@@ -178,7 +178,7 @@ function ProfileEditForm({
         <button
           type="submit"
           disabled={isSavingProfile}
-          className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-60"
+          className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
           {isSavingProfile ? 'Saving changes...' : 'Save profile'}
         </button>
@@ -249,44 +249,44 @@ export function ProfilePage() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <aside className="space-y-4">
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-          <h1 className="text-xl font-bold text-white">{user.name}</h1>
-          <p className="mt-1 text-sm text-slate-400">{user.email}</p>
+        <section className="surface-card p-6">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">{user.name}</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{user.email}</p>
 
           <div className="mt-4 flex flex-wrap gap-2">
             <RoleBadge role={user.role} />
             <AccountStatusBadge status={user.status} />
           </div>
 
-          <dl className="mt-5 space-y-2.5 border-t border-slate-800 pt-4 text-xs">
+          <dl className="mt-5 space-y-2.5 border-t border-slate-200 pt-4 text-xs dark:border-slate-800">
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-400">Account Source</dt>
-              <dd className="font-medium text-slate-200">{user.createdVia}</dd>
+              <dt className="text-slate-500 dark:text-slate-400">Account Source</dt>
+              <dd className="font-medium text-slate-800 dark:text-slate-200">{user.createdVia}</dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-400">Approved At</dt>
-              <dd className="font-medium text-slate-200">
+              <dt className="text-slate-500 dark:text-slate-400">Approved At</dt>
+              <dd className="font-medium text-slate-800 dark:text-slate-200">
                 {user.approvedAt ? new Date(user.approvedAt).toLocaleDateString() : '—'}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-slate-400">Member Since</dt>
-              <dd className="font-medium text-slate-200">
+              <dt className="text-slate-500 dark:text-slate-400">Member Since</dt>
+              <dd className="font-medium text-slate-800 dark:text-slate-200">
                 {new Date(user.createdAt).toLocaleDateString()}
               </dd>
             </div>
           </dl>
 
-          <p className="mt-4 rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-400">
+          <p className="surface-subtle mt-4 p-3 text-xs text-slate-600 dark:text-slate-400">
             Account role, status, and approval metadata are managed exclusively by administrators.
           </p>
         </section>
       </aside>
 
       <div className="space-y-6 lg:col-span-2">
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-          <h2 className="text-lg font-semibold text-white">Member Profile</h2>
-          <p className="mt-1 text-sm text-slate-400">
+        <section className="surface-card p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Member Profile</h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Keep your skills and event interests updated for future recommendations and team
             matching.
           </p>
@@ -298,9 +298,9 @@ export function ProfilePage() {
           />
         </section>
 
-        <section id="security" className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-          <h2 className="text-lg font-semibold text-white">Change Password</h2>
-          <p className="mt-1 text-sm text-slate-400">
+        <section id="security" className="surface-card p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Change Password</h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Update your password regularly. Changing your password signs out other active sessions.
           </p>
 
@@ -368,7 +368,7 @@ export function ProfilePage() {
               <button
                 type="submit"
                 disabled={isSavingPassword}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-60"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
               >
                 {isSavingPassword ? 'Updating password...' : 'Update password'}
               </button>

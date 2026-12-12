@@ -41,31 +41,31 @@ export function AdminDashboardPage() {
       label: 'Total Events',
       value: eventCounts?.total ?? '—',
       icon: Calendar,
-      accent: 'text-white',
+      accent: 'text-slate-900 dark:text-white',
     },
     {
       label: 'Published Events',
       value: eventCounts?.PUBLISHED ?? '—',
       icon: CheckCircle2,
-      accent: 'text-emerald-300',
+      accent: 'text-emerald-700 dark:text-emerald-300',
     },
     {
       label: 'Draft Events',
       value: eventCounts?.DRAFT ?? '—',
       icon: FileEdit,
-      accent: 'text-amber-300',
+      accent: 'text-amber-700 dark:text-amber-300',
     },
     {
       label: 'Archived Events',
       value: eventCounts?.ARCHIVED ?? '—',
       icon: Archive,
-      accent: 'text-slate-300',
+      accent: 'text-slate-600 dark:text-slate-300',
     },
     {
       label: 'Deadlines (14d)',
       value: eventCounts?.upcomingDeadlines ?? '—',
       icon: Clock,
-      accent: 'text-rose-300',
+      accent: 'text-rose-700 dark:text-rose-300',
     },
   ];
 
@@ -74,19 +74,19 @@ export function AdminDashboardPage() {
       label: 'Total Members',
       value: memberCounts?.total ?? '—',
       icon: Users,
-      accent: 'text-slate-200',
+      accent: 'text-slate-800 dark:text-slate-200',
     },
     {
       label: 'Pending Approval',
       value: memberCounts?.PENDING_APPROVAL ?? '—',
       icon: Clock,
-      accent: 'text-amber-300',
+      accent: 'text-amber-700 dark:text-amber-300',
     },
     {
       label: 'Active Members',
       value: memberCounts?.ACTIVE ?? '—',
       icon: UserCheck,
-      accent: 'text-emerald-300',
+      accent: 'text-emerald-700 dark:text-emerald-300',
     },
     {
       label: 'Suspended',
@@ -98,13 +98,13 @@ export function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <section className="surface-card flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
             Administration • Phase 2
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-white">Admin Console</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">Admin Console</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Manage technical events, categories, member registrations, and account governance.
           </p>
         </div>
@@ -112,38 +112,38 @@ export function AdminDashboardPage() {
         <div className="flex flex-wrap gap-3">
           <Link
             to="/admin/events/new"
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             <Plus className="h-4 w-4" />
             Create Event
           </Link>
           <Link
             to="/admin/extractions"
-            className="inline-flex items-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-4 py-2 text-sm font-medium text-indigo-200 hover:bg-indigo-500/25"
+            className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
           >
             Smart Extraction
           </Link>
           <Link
             to="/admin/suggestions"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             Event Suggestions
           </Link>
           <Link
             to="/admin/participation"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             Participation Overview
           </Link>
           <Link
             to="/admin/events"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             Manage Events
           </Link>
           <Link
             to="/admin/members"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <UserPlus className="h-4 w-4" />
             Manage Members
@@ -154,8 +154,13 @@ export function AdminDashboardPage() {
       {/* Admin Event Dashboard */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">Event Publishing Overview</h2>
-          <Link to="/admin/events" className="text-xs font-medium text-indigo-400 hover:underline">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            Event Publishing Overview
+          </h2>
+          <Link
+            to="/admin/events"
+            className="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+          >
             View all events →
           </Link>
         </div>
@@ -164,11 +169,8 @@ export function AdminDashboardPage() {
           {eventStats.map((card) => {
             const Icon = card.icon;
             return (
-              <div
-                key={card.label}
-                className="rounded-xl border border-slate-800 bg-slate-900/60 p-5"
-              >
-                <div className="flex items-center justify-between text-slate-400">
+              <div key={card.label} className="surface-card p-5">
+                <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                   <span className="text-xs font-medium uppercase tracking-wider">{card.label}</span>
                   <Icon className="h-4 w-4" />
                 </div>
@@ -181,12 +183,12 @@ export function AdminDashboardPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+          <div className="surface-card p-5">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Upcoming Registration Deadlines
             </h3>
             {(eventDashboard?.upcomingDeadlineEvents.length ?? 0) === 0 ? (
-              <p className="mt-3 text-xs text-slate-400">
+              <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
                 No published events closing within the next 14 days.
               </p>
             ) : (
@@ -194,16 +196,16 @@ export function AdminDashboardPage() {
                 {eventDashboard!.upcomingDeadlineEvents.map((ev) => (
                   <li
                     key={ev.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3"
+                    className="surface-subtle flex items-center justify-between gap-3 p-3"
                   >
                     <div className="min-w-0">
                       <Link
                         to={`/admin/events/${ev.id}/edit`}
-                        className="block truncate font-medium text-white hover:text-indigo-300"
+                        className="block truncate font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
                       >
                         {ev.title}
                       </Link>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Deadline: {formatDateTimeDisplay(ev.registrationDeadline)}
                       </p>
                     </div>
@@ -214,27 +216,29 @@ export function AdminDashboardPage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+          <div className="surface-card p-5">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Recently Added Events
             </h3>
             {(eventDashboard?.recentEvents.length ?? 0) === 0 ? (
-              <p className="mt-3 text-xs text-slate-400">No events created yet.</p>
+              <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
+                No events created yet.
+              </p>
             ) : (
               <ul className="mt-3 space-y-2.5 text-sm">
                 {eventDashboard!.recentEvents.map((ev) => (
                   <li
                     key={ev.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3"
+                    className="surface-subtle flex items-center justify-between gap-3 p-3"
                   >
                     <div className="min-w-0">
                       <Link
                         to={`/admin/events/${ev.id}/edit`}
-                        className="block truncate font-medium text-white hover:text-indigo-300"
+                        className="block truncate font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
                       >
                         {ev.title}
                       </Link>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {ev.category.name} • Added {formatShortDate(ev.createdAt)}
                       </p>
                     </div>
@@ -250,10 +254,10 @@ export function AdminDashboardPage() {
       {/* Member Summary */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">Member Overview</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Member Overview</h2>
           <Link
             to="/admin/members?status=PENDING_APPROVAL"
-            className="text-xs font-medium text-amber-300 hover:underline"
+            className="text-xs font-medium text-amber-700 hover:underline dark:text-amber-300"
           >
             Pending approvals ({memberCounts?.PENDING_APPROVAL ?? 0}) →
           </Link>
@@ -262,11 +266,8 @@ export function AdminDashboardPage() {
           {memberStats.map((card) => {
             const Icon = card.icon;
             return (
-              <div
-                key={card.label}
-                className="rounded-xl border border-slate-800 bg-slate-900/60 p-5"
-              >
-                <div className="flex items-center justify-between text-slate-400">
+              <div key={card.label} className="surface-card p-5">
+                <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                   <span className="text-xs font-medium uppercase tracking-wider">{card.label}</span>
                   <Icon className="h-4 w-4" />
                 </div>

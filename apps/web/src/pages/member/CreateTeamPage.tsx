@@ -96,13 +96,13 @@ export function CreateTeamPage() {
       <div>
         <Link
           to="/teams/discover"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Team Discovery
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-white">Create a Team</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Create a Team</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Form a team for a published team-based event. Note: creating a team here does not
           automatically register you on the external event portal.
         </p>
@@ -111,17 +111,13 @@ export function CreateTeamPage() {
       {serverError ? <AlertBanner variant="error">{serverError}</AlertBanner> : null}
 
       {eventsQuery.isLoading ? (
-        <div className="h-48 animate-pulse rounded-2xl bg-slate-900/60" />
+        <div className="h-48 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-900/60" />
       ) : eligibleEvents.length === 0 ? (
         <AlertBanner variant="info" title="No Team Events Available">
           There are currently no published team-based events open for team creation.
         </AlertBanner>
       ) : (
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="space-y-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-6"
-        >
+        <form onSubmit={handleSubmit} noValidate className="surface-card space-y-5 p-6">
           <FormField
             id="team-event"
             label="Published Team Event"
@@ -143,7 +139,7 @@ export function CreateTeamPage() {
           </FormField>
 
           {selectedEvent ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Event team size rules:{' '}
               {selectedEvent.minimumTeamSize || selectedEvent.maximumTeamSize
                 ? `${selectedEvent.minimumTeamSize ?? 2} to ${selectedEvent.maximumTeamSize ?? 'unlimited'} members`
@@ -227,17 +223,17 @@ export function CreateTeamPage() {
             />
           </FormField>
 
-          <div className="flex justify-end gap-3 border-t border-slate-800 pt-4">
+          <div className="flex justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
             <Link
               to="/teams/discover"
-              className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={createMutation.isPending}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-400 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               <Users className="h-4 w-4" />
               {createMutation.isPending ? 'Creating...' : 'Create Team'}

@@ -96,13 +96,20 @@ export function AdminEditEventPage() {
   });
 
   if (detailQuery.isLoading || categoriesQuery.isLoading) {
-    return <p className="py-10 text-center text-sm text-slate-400">Loading event...</p>;
+    return (
+      <p className="py-10 text-center text-sm text-slate-600 dark:text-slate-400">
+        Loading event...
+      </p>
+    );
   }
 
   if (detailQuery.error || !event) {
     return (
       <div className="space-y-4">
-        <Link to="/admin/events" className="inline-flex items-center gap-1 text-sm text-indigo-400">
+        <Link
+          to="/admin/events"
+          className="inline-flex items-center gap-1 text-sm text-blue-700 dark:text-blue-400"
+        >
           <ArrowLeft className="h-4 w-4" /> Back to Manage Events
         </Link>
         <AlertBanner variant="error">
@@ -118,23 +125,23 @@ export function AdminEditEventPage() {
         <div>
           <Link
             to="/admin/events"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Manage Events
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-white">{event.title}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{event.title}</h1>
             <EventStatusBadge status={event.status} />
           </div>
-          <p className="mt-1 text-xs text-slate-400">Slug: /{event.slug}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Slug: /{event.slug}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {event.status === 'PUBLISHED' ? (
             <Link
               to={`/events/${event.slug}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               View Public Page
               <ExternalLink className="h-3.5 w-3.5" />
@@ -157,7 +164,7 @@ export function AdminEditEventPage() {
               type="button"
               disabled={statusMutation.isPending}
               onClick={() => statusMutation.mutate('unpublish')}
-              className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
+              className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
             >
               Unpublish to Draft
             </button>
@@ -168,7 +175,7 @@ export function AdminEditEventPage() {
               type="button"
               disabled={statusMutation.isPending}
               onClick={() => setConfirmType('archive')}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               Archive
             </button>
@@ -177,7 +184,7 @@ export function AdminEditEventPage() {
               type="button"
               disabled={statusMutation.isPending}
               onClick={() => statusMutation.mutate('restore')}
-              className="rounded-lg bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-400"
+              className="rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
               Restore to Draft
             </button>
@@ -188,7 +195,7 @@ export function AdminEditEventPage() {
               type="button"
               disabled={statusMutation.isPending}
               onClick={() => setConfirmType('delete')}
-              className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+              className="rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
             >
               Delete
             </button>
