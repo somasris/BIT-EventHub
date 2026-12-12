@@ -4,8 +4,12 @@ import {
   updateMyProfileSchema,
   type AuthUserDto,
 } from '@bit-event-hub/shared';
+import { useQuery } from '@tanstack/react-query';
+import { Award } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertBanner } from '../../components/AlertBanner';
+import { AchievementLevelBadge, VisibilityBadge } from '../../components/EventBadges';
 import { FormField, INPUT_CLASS } from '../../components/FormField';
 import { AccountStatusBadge, RoleBadge } from '../../components/StatusBadges';
 import { useAuth } from '../../features/auth/useAuth';
@@ -13,6 +17,8 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { ApiClientError } from '../../services/apiClient';
 import { authApi, profileApi } from '../../services/authApi';
 import { webEnv } from '../../services/env';
+import { achievementsApi } from '../../services/phase6Api';
+import { formatShortDate } from '../../utils/dateHelpers';
 import { formatYearLabel, parseCommaTags } from '../../utils/formHelpers';
 
 function ProfileEditForm({
@@ -201,6 +207,12 @@ export function ProfilePage() {
   } | null>(null);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
 
+  const myAchievementsQuery = useQuery({
+    queryKey: ['member', 'achievements', 'profile-preview', user?.id],
+    queryFn: () => achievementsApi.listMine({ page: 1, pageSize: 4 }),
+    enabled: Boolean(user),
+  });
+
   if (!user) {
     return null;
   }
@@ -374,6 +386,66 @@ export function ProfilePage() {
               </button>
             </div>
           </form>
+        </section>
+
+        <section className="surface-card space-y-4 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
+                <Award className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                Achievements &amp; Public Showcase
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Manage what appears on your BIT showcase profile based on achievement visibility.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <Link
+                to={`/members/${user.id}`}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                View Public Profile
+              </Link>
+              <Link
+                to="/achievements"
+                className="rounded-lg bg-blue-700 px-3 py-1.5 font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+              >
+                Manage Achievements
+              </Link>
+            </div>
+          </div>
+
+          {(myAchievementsQuery.data?.items.length ?? 0) === 0 ? (
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              No achievements logged yet.{' '}
+              <Link
+                to="/achievements/new"
+                className="font-medium text-blue-700 hover:underline dark:text-blue-400"
+              >
+                Add an achievement
+              </Link>
+              .
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {myAchievementsQuery.data!.items.map((ach) => (
+                <div key={ach.id} className="surface-subtle space-y-1.5 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      {ach.title}
+                    </p>
+                    <AchievementLevelBadge level={ach.level} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="truncate">
+                      {ach.eventName} • {formatShortDate(ach.achievementDate)}
+                    </span>
+                    <VisibilityBadge visibility={ach.visibility} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

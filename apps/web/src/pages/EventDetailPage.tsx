@@ -3,10 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Award,
+  BookOpen,
   Calendar,
   ExternalLink,
   Globe,
   MapPin,
+  MessageSquarePlus,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -18,7 +20,8 @@ import { useAuth } from '../features/auth/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { webEnv } from '../services/env';
 import { publicEventsApi } from '../services/eventsApi';
-import { formatDateTimeDisplay } from '../utils/dateHelpers';
+import { experiencesApi } from '../services/phase6Api';
+import { formatDateTimeDisplay, formatShortDate } from '../utils/dateHelpers';
 import { formatYearLabel } from '../utils/formHelpers';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -47,6 +50,13 @@ export function EventDetailPage() {
   useDocumentTitle(
     event ? `${event.title} — ${webEnv.appName}` : `Event Details — ${webEnv.appName}`,
   );
+
+  const experiencesQuery = useQuery({
+    queryKey: ['experiences', 'by-event', event?.id],
+    queryFn: () => experiencesApi.listPublic({ eventId: event!.id, page: 1, pageSize: 6 }),
+    enabled: Boolean(event?.id),
+    retry: false,
+  });
 
   if (detailQuery.isLoading) {
     return (
@@ -234,6 +244,69 @@ export function EventDetailPage() {
                 value={event.registrationInstructions ?? 'Not specified'}
               />
             </dl>
+          </section>
+
+          {/* Participant Experiences */}
+          <section className="surface-card space-y-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
+                <BookOpen className="h-5 w-5 text-blue-700 dark:text-blue-400" />
+                Participant Experiences
+              </h2>
+              {isAuthenticated ? (
+                <Link
+                  to={`/experiences/new?eventId=${event.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25"
+                >
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  Share Experience
+                </Link>
+              ) : null}
+            </div>
+
+            {experiencesQuery.isLoading ? (
+              <div className="h-20 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
+            ) : (experiencesQuery.data?.items.length ?? 0) === 0 ? (
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                No approved participant experiences shared for this event yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {experiencesQuery.data!.items.map((exp) => (
+                  <div key={exp.id} className="surface-subtle space-y-1.5 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link
+                        to={`/experiences/${exp.id}`}
+                        className="text-sm font-semibold text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                      >
+                        {exp.title}
+                      </Link>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {formatShortDate(exp.publishedAt ?? exp.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      By{' '}
+                      <Link
+                        to={`/members/${exp.author.id}`}
+                        className="font-medium hover:text-blue-700 hover:underline dark:hover:text-blue-300"
+                      >
+                        {exp.author.name}
+                      </Link>
+                    </p>
+                    <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-300">
+                      {exp.description}
+                    </p>
+                    <Link
+                      to={`/experiences/${exp.id}`}
+                      className="inline-block text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                    >
+                      Read Full Reflection →
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
 

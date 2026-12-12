@@ -29,3 +29,49 @@ export function formatYearLabel(year: number): string {
       return `Year ${year}`;
   }
 }
+
+export function formatAchievementCategory(cat: string): string {
+  switch (cat) {
+    case 'HACKATHON':
+      return 'Hackathon';
+    case 'SYMPOSIUM':
+      return 'Symposium';
+    case 'CODING_COMPETITION':
+      return 'Coding Competition';
+    case 'WORKSHOP':
+      return 'Workshop';
+    case 'CERTIFICATION':
+      return 'Certification';
+    case 'PAPER_PRESENTATION':
+      return 'Paper Presentation';
+    case 'PROJECT_COMPETITION':
+      return 'Project Competition';
+    default:
+      return 'Other';
+  }
+}
+
+export function formatAchievementLevel(level: string): string {
+  switch (level) {
+    case 'PARTICIPATION':
+      return 'Participation';
+    case 'FINALIST':
+      return 'Finalist';
+    case 'WINNER':
+      return 'Winner';
+    case 'RUNNER_UP':
+      return 'Runner-up';
+    case 'HONORABLE_MENTION':
+      return 'Honorable Mention';
+    case 'CERTIFIED':
+      return 'Certified';
+    default:
+      return 'Other';
+  }
+}
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

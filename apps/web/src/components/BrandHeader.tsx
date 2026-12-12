@@ -56,6 +56,9 @@ export function BrandHeader() {
             <NavLink to="/events" className={navLinkClass}>
               Explore Events
             </NavLink>
+            <NavLink to="/experiences" className={navLinkClass}>
+              Experiences
+            </NavLink>
 
             {isAuthenticated && user ? (
               <>
@@ -76,6 +79,9 @@ export function BrandHeader() {
                 </NavLink>
                 <NavLink to="/participation" className={navLinkClass}>
                   Participation
+                </NavLink>
+                <NavLink to="/achievements" className={navLinkClass}>
+                  Achievements
                 </NavLink>
                 <NavLink to="/profile" className={navLinkClass}>
                   Profile
@@ -147,6 +153,12 @@ export function BrandHeader() {
             </NavLink>
             <NavLink to="/admin/participation" className={adminNavLinkClass}>
               Member Tracking
+            </NavLink>
+            <NavLink to="/admin/experiences" className={adminNavLinkClass}>
+              Moderate Experiences
+            </NavLink>
+            <NavLink to="/admin/analytics" className={adminNavLinkClass}>
+              Analytics
             </NavLink>
             <NavLink to="/admin/members" className={adminNavLinkClass}>
               Members

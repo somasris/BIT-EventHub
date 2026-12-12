@@ -1,7 +1,11 @@
 import type {
+  AchievementLevel,
+  ContentVisibility,
   EventMode,
   EventStatus,
   EventSuggestionStatus,
+  ExperienceModerationStatus,
+  ExperienceStatus,
   ParticipationStatus,
   RegistrationDisplayStatus,
   TeamJoinRequestStatus,
@@ -98,6 +102,50 @@ const PARTICIPATION_STATUS_CLASSES: Record<ParticipationStatus, string> = {
     'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
 };
 
+const ACHIEVEMENT_LEVEL_CLASSES: Record<AchievementLevel, string> = {
+  WINNER:
+    'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300',
+  RUNNER_UP:
+    'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300',
+  FINALIST:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  CERTIFIED:
+    'border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300',
+  HONORABLE_MENTION:
+    'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300',
+  PARTICIPATION:
+    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  OTHER:
+    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+};
+
+const VISIBILITY_CLASSES: Record<ContentVisibility, string> = {
+  PUBLIC:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  MEMBER:
+    'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300',
+  PRIVATE:
+    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+};
+
+const EXPERIENCE_STATUS_CLASSES: Record<ExperienceStatus, string> = {
+  PUBLISHED:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  DRAFT:
+    'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+};
+
+const EXPERIENCE_MOD_CLASSES: Record<ExperienceModerationStatus, string> = {
+  PENDING:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+  APPROVED:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
+  REJECTED:
+    'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300',
+  REMOVED:
+    'border-rose-300 bg-rose-100 text-rose-900 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200',
+};
+
 export function EventStatusBadge({ status }: { status: EventStatus }) {
   return (
     <span
@@ -165,6 +213,50 @@ export function ParticipationStatusBadge({ status }: { status: ParticipationStat
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${PARTICIPATION_STATUS_CLASSES[status]}`}
     >
       {status}
+    </span>
+  );
+}
+
+export function AchievementLevelBadge({ level }: { level: AchievementLevel }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${ACHIEVEMENT_LEVEL_CLASSES[level]}`}
+    >
+      {level.replace(/_/g, ' ')}
+    </span>
+  );
+}
+
+export function VisibilityBadge({ visibility }: { visibility: ContentVisibility }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${VISIBILITY_CLASSES[visibility]}`}
+    >
+      {visibility}
+    </span>
+  );
+}
+
+export function ExperienceStatusBadge({ status }: { status: ExperienceStatus }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${EXPERIENCE_STATUS_CLASSES[status]}`}
+    >
+      {status}
+    </span>
+  );
+}
+
+export function ExperienceModerationBadge({
+  moderationStatus,
+}: {
+  moderationStatus: ExperienceModerationStatus;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${EXPERIENCE_MOD_CLASSES[moderationStatus]}`}
+    >
+      {moderationStatus}
     </span>
   );
 }

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   Award,
+  BookOpen,
   Bookmark,
   Calendar,
   Clock,
@@ -11,6 +12,7 @@ import {
   KeyRound,
   MessageSquarePlus,
   Sparkles,
+  Trophy,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -18,7 +20,10 @@ import { Link } from 'react-router-dom';
 import { AlertBanner } from '../../components/AlertBanner';
 import { EventCard, EventCardSkeleton } from '../../components/EventCard';
 import {
+  AchievementLevelBadge,
   EventModeBadge,
+  ExperienceModerationBadge,
+  ExperienceStatusBadge,
   RegistrationStatusBadge,
   SuggestionStatusBadge,
 } from '../../components/EventBadges';
@@ -155,6 +160,20 @@ export function MemberDashboardPage() {
           >
             <Award className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
             My Participation
+          </Link>
+          <Link
+            to="/achievements"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <Trophy className="h-4 w-4 text-amber-600 dark:text-amber-300" />
+            My Achievements
+          </Link>
+          <Link
+            to="/experiences/mine"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <BookOpen className="h-4 w-4 text-blue-700 dark:text-blue-300" />
+            My Experiences
           </Link>
           <Link
             to="/profile"
@@ -519,6 +538,148 @@ export function MemberDashboardPage() {
                     <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-slate-800 dark:text-blue-300">
                       {rec.status}
                     </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* Phase 6: Achievements, Experiences & Participation Summary */}
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          <div className="surface-card p-5">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              Milestones Summary
+            </h3>
+            <dl className="mt-3 space-y-2 text-sm">
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-600 dark:text-slate-400">Total Achievements</dt>
+                <dd className="font-bold text-slate-900 dark:text-white">
+                  {data?.phase6Summary?.totalAchievements ?? 0}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-600 dark:text-slate-400">Published Experiences</dt>
+                <dd className="font-bold text-emerald-700 dark:text-emerald-300">
+                  {data?.phase6Summary?.publishedExperiences ?? 0}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-600 dark:text-slate-400">Completed Events</dt>
+                <dd className="font-bold text-blue-700 dark:text-blue-300">
+                  {data?.phase6Summary?.completedParticipations ?? 0} /{' '}
+                  {data?.phase6Summary?.totalParticipations ?? 0}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3 text-xs dark:border-slate-800">
+              <Link
+                to="/achievements/new"
+                className="font-semibold text-blue-700 hover:underline dark:text-blue-400"
+              >
+                + Add Achievement
+              </Link>
+              <Link
+                to="/experiences/new"
+                className="font-semibold text-blue-700 hover:underline dark:text-blue-400"
+              >
+                + Share Experience
+              </Link>
+            </div>
+          </div>
+
+          <div className="surface-card p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Recent Achievements
+              </h3>
+              <Link
+                to="/achievements"
+                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+              >
+                Manage →
+              </Link>
+            </div>
+            {(data?.phase6Summary?.recentAchievements.length ?? 0) === 0 ? (
+              <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
+                No achievements logged yet.{' '}
+                <Link
+                  to="/achievements/new"
+                  className="text-blue-700 hover:underline dark:text-blue-400"
+                >
+                  Add one now
+                </Link>
+                .
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {data!.phase6Summary!.recentAchievements.map((ach) => (
+                  <li
+                    key={ach.id}
+                    className="surface-subtle flex items-center justify-between gap-2 p-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                        {ach.title}
+                      </p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {ach.eventName}
+                      </p>
+                    </div>
+                    <AchievementLevelBadge level={ach.level} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="surface-card p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Recent Experiences
+              </h3>
+              <Link
+                to="/experiences/mine"
+                className="text-xs text-blue-700 hover:underline dark:text-blue-400"
+              >
+                Manage →
+              </Link>
+            </div>
+            {(data?.phase6Summary?.recentExperiences.length ?? 0) === 0 ? (
+              <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
+                No experience posts yet.{' '}
+                <Link
+                  to="/experiences/new"
+                  className="text-blue-700 hover:underline dark:text-blue-400"
+                >
+                  Write your story
+                </Link>
+                .
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {data!.phase6Summary!.recentExperiences.map((exp) => (
+                  <li
+                    key={exp.id}
+                    className="surface-subtle flex items-center justify-between gap-2 p-2.5"
+                  >
+                    <div className="min-w-0">
+                      <Link
+                        to={`/experiences/${exp.id}`}
+                        className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-white dark:hover:text-blue-300"
+                      >
+                        {exp.title}
+                      </Link>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {exp.eventTitle}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <ExperienceStatusBadge status={exp.status} />
+                      {exp.status === 'PUBLISHED' ? (
+                        <ExperienceModerationBadge moderationStatus={exp.moderationStatus} />
+                      ) : null}
+                    </div>
                   </li>
                 ))}
               </ul>
