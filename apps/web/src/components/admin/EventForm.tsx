@@ -19,7 +19,16 @@ import {
   type UncertainField,
   type UpdateEventInput,
 } from '@bit-event-hub/shared';
-import { AlertTriangle, CheckCircle2, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  ExternalLink,
+  Plus,
+  Table2,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { fromDatetimeLocalValue, toDatetimeLocalValue } from '../../utils/dateHelpers';
 import { formatYearLabel, parseCommaTags } from '../../utils/formHelpers';
@@ -31,6 +40,8 @@ interface EditableRound {
   id?: string;
   name: string;
   roundType: string;
+  beginsText: string;
+  endsText: string;
   roundDate: string;
   roundEndDate: string;
   submissionDeadline: string;
@@ -39,6 +50,40 @@ interface EditableRound {
   originalDateText: string;
   isFinale: boolean;
   needsReview: boolean;
+}
+
+interface EditableScheduleRow {
+  key: string;
+  period: string;
+  beginsText: string;
+  endsText: string;
+  startDate: string;
+  endDate: string;
+  scheduleType: string;
+  sourceExcerpt: string;
+  needsReview: boolean;
+  reviewReason: string;
+}
+
+const SCHEDULE_TYPES = [
+  'REGISTRATION',
+  'SUBMISSION',
+  'ROUND',
+  'FINALE',
+  'RESULT',
+  'OTHER',
+] as const;
+
+function toDateInputValue(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const match = iso.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1]! : '';
+}
+
+function fromDateInputToIso(dateStr: string): string | null {
+  const trimmed = dateStr.trim();
+  if (!trimmed) return null;
+  return `${trimmed}T00:00:00.000Z`;
 }
 
 interface EventFormProps {
@@ -181,6 +226,8 @@ export function EventForm({
       id: 'id' in r ? r.id : undefined,
       name: r.name,
       roundType: r.roundType ?? '',
+      beginsText: 'beginsText' in r && r.beginsText ? r.beginsText : '',
+      endsText: 'endsText' in r && r.endsText ? r.endsText : '',
       roundDate: toDatetimeLocalValue(r.roundDate),
       roundEndDate: toDatetimeLocalValue(r.roundEndDate),
       submissionDeadline: toDatetimeLocalValue(r.submissionDeadline),
@@ -189,6 +236,22 @@ export function EventForm({
       originalDateText: r.originalDateText ?? '',
       isFinale: Boolean(r.isFinale),
       needsReview: 'needsReview' in r ? Boolean(r.needsReview) : false,
+    }));
+  });
+
+  const [scheduleRows, setScheduleRows] = useState<EditableScheduleRow[]>(() => {
+    const rawSchedule = initialExtraction?.scheduleRows ?? [];
+    return rawSchedule.map((row, idx) => ({
+      key: `sched-${idx + 1}`,
+      period: row.period,
+      beginsText: row.beginsText ?? '',
+      endsText: row.endsText ?? '',
+      startDate: toDateInputValue(row.startDate),
+      endDate: toDateInputValue(row.endDate),
+      scheduleType: row.scheduleType ?? 'ROUND',
+      sourceExcerpt: row.sourceExcerpt ?? '',
+      needsReview: Boolean(row.needsReview),
+      reviewReason: row.reviewReason ?? '',
     }));
   });
 
@@ -231,6 +294,8 @@ export function EventForm({
         key: `round-new-${Date.now()}-${prev.length}`,
         name: `Round ${prev.length + 1}`,
         roundType: '',
+        beginsText: '',
+        endsText: '',
         roundDate: '',
         roundEndDate: '',
         submissionDeadline: '',
@@ -251,6 +316,95 @@ export function EventForm({
     setRounds((prev) => prev.filter((r) => r.key !== key));
   }
 
+  function syncScheduleRowsToEvent(nextRows: EditableScheduleRow[]) {
+    setScheduleRows(nextRows);
+
+    const regRow = nextRows.find((r) => r.scheduleType === 'REGISTRATION');
+    if (regRow) {
+      if (regRow.startDate) {
+        setRegistrationStartDate(toDatetimeLocalValue(fromDateInputToIso(regRow.startDate)));
+      } else if (!regRow.startDate && regRow.beginsText) {
+        setRegistrationStartDate('');
+      }
+      if (regRow.endDate) {
+        setRegistrationDeadline(toDatetimeLocalValue(fromDateInputToIso(regRow.endDate)));
+      }
+    }
+
+    const resultRow = nextRows.find((r) => r.scheduleType === 'RESULT');
+    if (resultRow && (resultRow.endDate || resultRow.startDate)) {
+      setResultAnnouncementDate(
+        toDatetimeLocalValue(fromDateInputToIso(resultRow.endDate || resultRow.startDate)),
+      );
+    }
+
+    const existingByName = new Map(rounds.map((r) => [r.name.trim().toLowerCase(), r]));
+    const derivedRounds: EditableRound[] = nextRows
+      .filter((r) => r.scheduleType !== 'REGISTRATION' && r.scheduleType !== 'RESULT')
+      .map((r, idx) => {
+        const prevMatch = existingByName.get(r.period.trim().toLowerCase());
+        const startIso = fromDateInputToIso(r.startDate);
+        const endIso = fromDateInputToIso(r.endDate);
+        const hasRange = Boolean(startIso && endIso);
+        const hasOnlyEnd = !startIso && Boolean(endIso);
+        const origDateText = [r.beginsText.trim(), r.endsText.trim()].filter(Boolean).join(' — ');
+        return {
+          key: r.key || `round-sched-${idx + 1}`,
+          id: prevMatch?.id,
+          name: r.period,
+          roundType: r.scheduleType || 'ROUND',
+          beginsText: r.beginsText,
+          endsText: r.endsText,
+          roundDate: toDatetimeLocalValue(startIso),
+          roundEndDate: hasRange ? toDatetimeLocalValue(endIso) : '',
+          submissionDeadline: hasOnlyEnd ? toDatetimeLocalValue(endIso) : '',
+          description: prevMatch?.description ?? '',
+          sourceExcerpt: r.sourceExcerpt,
+          originalDateText: origDateText,
+          isFinale: r.scheduleType === 'FINALE' || /\bfinale\b/i.test(r.period),
+          needsReview: r.needsReview,
+        };
+      });
+    setRounds(derivedRounds);
+  }
+
+  function addScheduleRow() {
+    syncScheduleRowsToEvent([
+      ...scheduleRows,
+      {
+        key: `sched-new-${Date.now()}-${scheduleRows.length}`,
+        period: `Round ${scheduleRows.length + 1}`,
+        beginsText: '',
+        endsText: '',
+        startDate: '',
+        endDate: '',
+        scheduleType: 'ROUND',
+        sourceExcerpt: '',
+        needsReview: false,
+        reviewReason: '',
+      },
+    ]);
+  }
+
+  function updateScheduleRow(key: string, patch: Partial<EditableScheduleRow>) {
+    syncScheduleRowsToEvent(
+      scheduleRows.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+    );
+  }
+
+  function deleteScheduleRow(key: string) {
+    syncScheduleRowsToEvent(scheduleRows.filter((row) => row.key !== key));
+  }
+
+  function moveScheduleRow(index: number, direction: -1 | 1) {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= scheduleRows.length) return;
+    const copy = [...scheduleRows];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(targetIndex, 0, moved!);
+    syncScheduleRowsToEvent(copy);
+  }
+
   function buildPayloadBase() {
     const cleanOfficialUrl = officialRegistrationUrl.trim() || null;
     const roundInputs: EventRoundInput[] = rounds
@@ -260,6 +414,8 @@ export function EventForm({
         roundOrder: idx + 1,
         name: r.name.trim(),
         roundType: r.roundType.trim() || null,
+        beginsText: r.beginsText.trim() || null,
+        endsText: r.endsText.trim() || null,
         roundDate: fromDatetimeLocalValue(r.roundDate),
         roundEndDate: fromDatetimeLocalValue(r.roundEndDate),
         submissionDeadline: fromDatetimeLocalValue(r.submissionDeadline),
@@ -710,6 +866,204 @@ export function EventForm({
             />
           </FormField>
         </div>
+
+        {/* Extracted Plain-Text Schedule Table (Period | Begins | Ends | Start Date | End Date) */}
+        {mode === 'extraction' || scheduleRows.length > 0 ? (
+          <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                  <Table2 className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                  Extracted Schedule Table
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Review Period, Begins, and Ends columns directly. Textual values like
+                  &ldquo;Opens&rdquo; keep Start Date blank until an actual date begins. Edits
+                  automatically update event deadlines and rounds below.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={addScheduleRow}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Schedule Row
+              </button>
+            </div>
+
+            {scheduleRows.length === 0 ? (
+              <p className="surface-subtle px-3.5 py-3 text-xs text-slate-500 dark:text-slate-400">
+                No tabular schedule rows extracted from source text. Click &ldquo;Add Schedule
+                Row&rdquo; if you want to enter a Period / Begins / Ends schedule table manually.
+              </p>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+                <table className="min-w-full divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
+                  <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:bg-slate-950/70 dark:text-slate-300">
+                    <tr>
+                      <th className="px-3 py-2.5">Period</th>
+                      <th className="px-3 py-2.5">Begins</th>
+                      <th className="px-3 py-2.5">Ends</th>
+                      <th className="px-3 py-2.5">Start Date</th>
+                      <th className="px-3 py-2.5">End Date</th>
+                      <th className="px-3 py-2.5">Role / Deadline</th>
+                      <th className="px-3 py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 bg-white dark:divide-slate-800 dark:bg-slate-900">
+                    {scheduleRows.map((row, idx) => {
+                      const isRegDeadline =
+                        row.scheduleType === 'REGISTRATION' && Boolean(row.endDate);
+                      const isRoundDeadline =
+                        row.scheduleType !== 'REGISTRATION' &&
+                        row.scheduleType !== 'RESULT' &&
+                        !row.startDate &&
+                        Boolean(row.endDate);
+                      return (
+                        <tr key={row.key} className="align-top">
+                          <td className="min-w-[200px] px-3 py-2.5">
+                            <input
+                              type="text"
+                              aria-label={`Schedule period row ${idx + 1}`}
+                              value={row.period}
+                              onChange={(e) =>
+                                updateScheduleRow(row.key, { period: e.target.value })
+                              }
+                              className={`${INPUT_CLASS} py-1.5 text-xs`}
+                            />
+                            {row.needsReview ? (
+                              <p className="mt-1 inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                                <AlertTriangle className="h-3 w-3 shrink-0" />
+                                {row.reviewReason || 'Needs Review'}
+                              </p>
+                            ) : null}
+                            {row.sourceExcerpt ? (
+                              <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                                Source: &ldquo;{row.sourceExcerpt}&rdquo;
+                              </p>
+                            ) : null}
+                          </td>
+                          <td className="min-w-[130px] px-3 py-2.5">
+                            <input
+                              type="text"
+                              aria-label={`Begins text row ${idx + 1}`}
+                              value={row.beginsText}
+                              placeholder="Opens / Date"
+                              onChange={(e) =>
+                                updateScheduleRow(row.key, { beginsText: e.target.value })
+                              }
+                              className={`${INPUT_CLASS} py-1.5 text-xs`}
+                            />
+                          </td>
+                          <td className="min-w-[130px] px-3 py-2.5">
+                            <input
+                              type="text"
+                              aria-label={`Ends text row ${idx + 1}`}
+                              value={row.endsText}
+                              placeholder="Closing date"
+                              onChange={(e) =>
+                                updateScheduleRow(row.key, { endsText: e.target.value })
+                              }
+                              className={`${INPUT_CLASS} py-1.5 text-xs`}
+                            />
+                          </td>
+                          <td className="min-w-[140px] px-3 py-2.5">
+                            <input
+                              type="date"
+                              aria-label={`Start date row ${idx + 1}`}
+                              value={row.startDate}
+                              onChange={(e) =>
+                                updateScheduleRow(row.key, { startDate: e.target.value })
+                              }
+                              className={`${INPUT_CLASS} py-1.5 text-xs`}
+                            />
+                            {!row.startDate ? (
+                              <span className="mt-1 block text-[10px] text-slate-400 dark:text-slate-500">
+                                Not specified
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="min-w-[140px] px-3 py-2.5">
+                            <input
+                              type="date"
+                              aria-label={`End date row ${idx + 1}`}
+                              value={row.endDate}
+                              onChange={(e) =>
+                                updateScheduleRow(row.key, { endDate: e.target.value })
+                              }
+                              className={`${INPUT_CLASS} py-1.5 text-xs`}
+                            />
+                            {!row.endDate ? (
+                              <span className="mt-1 block text-[10px] text-slate-400 dark:text-slate-500">
+                                Not specified
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="min-w-[140px] px-3 py-2.5">
+                            <select
+                              aria-label={`Schedule type row ${idx + 1}`}
+                              value={row.scheduleType}
+                              onChange={(e) =>
+                                updateScheduleRow(row.key, { scheduleType: e.target.value })
+                              }
+                              className={`${INPUT_CLASS} py-1.5 text-xs`}
+                            >
+                              {SCHEDULE_TYPES.map((t) => (
+                                <option key={t} value={t}>
+                                  {t}
+                                </option>
+                              ))}
+                            </select>
+                            {isRegDeadline ? (
+                              <span className="mt-1 inline-block rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200">
+                                Registration Deadline
+                              </span>
+                            ) : isRoundDeadline ? (
+                              <span className="mt-1 inline-block rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                                Round Deadline
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="px-3 py-2.5 text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => moveScheduleRow(idx, -1)}
+                                aria-label={`Move schedule row ${idx + 1} up`}
+                                className="rounded border border-slate-200 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === scheduleRows.length - 1}
+                                onClick={() => moveScheduleRow(idx, 1)}
+                                aria-label={`Move schedule row ${idx + 1} down`}
+                                className="rounded border border-slate-200 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteScheduleRow(row.key)}
+                                aria-label={`Delete schedule row ${idx + 1}`}
+                                className="rounded border border-rose-200 p-1 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-500/15"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : null}
 
         {/* Dynamic Event Schedule & Rounds */}
         <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">

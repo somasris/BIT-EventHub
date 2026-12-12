@@ -298,16 +298,18 @@ export function EventDetailPage() {
                     </div>
                     <div className="grid gap-2 text-xs text-slate-600 sm:grid-cols-2 dark:text-slate-300">
                       <p>
-                        <strong>Round Date:</strong>{' '}
+                        <strong>Begins / Round Date:</strong>{' '}
                         {round.roundDate
                           ? round.roundEndDate
                             ? `${formatDateTimeDisplay(round.roundDate)} — ${formatDateTimeDisplay(round.roundEndDate)}`
                             : formatDateTimeDisplay(round.roundDate)
-                          : (round.originalDateText ?? 'Not specified')}
+                          : (round.beginsText ?? round.originalDateText ?? 'Not specified')}
                       </p>
                       <p>
-                        <strong>Round Submission Deadline:</strong>{' '}
-                        {formatDateTimeDisplay(round.submissionDeadline)}
+                        <strong>Ends / Round Submission Deadline:</strong>{' '}
+                        {round.submissionDeadline
+                          ? formatDateTimeDisplay(round.submissionDeadline)
+                          : (round.endsText ?? 'Not specified')}
                       </p>
                     </div>
                     {round.description ? (
