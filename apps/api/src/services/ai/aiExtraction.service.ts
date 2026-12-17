@@ -109,6 +109,44 @@ function parseAiJsonResponse(rawContent: string): AiExtractionResponse {
   return validated.data;
 }
 
+function isTimeoutError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return err.name === 'TimeoutError' || err.name === 'AbortError';
+}
+
+async function postJsonWithRetry(url: string, init: RequestInit): Promise<Response> {
+  const timeoutSec = Math.round(env.AI_TIMEOUT_MS / 1000);
+  const maxAttempts = 2;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(env.AI_TIMEOUT_MS),
+      });
+    } catch (err) {
+      if (isTimeoutError(err)) {
+        throw new HttpError(
+          504,
+          'AI_PROVIDER_TIMEOUT',
+          `AI extraction request timed out after ${timeoutSec}s. Please retry, increase AI_TIMEOUT_MS, or switch AI_MODEL (e.g. gemini-2.5-flash).`,
+        );
+      }
+      throw new HttpError(502, 'AI_PROVIDER_ERROR', 'Unable to reach AI extraction provider.');
+    }
+
+    if (res.status === 503 && attempt < maxAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      continue;
+    }
+
+    return res;
+  }
+
+  throw new HttpError(502, 'AI_PROVIDER_ERROR', 'Unable to reach AI extraction provider.');
+}
+
 export function createAiExtractionProvider(): AiExtractionProvider {
   const provider = env.AI_PROVIDER;
   const apiKey = env.AI_API_KEY;
@@ -132,28 +170,19 @@ export function createAiExtractionProvider(): AiExtractionProvider {
     const model = env.AI_MODEL || 'gpt-4o-mini';
 
     async function callOpenAi(messages: unknown[]): Promise<AiExtractionResponse> {
-      let res: Response;
-      try {
-        res = await fetch(`${baseUrl}/chat/completions`, {
-          method: 'POST',
-          signal: AbortSignal.timeout(env.AI_TIMEOUT_MS),
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model,
-            temperature: 0.1,
-            response_format: { type: 'json_object' },
-            messages,
-          }),
-        });
-      } catch (err) {
-        if (err instanceof Error && err.name === 'TimeoutError') {
-          throw new HttpError(504, 'AI_PROVIDER_TIMEOUT', 'AI extraction request timed out.');
-        }
-        throw new HttpError(502, 'AI_PROVIDER_ERROR', 'Unable to reach AI extraction provider.');
-      }
+      const res = await postJsonWithRetry(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.1,
+          response_format: { type: 'json_object' },
+          messages,
+        }),
+      });
 
       if (res.status === 429) {
         throw new HttpError(
@@ -221,35 +250,29 @@ export function createAiExtractionProvider(): AiExtractionProvider {
     '',
   );
   const model = env.AI_MODEL || 'gemini-2.5-flash';
+  const disableFlashThinking =
+    model.startsWith('gemini-2.5-flash') && !model.includes('tts') && !model.includes('image');
 
   async function callGemini(
     parts: unknown[],
     systemInstruction: string,
   ): Promise<AiExtractionResponse> {
-    let res: Response;
-    try {
-      res = await fetch(
-        `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey!)}`,
-        {
-          method: 'POST',
-          signal: AbortSignal.timeout(env.AI_TIMEOUT_MS),
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [{ role: 'user', parts }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: 'application/json',
-            },
-          }),
-        },
-      );
-    } catch (err) {
-      if (err instanceof Error && err.name === 'TimeoutError') {
-        throw new HttpError(504, 'AI_PROVIDER_TIMEOUT', 'AI extraction request timed out.');
-      }
-      throw new HttpError(502, 'AI_PROVIDER_ERROR', 'Unable to reach AI extraction provider.');
-    }
+    const res = await postJsonWithRetry(
+      `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey!)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: 'user', parts }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+            ...(disableFlashThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
+        }),
+      },
+    );
 
     if (res.status === 429) {
       throw new HttpError(

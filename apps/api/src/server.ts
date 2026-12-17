@@ -8,9 +8,9 @@ const stopReminderScheduler = env.REMINDER_SCHEDULER_ENABLED
   ? startReminderScheduler(() => getPrismaClient(), env.REMINDER_INTERVAL_MINUTES * 60 * 1000)
   : () => {};
 
-const server = app.listen(env.API_PORT, env.API_HOST, () => {
+const server = app.listen(env.PORT, env.HOST, () => {
   console.info(
-    `[API] BIT Event Hub API listening at http://${env.API_HOST}:${env.API_PORT}${env.API_PREFIX}`,
+    `[API] BIT Event Hub API listening at http://${env.HOST}:${env.PORT}${env.API_PREFIX}`,
   );
 });
 
