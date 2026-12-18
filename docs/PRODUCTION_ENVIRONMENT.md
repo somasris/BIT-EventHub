@@ -45,9 +45,9 @@ If `SMTP_HOST` or `SMTP_FROM` is omitted, password reset links cannot be emailed
 | --------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `AI_PROVIDER`               | `none`               | `none`, `openai`, or `gemini`. When `none`, admins receive clear `503 AI_PROVIDER_NOT_CONFIGURED` diagnostics instead of mock data. |
 | `AI_API_KEY`                | _(unset)_            | Backend-only secret. Never expose with `VITE_*`.                                                                                    |
-| `AI_BASE_URL`               | _(provider default)_ | Optional custom OpenAI-compatible base URL.                                                                                         |
-| `AI_MODEL`                  | _(provider default)_ | Optional explicit model override.                                                                                                   |
-| `AI_TIMEOUT_MS`             | `25000`              | Upstream LLM request timeout (`3000`–`120000` ms).                                                                                  |
+| `AI_BASE_URL`               | _(provider default)_ | Optional custom OpenAI-compatible or Gemini API base URL.                                                                           |
+| `AI_MODEL`                  | _(provider default)_ | Optional explicit model override (Gemini default: `gemini-3.5-flash-lite`; OpenAI default: `gpt-4o-mini`).                          |
+| `AI_TIMEOUT_MS`             | `60000`              | Upstream LLM request timeout (`3000`–`180000` ms).                                                                                  |
 | `EXTRACTION_MAX_FILE_BYTES` | `10485760` (10 MB)   | Max PDF/image/spreadsheet size (`1024`–`26214400` bytes).                                                                           |
 | `URL_FETCH_TIMEOUT_MS`      | `8000`               | External event URL fetch timeout (`1000`–`30000` ms).                                                                               |
 | `URL_FETCH_MAX_BYTES`       | `2097152` (2 MB)     | Max HTML/plain-text response body for URL extraction.                                                                               |

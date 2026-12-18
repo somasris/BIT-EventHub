@@ -3,7 +3,11 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AiExtractionResponse } from '@bit-event-hub/shared';
 import { createApp } from '../app.js';
-import type { AiExtractionProvider } from '../services/ai/aiExtraction.service.js';
+import {
+  createAiExtractionProvider,
+  DEFAULT_GEMINI_MODEL,
+  type AiExtractionProvider,
+} from '../services/ai/aiExtraction.service.js';
 import type { EmailService } from '../services/email.service.js';
 import type { OcrProvider } from '../services/extraction/ocrParser.service.js';
 import type { UrlFetchDeps } from '../services/extraction/urlFetcher.service.js';
@@ -731,5 +735,159 @@ describe('Phase 3 Smart Event Extraction & Admin Authorization Tests', () => {
     expect(historyRes.status).toBe(200);
     expect(historyRes.body.data.items).toHaveLength(1);
     expect(historyRes.body.data.items[0].id).toBe(ex2Id);
+  });
+
+  it('handles Gemini model defaults, thinking parts, invalid API keys, unsupported models, timeouts, and resilient metadata', async () => {
+    const categories = [{ id: 'cat-1', name: 'Hackathons', slug: 'hackathons' }];
+
+    // 1) Default Gemini model is gemini-3.5-flash-lite, strips models/ prefix, skips thought parts, and normalizes metadata
+    const capturedUrls: string[] = [];
+    const okProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      model: '',
+      fetchFn: vi.fn(async (input) => {
+        capturedUrls.push(String(input));
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: {
+                  parts: [
+                    { thought: true, text: 'Internal reasoning should not be parsed as JSON.' },
+                    {
+                      text: JSON.stringify({
+                        events: [
+                          {
+                            data: {
+                              title: 'BIT Cloud Summit 2027',
+                              organiser: 'BIT Cloud Club',
+                            },
+                            uncertainFields: null,
+                            evidence: ['not-an-evidence-object'],
+                            confidence: { title: 96 },
+                            notes: 'Parsed cleanly',
+                          },
+                        ],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }) as unknown as typeof fetch,
+    });
+
+    expect(okProvider.name).toBe(`gemini:${DEFAULT_GEMINI_MODEL}`);
+    const okResult = await okProvider.extractFromText({
+      rawText: 'BIT Cloud Summit 2027 organised by BIT Cloud Club.',
+      sourceType: 'EMAIL_TEXT',
+      categories,
+      requestId: 'req-test-1',
+    });
+    expect(capturedUrls[0]).toContain(`/models/${DEFAULT_GEMINI_MODEL}:generateContent`);
+    expect(okResult.events[0]?.data.title).toBe('BIT Cloud Summit 2027');
+    expect(okResult.events[0]?.confidence.title).toBe(0.96);
+    expect(okResult.events[0]?.evidence).toEqual([]);
+
+    // 2) Invalid API key returns safe AI_PROVIDER_AUTH_ERROR without exposing key
+    const invalidKeyProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.secret-invalid-key-999',
+      fetchFn: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: { code: 400, message: 'API key not valid.', status: 'INVALID_ARGUMENT' },
+            }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } },
+          ),
+      ) as unknown as typeof fetch,
+    });
+    await expect(
+      invalidKeyProvider.extractFromText({
+        rawText: 'Sample event announcement text for invalid key test.',
+        sourceType: 'EMAIL_TEXT',
+        categories,
+      }),
+    ).rejects.toMatchObject({ code: 'AI_PROVIDER_AUTH_ERROR', statusCode: 502 });
+
+    // 3) Unsupported / deprecated model returns AI_MODEL_NOT_FOUND
+    const badModelProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      model: 'models/gemini-2.5-flash',
+      fetchFn: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: {
+                code: 404,
+                message: 'models/gemini-2.5-flash is not found',
+                status: 'NOT_FOUND',
+              },
+            }),
+            { status: 404, headers: { 'Content-Type': 'application/json' } },
+          ),
+      ) as unknown as typeof fetch,
+    });
+    expect(badModelProvider.name).toBe('gemini:gemini-2.5-flash');
+    await expect(
+      badModelProvider.extractFromText({
+        rawText: 'Sample event announcement text for model not found test.',
+        sourceType: 'EMAIL_TEXT',
+        categories,
+      }),
+    ).rejects.toMatchObject({ code: 'AI_MODEL_NOT_FOUND', statusCode: 502 });
+
+    // 4) Timeout error returns AI_PROVIDER_TIMEOUT (504)
+    const timeoutProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      timeoutMs: 3000,
+      fetchFn: vi.fn(async () => {
+        const err = new Error('The operation timed out');
+        err.name = 'TimeoutError';
+        throw err;
+      }) as unknown as typeof fetch,
+    });
+    await expect(
+      timeoutProvider.extractFromText({
+        rawText: 'Sample event announcement text for timeout test.',
+        sourceType: 'EMAIL_TEXT',
+        categories,
+      }),
+    ).rejects.toMatchObject({ code: 'AI_PROVIDER_TIMEOUT', statusCode: 504 });
+
+    // 5) Truncated / malformed response handling returns AI_RESPONSE_TRUNCATED / AI_MALFORMED_RESPONSE
+    const truncatedProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      fetchFn: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  finishReason: 'MAX_TOKENS',
+                  content: { parts: [{ text: '{"events":[{"data":{"title":"Cut off' }] },
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+      ) as unknown as typeof fetch,
+    });
+    await expect(
+      truncatedProvider.extractFromText({
+        rawText: 'Sample event announcement text for truncated response test.',
+        sourceType: 'EMAIL_TEXT',
+        categories,
+      }),
+    ).rejects.toMatchObject({ code: 'AI_RESPONSE_TRUNCATED', statusCode: 502 });
   });
 });

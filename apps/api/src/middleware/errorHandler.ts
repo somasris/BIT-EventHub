@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { env } from '../config/env.js';
 import { sendError } from '../utils/apiResponse.js';
+import { getRequestId } from '../utils/requestMeta.js';
 
 export class HttpError extends Error {
   public readonly statusCode: number;
@@ -15,7 +16,14 @@ export class HttpError extends Error {
 }
 
 export function notFoundHandler(req: Request, res: Response): void {
-  sendError(res, 404, 'ROUTE_NOT_FOUND', `Route ${req.method} ${req.originalUrl} does not exist.`);
+  sendError(
+    res,
+    404,
+    'ROUTE_NOT_FOUND',
+    `Route ${req.method} ${req.originalUrl} does not exist.`,
+    undefined,
+    getRequestId(res),
+  );
 }
 
 export function errorHandler(
@@ -24,18 +32,20 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
+  const requestId = getRequestId(res);
+
   if (err instanceof ZodError) {
     const details = err.issues.map((issue) => ({
       field: issue.path.join('.'),
       message: issue.message,
       code: issue.code,
     }));
-    sendError(res, 400, 'VALIDATION_ERROR', 'Request validation failed.', details);
+    sendError(res, 400, 'VALIDATION_ERROR', 'Request validation failed.', details, requestId);
     return;
   }
 
   if (err instanceof HttpError) {
-    sendError(res, err.statusCode, err.code, err.message);
+    sendError(res, err.statusCode, err.code, err.message, undefined, requestId);
     return;
   }
 
@@ -44,7 +54,7 @@ export function errorHandler(
     'type' in err &&
     (err as { type?: string }).type === 'entity.parse.failed'
   ) {
-    sendError(res, 400, 'INVALID_JSON', 'Malformed JSON request body.');
+    sendError(res, 400, 'INVALID_JSON', 'Malformed JSON request body.', undefined, requestId);
     return;
   }
 
@@ -56,8 +66,8 @@ export function errorHandler(
         : 'Unknown internal error.';
 
   if (env.NODE_ENV !== 'test') {
-    console.error('[API ERROR]', err);
+    console.error(`[API ERROR] req=${requestId ?? 'unknown'}`, err);
   }
 
-  sendError(res, 500, 'INTERNAL_SERVER_ERROR', message);
+  sendError(res, 500, 'INTERNAL_SERVER_ERROR', message, undefined, requestId);
 }

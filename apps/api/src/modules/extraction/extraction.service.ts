@@ -11,6 +11,7 @@ import type {
 } from '@bit-event-hub/shared';
 import path from 'node:path';
 import type { Prisma } from '../../generated/prisma/client.js';
+import { env } from '../../config/env.js';
 import { HttpError } from '../../middleware/errorHandler.js';
 import type { AiExtractionProvider } from '../../services/ai/aiExtraction.service.js';
 import { recordAuditLog } from '../../services/audit.service.js';
@@ -180,6 +181,65 @@ export async function findDuplicateEvents(
   return matches.slice(0, 5);
 }
 
+const IMAGE_OCR_WITH_VISION_TIMEOUT_MS = 10000;
+
+function logExtractionFailure(details: {
+  requestId?: string;
+  stage: string;
+  sourceType: ExtractionSourceType;
+  providerName: string;
+  elapsedMs: number;
+  err: unknown;
+}): void {
+  if (env.NODE_ENV === 'test') {
+    return;
+  }
+  const errorCategory =
+    details.err instanceof HttpError
+      ? details.err.code
+      : details.err instanceof Error
+        ? details.err.name
+        : 'UNKNOWN_ERROR';
+  const httpStatus = details.err instanceof HttpError ? details.err.statusCode : null;
+  const safeMessage =
+    details.err instanceof Error
+      ? details.err.message.slice(0, 240)
+      : 'Unexpected extraction error';
+
+  console.error(
+    `[EXTRACTION_FAILED] ${JSON.stringify({
+      requestId: details.requestId ?? null,
+      stage: details.stage,
+      sourceType: details.sourceType,
+      providerName: details.providerName,
+      elapsedMs: details.elapsedMs,
+      httpStatus,
+      errorCategory,
+      message: safeMessage,
+    })}`,
+  );
+}
+
+async function recognizeImageWithTimeout(
+  ocrProvider: OcrProvider,
+  buffer: Buffer,
+  timeoutMs: number,
+): Promise<{ text: string; confidence: number | null }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      ocrProvider.recognize(buffer),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`OCR timed out after ${Math.round(timeoutMs / 1000)}s.`));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function runTextAiExtraction(
   db: AppDbClient,
   deps: ExtractionServiceDeps,
@@ -217,16 +277,28 @@ async function runTextAiExtraction(
 
   let aiResponse: AiExtractionResponse | null = null;
   let failureMessage: string | null = null;
+  const stage = `ai_text_extraction:${sourceParams.sourceType.toLowerCase()}`;
+  const aiStart = Date.now();
 
   try {
     aiResponse = await deps.aiProvider.extractFromText({
       rawText: sourceParams.rawText,
       sourceType: sourceParams.sourceType,
       categories: catOptions,
+      requestId: meta.requestId,
+      stage,
     });
   } catch (err) {
     failureMessage =
       err instanceof Error ? err.message : 'AI extraction failed due to an unexpected error.';
+    logExtractionFailure({
+      requestId: meta.requestId,
+      stage,
+      sourceType: sourceParams.sourceType,
+      providerName: deps.aiProvider.name,
+      elapsedMs: Date.now() - aiStart,
+      err,
+    });
   }
 
   const createdRecords = await db.$transaction(async (tx) => {
@@ -359,11 +431,27 @@ export async function extractFromImageUpload(
 
   let ocrText = '';
   let ocrError: string | null = null;
+  const hasVisionAi = Boolean(deps.aiProvider.isConfigured && deps.aiProvider.extractFromImage);
+  const ocrStart = Date.now();
   try {
-    const ocr = await deps.ocrProvider.recognize(validated.buffer);
+    const ocr = hasVisionAi
+      ? await recognizeImageWithTimeout(
+          deps.ocrProvider,
+          validated.buffer,
+          IMAGE_OCR_WITH_VISION_TIMEOUT_MS,
+        )
+      : await deps.ocrProvider.recognize(validated.buffer);
     ocrText = ocr.text;
   } catch (err) {
     ocrError = err instanceof Error ? err.message : 'OCR processing failed.';
+    logExtractionFailure({
+      requestId: meta.requestId,
+      stage: 'image_ocr',
+      sourceType: 'IMAGE_POSTER',
+      providerName: 'tesseract-ocr',
+      elapsedMs: Date.now() - ocrStart,
+      err,
+    });
   }
 
   const rawText =
@@ -386,20 +474,26 @@ export async function extractFromImageUpload(
 
   let aiResponse: AiExtractionResponse | null = null;
   let failureMessage: string | null = null;
+  const aiStage = hasVisionAi ? 'ai_image_extraction' : 'ai_image_ocr_text_extraction';
+  const aiStart = Date.now();
 
   try {
-    if (deps.aiProvider.isConfigured && deps.aiProvider.extractFromImage) {
+    if (hasVisionAi && deps.aiProvider.extractFromImage) {
       aiResponse = await deps.aiProvider.extractFromImage({
         imageBuffer: validated.buffer,
         mimeType: validated.mimeType,
         ocrText: ocrText || undefined,
         categories: catOptions,
+        requestId: meta.requestId,
+        stage: aiStage,
       });
     } else if (ocrText.trim().length >= 20) {
       aiResponse = await deps.aiProvider.extractFromText({
         rawText: ocrText,
         sourceType: 'IMAGE_POSTER',
         categories: catOptions,
+        requestId: meta.requestId,
+        stage: aiStage,
       });
     } else {
       throw new HttpError(
@@ -412,6 +506,14 @@ export async function extractFromImageUpload(
   } catch (err) {
     failureMessage =
       err instanceof Error ? err.message : 'Unable to extract event details from poster image.';
+    logExtractionFailure({
+      requestId: meta.requestId,
+      stage: aiStage,
+      sourceType: 'IMAGE_POSTER',
+      providerName: deps.aiProvider.name,
+      elapsedMs: Date.now() - aiStart,
+      err,
+    });
   }
 
   const createdRecords = await db.$transaction(async (tx) => {
@@ -420,7 +522,8 @@ export async function extractFromImageUpload(
     if (aiResponse && aiResponse.events.length > 0) {
       for (let i = 0; i < aiResponse.events.length; i += 1) {
         const candidate = aiResponse.events[i]!;
-        const resolvedData = resolveCategoryForExtraction(candidate.data, catOptions);
+        const postProcessed = postProcessExtractionCandidate(candidate, ocrText);
+        const resolvedData = resolveCategoryForExtraction(postProcessed.data, catOptions);
         const { identifiedFields, missingFields } = summarizeExtractedFields(resolvedData);
         const record = await tx.eventExtraction.create({
           data: {
@@ -431,7 +534,8 @@ export async function extractFromImageUpload(
             extractedData: resolvedData as unknown as Prisma.InputJsonValue,
             identifiedFields,
             missingFields,
-            uncertainFields: candidate.uncertainFields as unknown as Prisma.InputJsonValue,
+            uncertainFields: postProcessed.uncertainFields as unknown as Prisma.InputJsonValue,
+            evidence: postProcessed.evidence as unknown as Prisma.InputJsonValue,
             confidence: candidate.confidence as unknown as Prisma.InputJsonValue,
             notes: candidate.notes ?? null,
           },
@@ -848,15 +952,27 @@ export async function retryExtraction(
 
   let aiResponse: AiExtractionResponse | null = null;
   let failureMessage: string | null = null;
+  const retryStage = 'ai_retry_extraction';
+  const retryStart = Date.now();
 
   try {
     aiResponse = await deps.aiProvider.extractFromText({
       rawText,
       sourceType: existing.source.sourceType,
       categories: catOptions,
+      requestId: meta.requestId,
+      stage: retryStage,
     });
   } catch (err) {
     failureMessage = err instanceof Error ? err.message : 'Retry extraction failed.';
+    logExtractionFailure({
+      requestId: meta.requestId,
+      stage: retryStage,
+      sourceType: existing.source.sourceType,
+      providerName: deps.aiProvider.name,
+      elapsedMs: Date.now() - retryStart,
+      err,
+    });
   }
 
   const updated = await db.$transaction(async (tx) => {

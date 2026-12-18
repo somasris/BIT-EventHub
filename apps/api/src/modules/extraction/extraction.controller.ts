@@ -9,7 +9,7 @@ import { requireRequestAuth } from '../../middleware/auth.middleware.js';
 import { getValidatedQuery } from '../../middleware/validate.middleware.js';
 import type { AppDbClient } from '../../services/prisma.service.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
-import { getRequestMeta } from '../../utils/requestMeta.js';
+import { getRequestId, getRequestMeta } from '../../utils/requestMeta.js';
 import {
   discardExtraction,
   extractFromEmailText,
@@ -33,10 +33,15 @@ function getParamId(req: Request): string {
 export function createExtractionController(getDb: () => AppDbClient, deps: ExtractionServiceDeps) {
   return {
     status(_req: Request, res: Response): void {
-      sendSuccess(res, {
-        aiConfigured: deps.aiProvider.isConfigured,
-        providerName: deps.aiProvider.name,
-      });
+      sendSuccess(
+        res,
+        {
+          aiConfigured: deps.aiProvider.isConfigured,
+          providerName: deps.aiProvider.name,
+        },
+        200,
+        getRequestId(res),
+      );
     },
 
     async submitText(req: Request, res: Response): Promise<void> {
@@ -47,9 +52,9 @@ export function createExtractionController(getDb: () => AppDbClient, deps: Extra
         deps,
         auth.user.id,
         input,
-        getRequestMeta(req),
+        getRequestMeta(req, res),
       );
-      sendSuccess(res, result, 201);
+      sendSuccess(res, result, 201, getRequestId(res));
     },
 
     async submitPdf(req: Request, res: Response): Promise<void> {
@@ -59,9 +64,9 @@ export function createExtractionController(getDb: () => AppDbClient, deps: Extra
         deps,
         auth.user.id,
         req.file,
-        getRequestMeta(req),
+        getRequestMeta(req, res),
       );
-      sendSuccess(res, result, 201);
+      sendSuccess(res, result, 201, getRequestId(res));
     },
 
     async submitImage(req: Request, res: Response): Promise<void> {
@@ -71,9 +76,9 @@ export function createExtractionController(getDb: () => AppDbClient, deps: Extra
         deps,
         auth.user.id,
         req.file,
-        getRequestMeta(req),
+        getRequestMeta(req, res),
       );
-      sendSuccess(res, result, 201);
+      sendSuccess(res, result, 201, getRequestId(res));
     },
 
     async submitUrl(req: Request, res: Response): Promise<void> {
@@ -84,9 +89,9 @@ export function createExtractionController(getDb: () => AppDbClient, deps: Extra
         deps,
         auth.user.id,
         input.url,
-        getRequestMeta(req),
+        getRequestMeta(req, res),
       );
-      sendSuccess(res, result, 201);
+      sendSuccess(res, result, 201, getRequestId(res));
     },
 
     async submitSpreadsheet(req: Request, res: Response): Promise<void> {
@@ -95,9 +100,9 @@ export function createExtractionController(getDb: () => AppDbClient, deps: Extra
         getDb(),
         auth.user.id,
         req.file,
-        getRequestMeta(req),
+        getRequestMeta(req, res),
       );
-      sendSuccess(res, result, 201);
+      sendSuccess(res, result, 201, getRequestId(res));
     },
 
     async history(_req: Request, res: Response): Promise<void> {
@@ -181,9 +186,9 @@ export function createExtractionController(getDb: () => AppDbClient, deps: Extra
         deps,
         auth.user.id,
         getParamId(req),
-        getRequestMeta(req),
+        getRequestMeta(req, res),
       );
-      sendSuccess(res, { extraction });
+      sendSuccess(res, { extraction }, 200, getRequestId(res));
     },
   };
 }

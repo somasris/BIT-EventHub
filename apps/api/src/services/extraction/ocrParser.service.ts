@@ -1,3 +1,4 @@
+import os from 'node:os';
 import { createWorker } from 'tesseract.js';
 
 export interface OcrResult {
@@ -12,7 +13,11 @@ export interface OcrProvider {
 export function createTesseractOcrProvider(): OcrProvider {
   return {
     async recognize(imageBuffer: Buffer): Promise<OcrResult> {
-      const worker = await createWorker('eng');
+      const worker = await createWorker('eng', undefined, {
+        cachePath: os.tmpdir(),
+        logger: () => undefined,
+        errorHandler: () => undefined,
+      });
       try {
         const result = await worker.recognize(imageBuffer);
         const text = (result.data.text || '').trim();

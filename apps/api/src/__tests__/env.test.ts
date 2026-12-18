@@ -39,5 +39,7 @@ describe('API Environment Validation', () => {
 
     expect(parseEnv({ TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
     expect(parseEnv({ TRUST_PROXY: 'true' }).TRUST_PROXY).toBe(true);
+    expect(parseEnv({ PORT: '10000', API_PORT: '4000' }).PORT).toBe(10000);
+    expect(parseEnv({ NODE_ENV: 'production' }).HOST).toBe('0.0.0.0');
   });
 });

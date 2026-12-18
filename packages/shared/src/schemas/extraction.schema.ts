@@ -148,12 +148,54 @@ export const extractedEventDataSchema = z.object({
   unmappedItems: z.array(unmappedExtractionItemSchema).default([]).catch([]),
 });
 
+const resilientUncertainFieldsSchema = z
+  .preprocess((val) => {
+    if (!Array.isArray(val)) return [];
+    return val.filter(
+      (item) =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as { field?: unknown }).field === 'string' &&
+        typeof (item as { reason?: unknown }).reason === 'string',
+    );
+  }, z.array(uncertainFieldSchema))
+  .default([])
+  .catch([]);
+
+const resilientEvidenceSchema = z
+  .preprocess((val) => {
+    if (!Array.isArray(val)) return [];
+    return val.filter((item) => extractionFieldEvidenceSchema.safeParse(item).success);
+  }, z.array(extractionFieldEvidenceSchema))
+  .default([])
+  .catch([]);
+
+const resilientConfidenceSchema = z
+  .preprocess(
+    (val) => {
+      if (!val || typeof val !== 'object' || Array.isArray(val)) return {};
+      const out: Record<string, number> = {};
+      for (const [k, v] of Object.entries(val)) {
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          const normalized = v > 1 && v <= 100 ? v / 100 : v;
+          if (normalized >= 0 && normalized <= 1) {
+            out[k] = Number(normalized.toFixed(4));
+          }
+        }
+      }
+      return out;
+    },
+    z.record(z.string(), z.number().min(0).max(1)),
+  )
+  .default({})
+  .catch({});
+
 export const aiExtractionCandidateSchema = z.object({
   data: extractedEventDataSchema,
-  uncertainFields: z.array(uncertainFieldSchema).default([]),
-  evidence: z.array(extractionFieldEvidenceSchema).default([]),
-  confidence: z.record(z.string(), z.number().min(0).max(1)).default({}),
-  notes: z.string().nullable().optional().default(null),
+  uncertainFields: resilientUncertainFieldsSchema,
+  evidence: resilientEvidenceSchema,
+  confidence: resilientConfidenceSchema,
+  notes: z.string().nullable().optional().default(null).catch(null),
 });
 
 export const aiExtractionResponseSchema = z.object({

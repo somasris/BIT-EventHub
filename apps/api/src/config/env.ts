@@ -38,8 +38,10 @@ const trustProxySchema = z
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-    HOST: z.string().min(1).default('localhost'),
+    PORT: z.coerce.number().int().min(1).max(65535).optional(),
+    API_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+    HOST: z.string().trim().min(1).optional(),
+    API_HOST: z.string().trim().min(1).optional(),
     API_PREFIX: z.string().startsWith('/', 'API_PREFIX must start with "/"').default('/api/v1'),
     TRUST_PROXY: trustProxySchema,
     CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
@@ -97,6 +99,18 @@ const envSchema = z
         message: 'CORS_ORIGIN cannot contain wildcard "*" when credentialed cookies are enabled.',
       });
     }
+  })
+  .transform((data) => {
+    const resolvedPort = data.PORT ?? data.API_PORT ?? 4000;
+    const resolvedHost =
+      data.HOST ?? data.API_HOST ?? (data.NODE_ENV === 'production' ? '0.0.0.0' : 'localhost');
+    return {
+      ...data,
+      PORT: resolvedPort,
+      API_PORT: resolvedPort,
+      HOST: resolvedHost,
+      API_HOST: resolvedHost,
+    };
   });
 
 export type AppEnv = z.infer<typeof envSchema>;
