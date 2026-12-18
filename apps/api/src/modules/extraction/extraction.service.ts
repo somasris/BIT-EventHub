@@ -13,7 +13,12 @@ import path from 'node:path';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { env } from '../../config/env.js';
 import { HttpError } from '../../middleware/errorHandler.js';
-import type { AiExtractionProvider } from '../../services/ai/aiExtraction.service.js';
+import type {
+  AiExtractionExecutionResult,
+  AiExtractionProvider,
+  AiImageExtractionInput,
+  AiTextExtractionInput,
+} from '../../services/ai/aiExtraction.service.js';
 import { recordAuditLog } from '../../services/audit.service.js';
 import type { OcrProvider } from '../../services/extraction/ocrParser.service.js';
 import { postProcessExtractionCandidate } from '../../services/extraction/extractionPostProcessor.js';
@@ -240,6 +245,45 @@ async function recognizeImageWithTimeout(
   }
 }
 
+async function executeTextWithMeta(
+  aiProvider: AiExtractionProvider,
+  input: AiTextExtractionInput,
+): Promise<AiExtractionExecutionResult> {
+  if (aiProvider.extractFromTextWithMeta) {
+    return aiProvider.extractFromTextWithMeta(input);
+  }
+  const response = await aiProvider.extractFromText(input);
+  return {
+    response,
+    providerName: aiProvider.name,
+    model: aiProvider.primaryModel ?? aiProvider.name,
+    fallbackAttempted: false,
+  };
+}
+
+async function executeImageWithMeta(
+  aiProvider: AiExtractionProvider,
+  input: AiImageExtractionInput,
+): Promise<AiExtractionExecutionResult> {
+  if (aiProvider.extractFromImageWithMeta) {
+    return aiProvider.extractFromImageWithMeta(input);
+  }
+  if (!aiProvider.extractFromImage) {
+    throw new HttpError(
+      503,
+      'AI_PROVIDER_NOT_CONFIGURED',
+      'Image extraction is not supported by the configured AI provider.',
+    );
+  }
+  const response = await aiProvider.extractFromImage(input);
+  return {
+    response,
+    providerName: aiProvider.name,
+    model: aiProvider.primaryModel ?? aiProvider.name,
+    fallbackAttempted: false,
+  };
+}
+
 async function runTextAiExtraction(
   db: AppDbClient,
   deps: ExtractionServiceDeps,
@@ -276,18 +320,23 @@ async function runTextAiExtraction(
   });
 
   let aiResponse: AiExtractionResponse | null = null;
+  let resolvedProviderName = deps.aiProvider.name;
+  let fallbackAttempted = false;
   let failureMessage: string | null = null;
   const stage = `ai_text_extraction:${sourceParams.sourceType.toLowerCase()}`;
   const aiStart = Date.now();
 
   try {
-    aiResponse = await deps.aiProvider.extractFromText({
+    const execution = await executeTextWithMeta(deps.aiProvider, {
       rawText: sourceParams.rawText,
       sourceType: sourceParams.sourceType,
       categories: catOptions,
       requestId: meta.requestId,
       stage,
     });
+    aiResponse = execution.response;
+    resolvedProviderName = execution.providerName;
+    fallbackAttempted = execution.fallbackAttempted;
   } catch (err) {
     failureMessage =
       err instanceof Error ? err.message : 'AI extraction failed due to an unexpected error.';
@@ -295,7 +344,7 @@ async function runTextAiExtraction(
       requestId: meta.requestId,
       stage,
       sourceType: sourceParams.sourceType,
-      providerName: deps.aiProvider.name,
+      providerName: resolvedProviderName,
       elapsedMs: Date.now() - aiStart,
       err,
     });
@@ -316,7 +365,7 @@ async function runTextAiExtraction(
             sourceId: source.id,
             candidateIndex: i,
             status: 'NEEDS_REVIEW',
-            providerName: deps.aiProvider.name,
+            providerName: resolvedProviderName,
             extractedData: resolvedData as unknown as Prisma.InputJsonValue,
             identifiedFields,
             missingFields,
@@ -335,7 +384,7 @@ async function runTextAiExtraction(
           sourceId: source.id,
           candidateIndex: 0,
           status: 'FAILED',
-          providerName: deps.aiProvider.name,
+          providerName: resolvedProviderName,
           errorMessage: failureMessage ?? 'Unable to extract event fields.',
           identifiedFields: [],
           missingFields: [],
@@ -353,7 +402,8 @@ async function runTextAiExtraction(
       metadata: {
         sourceType: sourceParams.sourceType,
         candidateCount: records.length,
-        provider: deps.aiProvider.name,
+        provider: resolvedProviderName,
+        fallbackAttempted,
       },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
@@ -473,13 +523,15 @@ export async function extractFromImageUpload(
   });
 
   let aiResponse: AiExtractionResponse | null = null;
+  let resolvedProviderName = deps.aiProvider.name;
+  let fallbackAttempted = false;
   let failureMessage: string | null = null;
   const aiStage = hasVisionAi ? 'ai_image_extraction' : 'ai_image_ocr_text_extraction';
   const aiStart = Date.now();
 
   try {
     if (hasVisionAi && deps.aiProvider.extractFromImage) {
-      aiResponse = await deps.aiProvider.extractFromImage({
+      const execution = await executeImageWithMeta(deps.aiProvider, {
         imageBuffer: validated.buffer,
         mimeType: validated.mimeType,
         ocrText: ocrText || undefined,
@@ -487,14 +539,20 @@ export async function extractFromImageUpload(
         requestId: meta.requestId,
         stage: aiStage,
       });
+      aiResponse = execution.response;
+      resolvedProviderName = execution.providerName;
+      fallbackAttempted = execution.fallbackAttempted;
     } else if (ocrText.trim().length >= 20) {
-      aiResponse = await deps.aiProvider.extractFromText({
+      const execution = await executeTextWithMeta(deps.aiProvider, {
         rawText: ocrText,
         sourceType: 'IMAGE_POSTER',
         categories: catOptions,
         requestId: meta.requestId,
         stage: aiStage,
       });
+      aiResponse = execution.response;
+      resolvedProviderName = execution.providerName;
+      fallbackAttempted = execution.fallbackAttempted;
     } else {
       throw new HttpError(
         422,
@@ -510,7 +568,7 @@ export async function extractFromImageUpload(
       requestId: meta.requestId,
       stage: aiStage,
       sourceType: 'IMAGE_POSTER',
-      providerName: deps.aiProvider.name,
+      providerName: resolvedProviderName,
       elapsedMs: Date.now() - aiStart,
       err,
     });
@@ -530,7 +588,7 @@ export async function extractFromImageUpload(
             sourceId: source.id,
             candidateIndex: i,
             status: 'NEEDS_REVIEW',
-            providerName: deps.aiProvider.name,
+            providerName: resolvedProviderName,
             extractedData: resolvedData as unknown as Prisma.InputJsonValue,
             identifiedFields,
             missingFields,
@@ -549,7 +607,7 @@ export async function extractFromImageUpload(
           sourceId: source.id,
           candidateIndex: 0,
           status: 'FAILED',
-          providerName: deps.aiProvider.name,
+          providerName: resolvedProviderName,
           errorMessage: failureMessage ?? 'Image extraction failed.',
           identifiedFields: [],
           missingFields: [],
@@ -564,7 +622,12 @@ export async function extractFromImageUpload(
       action: aiResponse ? 'EXTRACTION_COMPLETED' : 'EXTRACTION_FAILED',
       entityType: 'EventSource',
       entityId: source.id,
-      metadata: { sourceType: 'IMAGE_POSTER', filename: validated.safeFilename },
+      metadata: {
+        sourceType: 'IMAGE_POSTER',
+        filename: validated.safeFilename,
+        provider: resolvedProviderName,
+        fallbackAttempted,
+      },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
@@ -951,25 +1014,30 @@ export async function retryExtraction(
   const catOptions = categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }));
 
   let aiResponse: AiExtractionResponse | null = null;
+  let resolvedProviderName = deps.aiProvider.name;
+  let fallbackAttempted = false;
   let failureMessage: string | null = null;
   const retryStage = 'ai_retry_extraction';
   const retryStart = Date.now();
 
   try {
-    aiResponse = await deps.aiProvider.extractFromText({
+    const execution = await executeTextWithMeta(deps.aiProvider, {
       rawText,
       sourceType: existing.source.sourceType,
       categories: catOptions,
       requestId: meta.requestId,
       stage: retryStage,
     });
+    aiResponse = execution.response;
+    resolvedProviderName = execution.providerName;
+    fallbackAttempted = execution.fallbackAttempted;
   } catch (err) {
     failureMessage = err instanceof Error ? err.message : 'Retry extraction failed.';
     logExtractionFailure({
       requestId: meta.requestId,
       stage: retryStage,
       sourceType: existing.source.sourceType,
-      providerName: deps.aiProvider.name,
+      providerName: resolvedProviderName,
       elapsedMs: Date.now() - retryStart,
       err,
     });
@@ -986,7 +1054,7 @@ export async function retryExtraction(
         where: { id: extractionId },
         data: {
           status: 'NEEDS_REVIEW',
-          providerName: deps.aiProvider.name,
+          providerName: resolvedProviderName,
           extractedData: resolvedData as unknown as Prisma.InputJsonValue,
           identifiedFields,
           missingFields,
@@ -1004,6 +1072,7 @@ export async function retryExtraction(
         action: 'EXTRACTION_RETRIED_SUCCEEDED',
         entityType: 'EventExtraction',
         entityId: extractionId,
+        metadata: { provider: resolvedProviderName, fallbackAttempted },
         ipAddress: meta.ipAddress,
         userAgent: meta.userAgent,
       });
@@ -1015,7 +1084,7 @@ export async function retryExtraction(
       where: { id: extractionId },
       data: {
         status: 'FAILED',
-        providerName: deps.aiProvider.name,
+        providerName: resolvedProviderName,
         errorMessage: failureMessage ?? 'Retry failed.',
       },
       include: EXTRACTION_INCLUDE,
@@ -1026,6 +1095,7 @@ export async function retryExtraction(
       action: 'EXTRACTION_RETRIED_FAILED',
       entityType: 'EventExtraction',
       entityId: extractionId,
+      metadata: { provider: resolvedProviderName, fallbackAttempted },
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });

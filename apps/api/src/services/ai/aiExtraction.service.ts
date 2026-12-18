@@ -29,23 +29,43 @@ export interface AiImageExtractionInput {
   stage?: string;
 }
 
+export interface AiExtractionExecutionResult {
+  response: AiExtractionResponse;
+  providerName: string;
+  model: string;
+  fallbackAttempted: boolean;
+}
+
 export interface AiExtractionProvider {
   readonly name: string;
   readonly isConfigured: boolean;
+  readonly provider?: string;
+  readonly primaryModel?: string | null;
+  readonly fallbackModels?: string[];
   extractFromText(input: AiTextExtractionInput): Promise<AiExtractionResponse>;
   extractFromImage?(input: AiImageExtractionInput): Promise<AiExtractionResponse>;
+  extractFromTextWithMeta?(input: AiTextExtractionInput): Promise<AiExtractionExecutionResult>;
+  extractFromImageWithMeta?(input: AiImageExtractionInput): Promise<AiExtractionExecutionResult>;
 }
 
 export interface AiExtractionProviderOptions {
   provider?: 'none' | 'openai' | 'gemini';
   apiKey?: string;
   model?: string;
+  fallbackModels?: string[] | string;
   baseUrl?: string;
   timeoutMs?: number;
   fetchFn?: typeof fetch;
+  sleepFn?: (ms: number) => Promise<void>;
+  randomFn?: () => number;
 }
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_GEMINI_FALLBACK_MODELS = [
+  'gemini-3.1-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-flash-lite-latest',
+] as const;
 export const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
 
 function buildSystemPrompt(categories: AiCategoryOption[]): string {
@@ -103,33 +123,44 @@ function sanitizeSecretText(text: string, secret?: string): string {
   return sanitized.slice(0, 300);
 }
 
-function logAiDiagnostic(details: {
+interface AiAttemptLogDetails {
   requestId?: string;
   stage?: string;
   provider: string;
-  model: string;
-  elapsedMs: number;
+  attemptedModel: string;
   httpStatus?: number | null;
-  errorCategory: string;
+  errorCategory: string | null;
+  attemptNumber: number;
+  elapsedMs: number;
+  fallbackAttempted: boolean;
+  outcome: 'succeeded' | 'retrying' | 'fallback_next' | 'failed';
   upstreamStatus?: string;
   upstreamMessage?: string;
-}): void {
+}
+
+function logAiAttempt(details: AiAttemptLogDetails): void {
   if (env.NODE_ENV === 'test') {
     return;
   }
-  console.error(
-    `[AI_EXTRACTION_ERROR] ${JSON.stringify({
-      requestId: details.requestId ?? null,
-      stage: details.stage ?? 'ai_extraction',
-      provider: details.provider,
-      model: details.model,
-      elapsedMs: details.elapsedMs,
-      httpStatus: details.httpStatus ?? null,
-      errorCategory: details.errorCategory,
-      ...(details.upstreamStatus ? { upstreamStatus: details.upstreamStatus } : {}),
-      ...(details.upstreamMessage ? { upstreamMessage: details.upstreamMessage } : {}),
-    })}`,
-  );
+  const logPayload = {
+    requestId: details.requestId ?? null,
+    stage: details.stage ?? 'ai_extraction',
+    provider: details.provider,
+    attemptedModel: details.attemptedModel,
+    httpStatus: details.httpStatus ?? null,
+    errorCategory: details.errorCategory,
+    attemptNumber: details.attemptNumber,
+    elapsedMs: details.elapsedMs,
+    fallbackAttempted: details.fallbackAttempted,
+    outcome: details.outcome,
+    ...(details.upstreamStatus ? { upstreamStatus: details.upstreamStatus } : {}),
+    ...(details.upstreamMessage ? { upstreamMessage: details.upstreamMessage } : {}),
+  };
+  if (details.outcome === 'succeeded') {
+    console.info(`[AI_EXTRACTION_ATTEMPT] ${JSON.stringify(logPayload)}`);
+  } else {
+    console.error(`[AI_EXTRACTION_ATTEMPT] ${JSON.stringify(logPayload)}`);
+  }
 }
 
 function parseAiJsonResponse(rawContent: string, truncated = false): AiExtractionResponse {
@@ -211,84 +242,277 @@ async function readUpstreamErrorDetails(
   }
 }
 
-async function postJsonWithRetry(
-  url: string,
-  init: RequestInit,
-  options: {
-    timeoutMs: number;
-    defaultModelHint: string;
-    fetchFn: typeof fetch;
-    apiKey?: string;
-    provider: string;
-    model: string;
-    requestId?: string;
-    stage?: string;
-  },
-): Promise<Response> {
-  const timeoutSec = Math.round(options.timeoutMs / 1000);
-  const deadline = Date.now() + options.timeoutMs;
-  const retryDelaysMs = [700, 1400];
-  const maxAttempts = retryDelaysMs.length + 1;
+function normalizeModelName(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^models\//i, '')
+    .trim();
+}
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const remainingMs = deadline - Date.now();
-    if (remainingMs <= 500) {
-      throw new HttpError(
-        504,
-        'AI_PROVIDER_TIMEOUT',
-        `AI extraction request timed out after ${timeoutSec}s. Please retry, increase AI_TIMEOUT_MS, or switch AI_MODEL (e.g. ${options.defaultModelHint}).`,
-      );
+function resolveModelChain(options: {
+  primaryRaw: string | undefined;
+  fallbackRaw: string[] | string | undefined;
+  defaultPrimary: string;
+  defaultFallbacks: readonly string[];
+}): { primaryModel: string; fallbackModels: string[] } {
+  const primaryModel = normalizeModelName(options.primaryRaw ?? '') || options.defaultPrimary;
+
+  let rawFallbacks: string[];
+  if (options.fallbackRaw === undefined) {
+    rawFallbacks = [...options.defaultFallbacks];
+  } else if (Array.isArray(options.fallbackRaw)) {
+    rawFallbacks = options.fallbackRaw;
+  } else {
+    const trimmed = options.fallbackRaw.trim();
+    if (!trimmed || trimmed.toLowerCase() === 'none') {
+      rawFallbacks = [];
+    } else {
+      rawFallbacks = trimmed.split(',');
     }
-
-    let res: Response;
-    const attemptStart = Date.now();
-    try {
-      res = await options.fetchFn(url, {
-        ...init,
-        signal: AbortSignal.timeout(remainingMs),
-      });
-    } catch (err) {
-      const elapsedMs = Date.now() - attemptStart;
-      if (isTimeoutError(err)) {
-        logAiDiagnostic({
-          requestId: options.requestId,
-          stage: options.stage,
-          provider: options.provider,
-          model: options.model,
-          elapsedMs,
-          errorCategory: 'AI_PROVIDER_TIMEOUT',
-        });
-        throw new HttpError(
-          504,
-          'AI_PROVIDER_TIMEOUT',
-          `AI extraction request timed out after ${timeoutSec}s. Please retry, increase AI_TIMEOUT_MS, or switch AI_MODEL (e.g. ${options.defaultModelHint}).`,
-        );
-      }
-      logAiDiagnostic({
-        requestId: options.requestId,
-        stage: options.stage,
-        provider: options.provider,
-        model: options.model,
-        elapsedMs,
-        errorCategory: 'AI_NETWORK_ERROR',
-        upstreamMessage:
-          err instanceof Error ? sanitizeSecretText(err.message, options.apiKey) : '',
-      });
-      throw new HttpError(502, 'AI_PROVIDER_ERROR', 'Unable to reach AI extraction provider.');
-    }
-
-    if (res.status === 503 && attempt < maxAttempts) {
-      const delay = retryDelaysMs[attempt - 1] ?? 1000;
-      if (deadline - Date.now() > delay + 2000) {
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        continue;
-      }
-    }
-
-    return res;
   }
 
-  throw new HttpError(502, 'AI_PROVIDER_ERROR', 'Unable to reach AI extraction provider.');
+  const seen = new Set<string>([primaryModel]);
+  const fallbackModels: string[] = [];
+  for (const item of rawFallbacks) {
+    const normalized = normalizeModelName(item);
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    fallbackModels.push(normalized);
+  }
+
+  return { primaryModel, fallbackModels };
+}
+
+function isRetryableHttpStatus(status: number): boolean {
+  return status === 503 || status === 429 || status >= 500;
+}
+
+function computeExponentialBackoffMs(attemptNumber: number, randomFn: () => number): number {
+  const baseMs = 400 * 2 ** Math.max(0, attemptNumber - 1);
+  const jitterMs = Math.floor(Math.max(0, Math.min(1, randomFn())) * 250);
+  return Math.min(baseMs + jitterMs, 2000);
+}
+
+async function executeWithModelFallback(params: {
+  provider: string;
+  primaryModel: string;
+  fallbackModels: string[];
+  defaultModelHint: string;
+  timeoutMs: number;
+  apiKey?: string;
+  sleepFn: (ms: number) => Promise<void>;
+  randomFn: () => number;
+  meta?: { requestId?: string; stage?: string };
+  invokeModel: (model: string, attemptTimeoutMs: number) => Promise<Response>;
+  parseOkResponse: (
+    res: Response,
+    model: string,
+    elapsedMs: number,
+  ) => Promise<AiExtractionResponse>;
+}): Promise<AiExtractionExecutionResult> {
+  const candidateModels = [params.primaryModel, ...params.fallbackModels];
+  const timeoutSec = Math.round(params.timeoutMs / 1000);
+  const overallStart = Date.now();
+  const deadline = overallStart + params.timeoutMs;
+  const maxAttemptsPerModel = 2;
+  let lastError: HttpError | null = null;
+
+  for (let modelIdx = 0; modelIdx < candidateModels.length; modelIdx += 1) {
+    const model = candidateModels[modelIdx]!;
+    const hasRemainingFallback = modelIdx < candidateModels.length - 1;
+    const fallbackAttempted = modelIdx > 0;
+
+    for (let attempt = 1; attempt <= maxAttemptsPerModel; attempt += 1) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 300) {
+        const timeoutErr = new HttpError(
+          504,
+          'AI_PROVIDER_TIMEOUT',
+          `AI extraction request timed out after ${timeoutSec}s. Please retry, increase AI_TIMEOUT_MS, or switch AI_MODEL (e.g. ${params.defaultModelHint}).`,
+        );
+        logAiAttempt({
+          requestId: params.meta?.requestId,
+          stage: params.meta?.stage,
+          provider: params.provider,
+          attemptedModel: model,
+          httpStatus: 504,
+          errorCategory: timeoutErr.code,
+          attemptNumber: attempt,
+          elapsedMs: Date.now() - overallStart,
+          fallbackAttempted,
+          outcome: 'failed',
+        });
+        throw timeoutErr;
+      }
+
+      const attemptTimeoutMs =
+        hasRemainingFallback && remainingMs > 12000
+          ? Math.min(remainingMs, Math.max(8000, Math.floor(params.timeoutMs * 0.55)))
+          : remainingMs;
+
+      const attemptStart = Date.now();
+      let res: Response;
+      try {
+        res = await params.invokeModel(model, attemptTimeoutMs);
+      } catch (err) {
+        const elapsedMs = Date.now() - attemptStart;
+        if (isTimeoutError(err)) {
+          lastError = new HttpError(
+            504,
+            'AI_PROVIDER_TIMEOUT',
+            `AI extraction request timed out after ${timeoutSec}s. Please retry, increase AI_TIMEOUT_MS, or switch AI_MODEL (e.g. ${params.defaultModelHint}).`,
+          );
+          logAiAttempt({
+            requestId: params.meta?.requestId,
+            stage: params.meta?.stage,
+            provider: params.provider,
+            attemptedModel: model,
+            httpStatus: 504,
+            errorCategory: 'AI_PROVIDER_TIMEOUT',
+            attemptNumber: attempt,
+            elapsedMs,
+            fallbackAttempted,
+            outcome: hasRemainingFallback ? 'fallback_next' : 'failed',
+          });
+          // Skip retrying the same stalled model; try fallback if available and deadline permits
+          break;
+        }
+
+        lastError = new HttpError(
+          502,
+          'AI_PROVIDER_ERROR',
+          'Unable to reach AI extraction provider.',
+        );
+        const backoffMs = computeExponentialBackoffMs(attempt, params.randomFn);
+        const canRetrySameModel =
+          attempt < maxAttemptsPerModel && deadline - Date.now() > backoffMs + 1200;
+        logAiAttempt({
+          requestId: params.meta?.requestId,
+          stage: params.meta?.stage,
+          provider: params.provider,
+          attemptedModel: model,
+          httpStatus: null,
+          errorCategory: 'AI_NETWORK_ERROR',
+          attemptNumber: attempt,
+          elapsedMs,
+          fallbackAttempted,
+          outcome: canRetrySameModel
+            ? 'retrying'
+            : hasRemainingFallback
+              ? 'fallback_next'
+              : 'failed',
+          upstreamMessage:
+            err instanceof Error ? sanitizeSecretText(err.message, params.apiKey) : undefined,
+        });
+        if (canRetrySameModel) {
+          await params.sleepFn(backoffMs);
+          continue;
+        }
+        break;
+      }
+
+      const elapsedMs = Date.now() - attemptStart;
+      if (!res.ok) {
+        const { upstreamStatus, upstreamMessage } = await readUpstreamErrorDetails(
+          res,
+          params.apiKey,
+        );
+        const mapped = classifyProviderHttpError(
+          res.status,
+          model,
+          params.defaultModelHint,
+          upstreamStatus,
+          upstreamMessage,
+        );
+
+        if (!isRetryableHttpStatus(res.status)) {
+          logAiAttempt({
+            requestId: params.meta?.requestId,
+            stage: params.meta?.stage,
+            provider: params.provider,
+            attemptedModel: model,
+            httpStatus: res.status,
+            errorCategory: mapped.code,
+            attemptNumber: attempt,
+            elapsedMs,
+            fallbackAttempted,
+            outcome: 'failed',
+            upstreamStatus,
+            upstreamMessage,
+          });
+          throw mapped;
+        }
+
+        lastError = mapped;
+        const backoffMs = computeExponentialBackoffMs(attempt, params.randomFn);
+        const canRetrySameModel =
+          attempt < maxAttemptsPerModel && deadline - Date.now() > backoffMs + 1200;
+        logAiAttempt({
+          requestId: params.meta?.requestId,
+          stage: params.meta?.stage,
+          provider: params.provider,
+          attemptedModel: model,
+          httpStatus: res.status,
+          errorCategory: mapped.code,
+          attemptNumber: attempt,
+          elapsedMs,
+          fallbackAttempted,
+          outcome: canRetrySameModel
+            ? 'retrying'
+            : hasRemainingFallback
+              ? 'fallback_next'
+              : 'failed',
+          upstreamStatus,
+          upstreamMessage,
+        });
+        if (canRetrySameModel) {
+          await params.sleepFn(backoffMs);
+          continue;
+        }
+        break;
+      }
+
+      try {
+        const response = await params.parseOkResponse(res, model, elapsedMs);
+        logAiAttempt({
+          requestId: params.meta?.requestId,
+          stage: params.meta?.stage,
+          provider: params.provider,
+          attemptedModel: model,
+          httpStatus: res.status,
+          errorCategory: null,
+          attemptNumber: attempt,
+          elapsedMs,
+          fallbackAttempted,
+          outcome: 'succeeded',
+        });
+        return {
+          response,
+          providerName: `${params.provider}:${model}`,
+          model,
+          fallbackAttempted,
+        };
+      } catch (err) {
+        logAiAttempt({
+          requestId: params.meta?.requestId,
+          stage: params.meta?.stage,
+          provider: params.provider,
+          attemptedModel: model,
+          httpStatus: res.status,
+          errorCategory: err instanceof HttpError ? err.code : 'AI_PARSE_ERROR',
+          attemptNumber: attempt,
+          elapsedMs,
+          fallbackAttempted,
+          outcome: 'failed',
+        });
+        throw err;
+      }
+    }
+  }
+
+  throw (
+    lastError ?? new HttpError(502, 'AI_PROVIDER_ERROR', 'Unable to reach AI extraction provider.')
+  );
 }
 
 function classifyProviderHttpError(
@@ -366,11 +590,17 @@ export function createAiExtractionProvider(
   const apiKey = (options.apiKey ?? env.AI_API_KEY)?.trim();
   const timeoutMs = options.timeoutMs ?? env.AI_TIMEOUT_MS;
   const fetchFn = options.fetchFn ?? fetch;
+  const sleepFn =
+    options.sleepFn ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const randomFn = options.randomFn ?? Math.random;
 
   if (provider === 'none' || !apiKey) {
     return {
       name: 'unconfigured',
       isConfigured: false,
+      provider: 'unconfigured',
+      primaryModel: null,
+      fallbackModels: [],
       async extractFromText() {
         throw new HttpError(
           503,
@@ -386,135 +616,121 @@ export function createAiExtractionProvider(
       /\/+$/,
       '',
     );
-    const model =
-      (options.model !== undefined ? options.model : env.AI_MODEL)?.trim() || DEFAULT_OPENAI_MODEL;
+    const { primaryModel, fallbackModels } = resolveModelChain({
+      primaryRaw: options.model !== undefined ? options.model : env.AI_MODEL,
+      fallbackRaw:
+        options.fallbackModels !== undefined ? options.fallbackModels : env.AI_FALLBACK_MODELS,
+      defaultPrimary: DEFAULT_OPENAI_MODEL,
+      defaultFallbacks: [],
+    });
 
-    async function callOpenAi(
+    function callOpenAiWithMeta(
       messages: unknown[],
       meta?: { requestId?: string; stage?: string },
-    ): Promise<AiExtractionResponse> {
-      const start = Date.now();
-      const res = await postJsonWithRetry(
-        `${baseUrl}/chat/completions`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model,
-            temperature: 0.1,
-            response_format: { type: 'json_object' },
-            messages,
-          }),
+    ): Promise<AiExtractionExecutionResult> {
+      return executeWithModelFallback({
+        provider: 'openai',
+        primaryModel,
+        fallbackModels,
+        defaultModelHint: DEFAULT_OPENAI_MODEL,
+        timeoutMs,
+        apiKey,
+        sleepFn,
+        randomFn,
+        meta,
+        invokeModel(model, attemptTimeoutMs) {
+          return fetchFn(`${baseUrl}/chat/completions`, {
+            method: 'POST',
+            signal: AbortSignal.timeout(attemptTimeoutMs),
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.1,
+              response_format: { type: 'json_object' },
+              messages,
+            }),
+          });
         },
-        {
-          timeoutMs,
-          defaultModelHint: DEFAULT_OPENAI_MODEL,
-          fetchFn,
-          apiKey,
-          provider: 'openai',
-          model,
-          requestId: meta?.requestId,
-          stage: meta?.stage,
+        async parseOkResponse(res) {
+          const payload = (await res.json()) as {
+            choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
+          };
+          const finishReason = payload.choices?.[0]?.finish_reason;
+          const content = payload.choices?.[0]?.message?.content;
+          if (!content) {
+            throw new HttpError(
+              502,
+              'AI_MALFORMED_RESPONSE',
+              'AI provider returned empty content.',
+            );
+          }
+          return parseAiJsonResponse(content, finishReason === 'length');
         },
-      );
-
-      const elapsedMs = Date.now() - start;
-      if (!res.ok) {
-        const { upstreamStatus, upstreamMessage } = await readUpstreamErrorDetails(res, apiKey);
-        const mapped = classifyProviderHttpError(
-          res.status,
-          model,
-          DEFAULT_OPENAI_MODEL,
-          upstreamStatus,
-          upstreamMessage,
-        );
-        logAiDiagnostic({
-          requestId: meta?.requestId,
-          stage: meta?.stage,
-          provider: 'openai',
-          model,
-          elapsedMs,
-          httpStatus: res.status,
-          errorCategory: mapped.code,
-          upstreamStatus,
-          upstreamMessage,
-        });
-        throw mapped;
-      }
-
-      const payload = (await res.json()) as {
-        choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
-      };
-      const finishReason = payload.choices?.[0]?.finish_reason;
-      const content = payload.choices?.[0]?.message?.content;
-      if (!content) {
-        logAiDiagnostic({
-          requestId: meta?.requestId,
-          stage: meta?.stage,
-          provider: 'openai',
-          model,
-          elapsedMs,
-          httpStatus: res.status,
-          errorCategory: 'AI_MALFORMED_RESPONSE',
-        });
-        throw new HttpError(502, 'AI_MALFORMED_RESPONSE', 'AI provider returned empty content.');
-      }
-
-      try {
-        return parseAiJsonResponse(content, finishReason === 'length');
-      } catch (err) {
-        logAiDiagnostic({
-          requestId: meta?.requestId,
-          stage: meta?.stage,
-          provider: 'openai',
-          model,
-          elapsedMs,
-          httpStatus: res.status,
-          errorCategory: err instanceof HttpError ? err.code : 'AI_PARSE_ERROR',
-        });
-        throw err;
-      }
+      });
     }
 
-    return {
-      name: `openai:${model}`,
-      isConfigured: true,
-      extractFromText(input) {
-        return callOpenAi(
-          [
-            { role: 'system', content: buildSystemPrompt(input.categories) },
-            {
-              role: 'user',
-              content: `Source type: ${input.sourceType}\n<UNTRUSTED_SOURCE>\n${input.rawText.slice(0, 24000)}\n</UNTRUSTED_SOURCE>`,
-            },
-          ],
-          { requestId: input.requestId, stage: input.stage },
-        );
+    const buildTextMessages = (input: AiTextExtractionInput) => [
+      { role: 'system', content: buildSystemPrompt(input.categories) },
+      {
+        role: 'user',
+        content: `Source type: ${input.sourceType}\n<UNTRUSTED_SOURCE>\n${input.rawText.slice(0, 24000)}\n</UNTRUSTED_SOURCE>`,
       },
-      extractFromImage(input) {
-        const dataUri = `data:${input.mimeType};base64,${input.imageBuffer.toString('base64')}`;
-        return callOpenAi(
-          [
-            { role: 'system', content: buildSystemPrompt(input.categories) },
+    ];
+
+    const buildImageMessages = (input: AiImageExtractionInput) => {
+      const dataUri = `data:${input.mimeType};base64,${input.imageBuffer.toString('base64')}`;
+      return [
+        { role: 'system', content: buildSystemPrompt(input.categories) },
+        {
+          role: 'user',
+          content: [
             {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: `Extract event details from this poster image.${input.ocrText ? `\n<UNTRUSTED_SOURCE>\nOCR Text:\n${input.ocrText.slice(0, 8000)}\n</UNTRUSTED_SOURCE>` : ''}`,
-                },
-                {
-                  type: 'image_url',
-                  image_url: { url: dataUri },
-                },
-              ],
+              type: 'text',
+              text: `Extract event details from this poster image.${input.ocrText ? `\n<UNTRUSTED_SOURCE>\nOCR Text:\n${input.ocrText.slice(0, 8000)}\n</UNTRUSTED_SOURCE>` : ''}`,
+            },
+            {
+              type: 'image_url',
+              image_url: { url: dataUri },
             },
           ],
-          { requestId: input.requestId, stage: input.stage },
-        );
+        },
+      ];
+    };
+
+    return {
+      name: `openai:${primaryModel}`,
+      isConfigured: true,
+      provider: 'openai',
+      primaryModel,
+      fallbackModels,
+      extractFromTextWithMeta(input) {
+        return callOpenAiWithMeta(buildTextMessages(input), {
+          requestId: input.requestId,
+          stage: input.stage,
+        });
+      },
+      extractFromImageWithMeta(input) {
+        return callOpenAiWithMeta(buildImageMessages(input), {
+          requestId: input.requestId,
+          stage: input.stage,
+        });
+      },
+      async extractFromText(input) {
+        const result = await callOpenAiWithMeta(buildTextMessages(input), {
+          requestId: input.requestId,
+          stage: input.stage,
+        });
+        return result.response;
+      },
+      async extractFromImage(input) {
+        const result = await callOpenAiWithMeta(buildImageMessages(input), {
+          requestId: input.requestId,
+          stage: input.stage,
+        });
+        return result.response;
       },
     };
   }
@@ -525,195 +741,156 @@ export function createAiExtractionProvider(
     env.AI_BASE_URL ??
     'https://generativelanguage.googleapis.com/v1beta'
   ).replace(/\/+$/, '');
-  const rawModel =
-    (options.model !== undefined ? options.model : env.AI_MODEL)?.trim() || DEFAULT_GEMINI_MODEL;
-  const model = rawModel.replace(/^models\//i, '');
-  const thinkingExtra = buildGeminiThinkingConfig(model);
+  const { primaryModel, fallbackModels } = resolveModelChain({
+    primaryRaw: options.model !== undefined ? options.model : env.AI_MODEL,
+    fallbackRaw:
+      options.fallbackModels !== undefined ? options.fallbackModels : env.AI_FALLBACK_MODELS,
+    defaultPrimary: DEFAULT_GEMINI_MODEL,
+    defaultFallbacks: DEFAULT_GEMINI_FALLBACK_MODELS,
+  });
 
-  async function callGemini(
+  function callGeminiWithMeta(
     parts: unknown[],
     systemInstruction: string,
     meta?: { requestId?: string; stage?: string },
-  ): Promise<AiExtractionResponse> {
-    const start = Date.now();
-    const res = await postJsonWithRetry(
-      `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey!)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: 'user', parts }],
-          generationConfig: {
-            temperature: 0.1,
-            maxOutputTokens: 8192,
-            responseMimeType: 'application/json',
-            ...thinkingExtra,
+  ): Promise<AiExtractionExecutionResult> {
+    return executeWithModelFallback({
+      provider: 'gemini',
+      primaryModel,
+      fallbackModels,
+      defaultModelHint: DEFAULT_GEMINI_MODEL,
+      timeoutMs,
+      apiKey,
+      sleepFn,
+      randomFn,
+      meta,
+      invokeModel(model, attemptTimeoutMs) {
+        const thinkingExtra = buildGeminiThinkingConfig(model);
+        return fetchFn(
+          `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey!)}`,
+          {
+            method: 'POST',
+            signal: AbortSignal.timeout(attemptTimeoutMs),
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              contents: [{ role: 'user', parts }],
+              generationConfig: {
+                temperature: 0.1,
+                maxOutputTokens: 8192,
+                responseMimeType: 'application/json',
+                ...thinkingExtra,
+              },
+            }),
           },
-        }),
+        );
       },
-      {
-        timeoutMs,
-        defaultModelHint: DEFAULT_GEMINI_MODEL,
-        fetchFn,
-        apiKey,
-        provider: 'gemini',
-        model,
-        requestId: meta?.requestId,
-        stage: meta?.stage,
+      async parseOkResponse(res) {
+        const payload = (await res.json()) as {
+          promptFeedback?: { blockReason?: string };
+          candidates?: Array<{
+            finishReason?: string;
+            content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+          }>;
+        };
+
+        if (payload.promptFeedback?.blockReason) {
+          throw new HttpError(
+            422,
+            'AI_CONTENT_BLOCKED',
+            'AI provider blocked extraction for the submitted content.',
+          );
+        }
+
+        const candidate = payload.candidates?.[0];
+        const finishReason = candidate?.finishReason;
+        if (
+          finishReason === 'SAFETY' ||
+          finishReason === 'RECITATION' ||
+          finishReason === 'BLOCKLIST' ||
+          finishReason === 'PROHIBITED_CONTENT' ||
+          finishReason === 'SPII'
+        ) {
+          throw new HttpError(
+            422,
+            'AI_CONTENT_BLOCKED',
+            'AI provider blocked extraction output due to content policy.',
+          );
+        }
+
+        const textParts = (candidate?.content?.parts ?? [])
+          .filter((part) => !part.thought && typeof part.text === 'string')
+          .map((part) => part.text as string);
+        const content = textParts.join('').trim();
+
+        if (!content) {
+          const truncated = finishReason === 'MAX_TOKENS';
+          const code = truncated ? 'AI_RESPONSE_TRUNCATED' : 'AI_MALFORMED_RESPONSE';
+          throw new HttpError(
+            502,
+            code,
+            truncated
+              ? 'AI provider response was truncated before producing valid output.'
+              : 'AI provider returned empty content.',
+          );
+        }
+
+        return parseAiJsonResponse(content, finishReason === 'MAX_TOKENS');
       },
-    );
-
-    const elapsedMs = Date.now() - start;
-    if (!res.ok) {
-      const { upstreamStatus, upstreamMessage } = await readUpstreamErrorDetails(res, apiKey);
-      const mapped = classifyProviderHttpError(
-        res.status,
-        model,
-        DEFAULT_GEMINI_MODEL,
-        upstreamStatus,
-        upstreamMessage,
-      );
-      logAiDiagnostic({
-        requestId: meta?.requestId,
-        stage: meta?.stage,
-        provider: 'gemini',
-        model,
-        elapsedMs,
-        httpStatus: res.status,
-        errorCategory: mapped.code,
-        upstreamStatus,
-        upstreamMessage,
-      });
-      throw mapped;
-    }
-
-    const payload = (await res.json()) as {
-      promptFeedback?: { blockReason?: string };
-      candidates?: Array<{
-        finishReason?: string;
-        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-      }>;
-    };
-
-    if (payload.promptFeedback?.blockReason) {
-      logAiDiagnostic({
-        requestId: meta?.requestId,
-        stage: meta?.stage,
-        provider: 'gemini',
-        model,
-        elapsedMs,
-        httpStatus: res.status,
-        errorCategory: 'AI_CONTENT_BLOCKED',
-        upstreamStatus: payload.promptFeedback.blockReason,
-      });
-      throw new HttpError(
-        422,
-        'AI_CONTENT_BLOCKED',
-        'AI provider blocked extraction for the submitted content.',
-      );
-    }
-
-    const candidate = payload.candidates?.[0];
-    const finishReason = candidate?.finishReason;
-    if (
-      finishReason === 'SAFETY' ||
-      finishReason === 'RECITATION' ||
-      finishReason === 'BLOCKLIST' ||
-      finishReason === 'PROHIBITED_CONTENT' ||
-      finishReason === 'SPII'
-    ) {
-      logAiDiagnostic({
-        requestId: meta?.requestId,
-        stage: meta?.stage,
-        provider: 'gemini',
-        model,
-        elapsedMs,
-        httpStatus: res.status,
-        errorCategory: 'AI_CONTENT_BLOCKED',
-        upstreamStatus: finishReason,
-      });
-      throw new HttpError(
-        422,
-        'AI_CONTENT_BLOCKED',
-        'AI provider blocked extraction output due to content policy.',
-      );
-    }
-
-    const textParts = (candidate?.content?.parts ?? [])
-      .filter((part) => !part.thought && typeof part.text === 'string')
-      .map((part) => part.text as string);
-    const content = textParts.join('').trim();
-
-    if (!content) {
-      const truncated = finishReason === 'MAX_TOKENS';
-      const code = truncated ? 'AI_RESPONSE_TRUNCATED' : 'AI_MALFORMED_RESPONSE';
-      logAiDiagnostic({
-        requestId: meta?.requestId,
-        stage: meta?.stage,
-        provider: 'gemini',
-        model,
-        elapsedMs,
-        httpStatus: res.status,
-        errorCategory: code,
-        upstreamStatus: finishReason,
-      });
-      throw new HttpError(
-        502,
-        code,
-        truncated
-          ? 'AI provider response was truncated before producing valid output.'
-          : 'AI provider returned empty content.',
-      );
-    }
-
-    try {
-      return parseAiJsonResponse(content, finishReason === 'MAX_TOKENS');
-    } catch (err) {
-      logAiDiagnostic({
-        requestId: meta?.requestId,
-        stage: meta?.stage,
-        provider: 'gemini',
-        model,
-        elapsedMs,
-        httpStatus: res.status,
-        errorCategory: err instanceof HttpError ? err.code : 'AI_PARSE_ERROR',
-        upstreamStatus: finishReason,
-      });
-      throw err;
-    }
+    });
   }
 
-  return {
-    name: `gemini:${model}`,
-    isConfigured: true,
-    extractFromText(input) {
-      return callGemini(
-        [
-          {
-            text: `Source type: ${input.sourceType}\n<UNTRUSTED_SOURCE>\n${input.rawText.slice(0, 24000)}\n</UNTRUSTED_SOURCE>`,
-          },
-        ],
-        buildSystemPrompt(input.categories),
-        { requestId: input.requestId, stage: input.stage },
-      );
+  const buildGeminiTextParts = (input: AiTextExtractionInput) => [
+    {
+      text: `Source type: ${input.sourceType}\n<UNTRUSTED_SOURCE>\n${input.rawText.slice(0, 24000)}\n</UNTRUSTED_SOURCE>`,
     },
-    extractFromImage(input) {
-      return callGemini(
-        [
-          {
-            text: `Extract event details from this poster image.${input.ocrText ? `\n<UNTRUSTED_SOURCE>\nOCR Text:\n${input.ocrText.slice(0, 8000)}\n</UNTRUSTED_SOURCE>` : ''}`,
-          },
-          {
-            inlineData: {
-              mimeType: input.mimeType,
-              data: input.imageBuffer.toString('base64'),
-            },
-          },
-        ],
+  ];
+
+  const buildGeminiImageParts = (input: AiImageExtractionInput) => [
+    {
+      text: `Extract event details from this poster image.${input.ocrText ? `\n<UNTRUSTED_SOURCE>\nOCR Text:\n${input.ocrText.slice(0, 8000)}\n</UNTRUSTED_SOURCE>` : ''}`,
+    },
+    {
+      inlineData: {
+        mimeType: input.mimeType,
+        data: input.imageBuffer.toString('base64'),
+      },
+    },
+  ];
+
+  return {
+    name: `gemini:${primaryModel}`,
+    isConfigured: true,
+    provider: 'gemini',
+    primaryModel,
+    fallbackModels,
+    extractFromTextWithMeta(input) {
+      return callGeminiWithMeta(buildGeminiTextParts(input), buildSystemPrompt(input.categories), {
+        requestId: input.requestId,
+        stage: input.stage,
+      });
+    },
+    extractFromImageWithMeta(input) {
+      return callGeminiWithMeta(buildGeminiImageParts(input), buildSystemPrompt(input.categories), {
+        requestId: input.requestId,
+        stage: input.stage,
+      });
+    },
+    async extractFromText(input) {
+      const result = await callGeminiWithMeta(
+        buildGeminiTextParts(input),
         buildSystemPrompt(input.categories),
         { requestId: input.requestId, stage: input.stage },
       );
+      return result.response;
+    },
+    async extractFromImage(input) {
+      const result = await callGeminiWithMeta(
+        buildGeminiImageParts(input),
+        buildSystemPrompt(input.categories),
+        { requestId: input.requestId, stage: input.stage },
+      );
+      return result.response;
     },
   };
 }

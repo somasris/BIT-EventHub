@@ -73,6 +73,7 @@ const envSchema = z
     AI_API_KEY: z.string().trim().optional(),
     AI_BASE_URL: z.string().trim().optional(),
     AI_MODEL: z.string().trim().optional(),
+    AI_FALLBACK_MODELS: z.string().trim().optional(),
     AI_TIMEOUT_MS: z.coerce.number().int().min(3000).max(180000).default(60000),
     EXTRACTION_MAX_FILE_BYTES: z.coerce
       .number()

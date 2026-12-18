@@ -14,6 +14,9 @@ import { apiRequest } from './apiClient';
 export interface ExtractionStatusResponse {
   aiConfigured: boolean;
   providerName: string;
+  provider?: string;
+  primaryModel?: string | null;
+  fallbackModels?: string[];
 }
 
 export interface ExtractionSubmissionResponse {

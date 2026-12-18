@@ -185,8 +185,14 @@ export function AdminExtractionPage() {
         </AlertBanner>
       ) : statusQuery.data?.aiConfigured ? (
         <AlertBanner variant="info">
-          Active AI provider: <strong>{statusQuery.data.providerName}</strong>. Extracted fields
-          always enter review as unpublished drafts.
+          Active AI provider: <strong>{statusQuery.data.providerName}</strong>
+          {statusQuery.data.fallbackModels && statusQuery.data.fallbackModels.length > 0 ? (
+            <>
+              {' '}
+              (fallbacks: <code>{statusQuery.data.fallbackModels.join(', ')}</code>)
+            </>
+          ) : null}
+          . Extracted fields always enter review as unpublished drafts.
         </AlertBanner>
       ) : null}
 

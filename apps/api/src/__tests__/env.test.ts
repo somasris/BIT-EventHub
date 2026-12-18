@@ -41,5 +41,9 @@ describe('API Environment Validation', () => {
     expect(parseEnv({ TRUST_PROXY: 'true' }).TRUST_PROXY).toBe(true);
     expect(parseEnv({ PORT: '10000', API_PORT: '4000' }).PORT).toBe(10000);
     expect(parseEnv({ NODE_ENV: 'production' }).HOST).toBe('0.0.0.0');
+    expect(
+      parseEnv({ AI_FALLBACK_MODELS: 'gemini-3.1-flash-lite,gemini-3-flash-preview' })
+        .AI_FALLBACK_MODELS,
+    ).toBe('gemini-3.1-flash-lite,gemini-3-flash-preview');
   });
 });

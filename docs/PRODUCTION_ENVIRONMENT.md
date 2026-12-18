@@ -41,16 +41,17 @@ If `SMTP_HOST` or `SMTP_FROM` is omitted, password reset links cannot be emailed
 
 ### Smart Event Extraction (AI & Fetching Limits)
 
-| Variable                    | Default              | Notes                                                                                                                               |
-| --------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `AI_PROVIDER`               | `none`               | `none`, `openai`, or `gemini`. When `none`, admins receive clear `503 AI_PROVIDER_NOT_CONFIGURED` diagnostics instead of mock data. |
-| `AI_API_KEY`                | _(unset)_            | Backend-only secret. Never expose with `VITE_*`.                                                                                    |
-| `AI_BASE_URL`               | _(provider default)_ | Optional custom OpenAI-compatible or Gemini API base URL.                                                                           |
-| `AI_MODEL`                  | _(provider default)_ | Optional explicit model override (Gemini default: `gemini-3.5-flash-lite`; OpenAI default: `gpt-4o-mini`).                          |
-| `AI_TIMEOUT_MS`             | `60000`              | Upstream LLM request timeout (`3000`–`180000` ms).                                                                                  |
-| `EXTRACTION_MAX_FILE_BYTES` | `10485760` (10 MB)   | Max PDF/image/spreadsheet size (`1024`–`26214400` bytes).                                                                           |
-| `URL_FETCH_TIMEOUT_MS`      | `8000`               | External event URL fetch timeout (`1000`–`30000` ms).                                                                               |
-| `URL_FETCH_MAX_BYTES`       | `2097152` (2 MB)     | Max HTML/plain-text response body for URL extraction.                                                                               |
+| Variable                    | Default                      | Notes                                                                                                                                                                                  |
+| --------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AI_PROVIDER`               | `none`                       | `none`, `openai`, or `gemini`. When `none`, admins receive clear `503 AI_PROVIDER_NOT_CONFIGURED` diagnostics instead of mock data.                                                    |
+| `AI_API_KEY`                | _(unset)_                    | Backend-only secret. Never expose with `VITE_*`.                                                                                                                                       |
+| `AI_BASE_URL`               | _(provider default)_         | Optional custom OpenAI-compatible or Gemini API base URL.                                                                                                                              |
+| `AI_MODEL`                  | _(provider default)_         | Optional explicit primary model override (Gemini default: `gemini-3.5-flash-lite`; OpenAI default: `gpt-4o-mini`).                                                                     |
+| `AI_FALLBACK_MODELS`        | _(verified Gemini defaults)_ | Comma-separated fallback models tried on `503`/`429`/transient `5xx` (Gemini default: `gemini-3.1-flash-lite,gemini-3-flash-preview,gemini-flash-lite-latest`; set `none` to disable). |
+| `AI_TIMEOUT_MS`             | `60000`                      | Total upstream LLM extraction deadline across primary and fallback attempts (`3000`–`180000` ms).                                                                                      |
+| `EXTRACTION_MAX_FILE_BYTES` | `10485760` (10 MB)           | Max PDF/image/spreadsheet size (`1024`–`26214400` bytes).                                                                                                                              |
+| `URL_FETCH_TIMEOUT_MS`      | `8000`                       | External event URL fetch timeout (`1000`–`30000` ms).                                                                                                                                  |
+| `URL_FETCH_MAX_BYTES`       | `2097152` (2 MB)             | Max HTML/plain-text response body for URL extraction.                                                                                                                                  |
 
 ### Initial Admin Bootstrap (One-Time Setup Only)
 

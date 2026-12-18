@@ -5,6 +5,7 @@ import type { AiExtractionResponse } from '@bit-event-hub/shared';
 import { createApp } from '../app.js';
 import {
   createAiExtractionProvider,
+  DEFAULT_GEMINI_FALLBACK_MODELS,
   DEFAULT_GEMINI_MODEL,
   type AiExtractionProvider,
 } from '../services/ai/aiExtraction.service.js';
@@ -794,19 +795,23 @@ describe('Phase 3 Smart Event Extraction & Admin Authorization Tests', () => {
     expect(okResult.events[0]?.confidence.title).toBe(0.96);
     expect(okResult.events[0]?.evidence).toEqual([]);
 
-    // 2) Invalid API key returns safe AI_PROVIDER_AUTH_ERROR without exposing key
+    // 2) Invalid API key returns safe AI_PROVIDER_AUTH_ERROR without exposing key or falling back
+    const invalidKeyFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: { code: 400, message: 'API key not valid.', status: 'INVALID_ARGUMENT' },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        ),
+    );
     const invalidKeyProvider = createAiExtractionProvider({
       provider: 'gemini',
       apiKey: 'AQ.secret-invalid-key-999',
-      fetchFn: vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              error: { code: 400, message: 'API key not valid.', status: 'INVALID_ARGUMENT' },
-            }),
-            { status: 400, headers: { 'Content-Type': 'application/json' } },
-          ),
-      ) as unknown as typeof fetch,
+      model: 'gemini-3.5-flash-lite',
+      fallbackModels: ['gemini-3.1-flash-lite'],
+      sleepFn: async () => undefined,
+      fetchFn: invalidKeyFetch as unknown as typeof fetch,
     });
     await expect(
       invalidKeyProvider.extractFromText({
@@ -815,25 +820,29 @@ describe('Phase 3 Smart Event Extraction & Admin Authorization Tests', () => {
         categories,
       }),
     ).rejects.toMatchObject({ code: 'AI_PROVIDER_AUTH_ERROR', statusCode: 502 });
+    expect(invalidKeyFetch).toHaveBeenCalledTimes(1);
 
-    // 3) Unsupported / deprecated model returns AI_MODEL_NOT_FOUND
+    // 3) Unsupported / deprecated model returns AI_MODEL_NOT_FOUND without fallback
+    const badModelFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 404,
+              message: 'models/gemini-2.5-flash is not found',
+              status: 'NOT_FOUND',
+            },
+          }),
+          { status: 404, headers: { 'Content-Type': 'application/json' } },
+        ),
+    );
     const badModelProvider = createAiExtractionProvider({
       provider: 'gemini',
       apiKey: 'AQ.fake-test-key-123456',
       model: 'models/gemini-2.5-flash',
-      fetchFn: vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              error: {
-                code: 404,
-                message: 'models/gemini-2.5-flash is not found',
-                status: 'NOT_FOUND',
-              },
-            }),
-            { status: 404, headers: { 'Content-Type': 'application/json' } },
-          ),
-      ) as unknown as typeof fetch,
+      fallbackModels: ['gemini-3.1-flash-lite'],
+      sleepFn: async () => undefined,
+      fetchFn: badModelFetch as unknown as typeof fetch,
     });
     expect(badModelProvider.name).toBe('gemini:gemini-2.5-flash');
     await expect(
@@ -843,12 +852,15 @@ describe('Phase 3 Smart Event Extraction & Admin Authorization Tests', () => {
         categories,
       }),
     ).rejects.toMatchObject({ code: 'AI_MODEL_NOT_FOUND', statusCode: 502 });
+    expect(badModelFetch).toHaveBeenCalledTimes(1);
 
-    // 4) Timeout error returns AI_PROVIDER_TIMEOUT (504)
+    // 4) Timeout error returns AI_PROVIDER_TIMEOUT (504) and respects overall deadline
     const timeoutProvider = createAiExtractionProvider({
       provider: 'gemini',
       apiKey: 'AQ.fake-test-key-123456',
+      fallbackModels: ['gemini-3.1-flash-lite'],
       timeoutMs: 3000,
+      sleepFn: async () => undefined,
       fetchFn: vi.fn(async () => {
         const err = new Error('The operation timed out');
         err.name = 'TimeoutError';
@@ -863,24 +875,27 @@ describe('Phase 3 Smart Event Extraction & Admin Authorization Tests', () => {
       }),
     ).rejects.toMatchObject({ code: 'AI_PROVIDER_TIMEOUT', statusCode: 504 });
 
-    // 5) Truncated / malformed response handling returns AI_RESPONSE_TRUNCATED / AI_MALFORMED_RESPONSE
+    // 5) Truncated / malformed response handling returns AI_RESPONSE_TRUNCATED / AI_MALFORMED_RESPONSE without fallback
+    const malformedFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'MAX_TOKENS',
+                content: { parts: [{ text: '{"events":[{"data":{"title":"Cut off' }] },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    );
     const truncatedProvider = createAiExtractionProvider({
       provider: 'gemini',
       apiKey: 'AQ.fake-test-key-123456',
-      fetchFn: vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              candidates: [
-                {
-                  finishReason: 'MAX_TOKENS',
-                  content: { parts: [{ text: '{"events":[{"data":{"title":"Cut off' }] },
-                },
-              ],
-            }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } },
-          ),
-      ) as unknown as typeof fetch,
+      fallbackModels: ['gemini-3.1-flash-lite'],
+      sleepFn: async () => undefined,
+      fetchFn: malformedFetch as unknown as typeof fetch,
     });
     await expect(
       truncatedProvider.extractFromText({
@@ -889,5 +904,208 @@ describe('Phase 3 Smart Event Extraction & Admin Authorization Tests', () => {
         categories,
       }),
     ).rejects.toMatchObject({ code: 'AI_RESPONSE_TRUNCATED', statusCode: 502 });
+    expect(malformedFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back across verified Gemini models on 503/429, records winning model, exposes status diagnostics, and respects overall deadline', async () => {
+    const categories = [{ id: 'cat-1', name: 'Hackathons', slug: 'hackathons' }];
+    await seedUser('ADMIN', 'admin@example.edu');
+
+    // 1) Primary returns 503 twice -> fallback model succeeds and records winning model in DB
+    const fallbackCalls: string[] = [];
+    const sleepDurations: number[] = [];
+    const fallbackProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      model: 'gemini-3.5-flash-lite',
+      fallbackModels: 'gemini-3.1-flash-lite, gemini-3-flash-preview',
+      timeoutMs: 30000,
+      randomFn: () => 0.5,
+      sleepFn: async (ms) => {
+        sleepDurations.push(ms);
+      },
+      fetchFn: vi.fn(async (input) => {
+        const url = String(input);
+        fallbackCalls.push(url);
+        if (url.includes('gemini-3.5-flash-lite')) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 503,
+                message: 'This model is currently experiencing high demand.',
+                status: 'UNAVAILABLE',
+              },
+            }),
+            { status: 503, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        events: [
+                          {
+                            data: {
+                              title: 'BIT Fallback Verified Hackathon 2027',
+                              organiser: 'BIT Tech Cell',
+                              suggestedCategory: 'Hackathons',
+                            },
+                            uncertainFields: [],
+                            evidence: [],
+                            confidence: { title: 0.95 },
+                            notes: 'Extracted via fallback.',
+                          },
+                        ],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }) as unknown as typeof fetch,
+    });
+
+    expect(fallbackProvider.provider).toBe('gemini');
+    expect(fallbackProvider.primaryModel).toBe('gemini-3.5-flash-lite');
+    expect(fallbackProvider.fallbackModels).toEqual([
+      'gemini-3.1-flash-lite',
+      'gemini-3-flash-preview',
+    ]);
+
+    const fallbackApp = createApp({
+      db,
+      emailService,
+      aiProvider: fallbackProvider,
+      ocrProvider: mockOcrProvider,
+      urlFetchDeps: mockUrlFetchDeps,
+      rateLimit: { enabled: false },
+    });
+    const { agent, csrf } = await loginAs('admin@example.edu', fallbackApp);
+
+    // Admin status endpoint exposes provider, primaryModel, and fallbackModels safely
+    const statusRes = await agent.get('/api/v1/admin/extractions/status');
+    expect(statusRes.status).toBe(200);
+    expect(statusRes.body.data).toMatchObject({
+      aiConfigured: true,
+      providerName: 'gemini:gemini-3.5-flash-lite',
+      provider: 'gemini',
+      primaryModel: 'gemini-3.5-flash-lite',
+      fallbackModels: ['gemini-3.1-flash-lite', 'gemini-3-flash-preview'],
+    });
+
+    const extractRes = await agent
+      .post('/api/v1/admin/extractions/text')
+      .set('x-csrf-token', csrf)
+      .send({
+        rawText: 'BIT Fallback Verified Hackathon 2027 hosted by BIT Tech Cell at Main Hall.',
+      });
+    expect(extractRes.status).toBe(201);
+    expect(extractRes.body.data.extractions[0].status).toBe('NEEDS_REVIEW');
+    expect(extractRes.body.data.extractions[0].providerName).toBe('gemini:gemini-3.1-flash-lite');
+    expect(extractRes.body.data.extractions[0].extractedData.title).toBe(
+      'BIT Fallback Verified Hackathon 2027',
+    );
+    expect(fallbackCalls).toHaveLength(3);
+    expect(fallbackCalls[0]).toContain('gemini-3.5-flash-lite');
+    expect(fallbackCalls[1]).toContain('gemini-3.5-flash-lite');
+    expect(fallbackCalls[2]).toContain('gemini-3.1-flash-lite');
+    expect(sleepDurations).toEqual([525]);
+
+    // 2) Primary and all fallbacks fail with 503 -> returns AI_PROVIDER_UNAVAILABLE without fabricating data
+    const all503Provider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      model: 'gemini-3.5-flash-lite',
+      fallbackModels: ['gemini-3.1-flash-lite'],
+      sleepFn: async () => undefined,
+      fetchFn: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: { code: 503, message: 'Overloaded', status: 'UNAVAILABLE' },
+            }),
+            { status: 503, headers: { 'Content-Type': 'application/json' } },
+          ),
+      ) as unknown as typeof fetch,
+    });
+    await expect(
+      all503Provider.extractFromText({
+        rawText: 'BIT Systems Workshop 2027 at Main Auditorium.',
+        sourceType: 'EMAIL_TEXT',
+        categories,
+      }),
+    ).rejects.toMatchObject({ code: 'AI_PROVIDER_UNAVAILABLE', statusCode: 503 });
+
+    // 3) 429 rate limit across primary and fallback returns AI_PROVIDER_RATE_LIMITED (429)
+    const rateLimitedProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      model: 'gemini-3.5-flash-lite',
+      fallbackModels: ['gemini-3.1-flash-lite'],
+      sleepFn: async () => undefined,
+      fetchFn: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: { code: 429, message: 'Quota exceeded', status: 'RESOURCE_EXHAUSTED' },
+            }),
+            { status: 429, headers: { 'Content-Type': 'application/json' } },
+          ),
+      ) as unknown as typeof fetch,
+    });
+    await expect(
+      rateLimitedProvider.extractFromText({
+        rawText: 'BIT Systems Workshop 2027 at Main Auditorium.',
+        sourceType: 'EMAIL_TEXT',
+        categories,
+      }),
+    ).rejects.toMatchObject({ code: 'AI_PROVIDER_RATE_LIMITED', statusCode: 429 });
+
+    // 4) Overall deadline prevents fallback attempts once budget is exhausted
+    const slowCalls: string[] = [];
+    const deadlineProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      model: 'gemini-3.5-flash-lite',
+      fallbackModels: ['gemini-3.1-flash-lite', 'gemini-3-flash-preview'],
+      timeoutMs: 400,
+      sleepFn: async () => undefined,
+      fetchFn: vi.fn(async (input) => {
+        slowCalls.push(String(input));
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        return new Response(
+          JSON.stringify({
+            error: { code: 503, message: 'High demand', status: 'UNAVAILABLE' },
+          }),
+          { status: 503, headers: { 'Content-Type': 'application/json' } },
+        );
+      }) as unknown as typeof fetch,
+    });
+    await expect(
+      deadlineProvider.extractFromText({
+        rawText: 'BIT Systems Workshop 2027 at Main Auditorium.',
+        sourceType: 'EMAIL_TEXT',
+        categories,
+      }),
+    ).rejects.toMatchObject({ code: 'AI_PROVIDER_TIMEOUT', statusCode: 504 });
+    // Budget exhausted after 2 calls (<= 500ms total), never reaches 3rd model
+    expect(slowCalls.length).toBeLessThanOrEqual(2);
+
+    // 5) Default fallback chain excludes primary and uses verified Gemini fallback models
+    const defaultProvider = createAiExtractionProvider({
+      provider: 'gemini',
+      apiKey: 'AQ.fake-test-key-123456',
+      model: '',
+    });
+    expect(defaultProvider.primaryModel).toBe(DEFAULT_GEMINI_MODEL);
+    expect(defaultProvider.fallbackModels).toEqual([...DEFAULT_GEMINI_FALLBACK_MODELS]);
   });
 });

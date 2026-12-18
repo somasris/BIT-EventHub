@@ -33,11 +33,21 @@ function getParamId(req: Request): string {
 export function createExtractionController(getDb: () => AppDbClient, deps: ExtractionServiceDeps) {
   return {
     status(_req: Request, res: Response): void {
+      const provider =
+        deps.aiProvider.provider ?? deps.aiProvider.name.split(':')[0] ?? 'unconfigured';
+      const primaryModel =
+        deps.aiProvider.primaryModel ??
+        (deps.aiProvider.name.includes(':')
+          ? deps.aiProvider.name.split(':').slice(1).join(':')
+          : null);
       sendSuccess(
         res,
         {
           aiConfigured: deps.aiProvider.isConfigured,
           providerName: deps.aiProvider.name,
+          provider,
+          primaryModel,
+          fallbackModels: deps.aiProvider.fallbackModels ?? [],
         },
         200,
         getRequestId(res),
